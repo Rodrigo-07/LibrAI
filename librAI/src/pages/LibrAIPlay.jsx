@@ -73,9 +73,10 @@ function HighlightedWord({ word }) {
 }
 
 const CARDS = [
-  { word: "Banana", img: "https://st2.depositphotos.com/2485347/7287/v/950/depositphotos_72872485-stock-illustration-cartoon-bunch-of-bananas.jpg" },
-  { word: "Gato",   img: "https://img.freepik.com/vetores-gratis/pequeno-personagem-de-desenho-animado-de-gato-bonito_1308-153750.jpg" },
+  { word: "Banana", img: "https://img.freepik.com/vetores-premium/uma-arvore-com-folhas-verdes-e-um-desenho-de-uma-arvore-no-topo_1247616-7650.jpg?semt=ais_hybrid&w=740&q=80" },
+  { word: "Cavalo",   img: "https://i.pinimg.com/736x/05/d6/c4/05d6c4309429cb9cb320a26d072488dc.jpg" },
   { word: "Flor",   img: "https://img.freepik.com/vetores-premium/um-desenho-de-flores-coloridas-com-as-cores-do-arco-iris_761413-3871.jpg?semt=ais_hybrid&w=740" },
+  { word: "Avião",   img: "https://static.vecteezy.com/ti/vetor-gratis/p1/6458127-helice-aviao-cartoon-clipart-ilustracao-gratis-vetor.jpg" },
 ];
 
 export default function LibrAIPlayWS() {
