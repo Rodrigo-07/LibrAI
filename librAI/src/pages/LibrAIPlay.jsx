@@ -9,6 +9,57 @@ const BRAND = {
 };
 const STREAM_FPS = 8; // taxa de envio ao backend
 
+// Componente de confetes
+function Confetti() {
+  const [confettiPieces, setConfettiPieces] = useState([]);
+
+  useEffect(() => {
+    // Criar confetes
+    const pieces = [];
+    for (let i = 0; i < 50; i++) {
+      pieces.push({
+        id: i,
+        x: Math.random() * 100,
+        y: -10,
+        rotation: Math.random() * 360,
+        color: ['#f5be3a', '#22c55e', '#3b82f6', '#ef4444', '#8b5cf6'][Math.floor(Math.random() * 5)],
+        size: Math.random() * 10 + 5,
+        speedX: (Math.random() - 0.5) * 4,
+        speedY: Math.random() * 3 + 2,
+      });
+    }
+    setConfettiPieces(pieces);
+  }, []);
+
+  return (
+    <div className="absolute inset-0 pointer-events-none overflow-hidden">
+      {confettiPieces.map((piece) => (
+        <div
+          key={piece.id}
+          className="absolute animate-bounce"
+          style={{
+            left: `${piece.x}%`,
+            top: `${piece.y}%`,
+            backgroundColor: piece.color,
+            width: `${piece.size}px`,
+            height: `${piece.size}px`,
+            transform: `rotate(${piece.rotation}deg)`,
+            animation: `confetti-fall 3s ease-out forwards`,
+          }}
+        />
+      ))}
+      <style jsx>{`
+        @keyframes confetti-fall {
+          to {
+            transform: translateY(100vh) rotate(720deg);
+            opacity: 0;
+          }
+        }
+      `}</style>
+    </div>
+  );
+}
+
 function HighlightedWord({ word }) {
   if (!word) return null;
   const first = word[0];
@@ -36,10 +87,21 @@ export default function LibrAIPlayWS() {
   const [wsState, setWsState] = useState("DISCONNECTED");
   const [displayLetter, setDisplayLetter] = useState("");
   const [lastPredictionRaw, setLastPredictionRaw] = useState("");
+  const [showVictory, setShowVictory] = useState(false);
+  const [previousMatch, setPreviousMatch] = useState(false);
 
   const currentCard = CARDS[idx % CARDS.length];
   const targetLetter = useMemo(() => currentCard.word[0].toUpperCase(), [currentCard]);
   const match = (displayLetter || "").toUpperCase() === targetLetter;
+
+  // Detectar quando acerta a letra para mostrar animação
+  useEffect(() => {
+    if (match && !previousMatch) {
+      setShowVictory(true);
+      // Removido o timeout - a animação só será removida quando avançar para próximo card
+    }
+    setPreviousMatch(match);
+  }, [match, previousMatch]);
 
   // WebSocket
   useEffect(() => {
@@ -91,6 +153,7 @@ export default function LibrAIPlayWS() {
     setIdx((i) => i + 1);
     setDisplayLetter("");
     setLastPredictionRaw("");
+    setShowVictory(false); // Remove a animação ao avançar
   };
 
   return (
@@ -105,16 +168,17 @@ export default function LibrAIPlayWS() {
             {/* barra superior */}
             <div className="flex items-center px-4 py-3" style={{ background: BRAND.blueLight }}>
               <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-md bg-white/15 flex items-center justify-center">
-                  <span className="text-white text-lg">🤖</span>
-                </div>
-                <div className="text-white text-xl md:text-2xl font-bold" style={{ fontFamily: "Fredoka, Poppins, sans-serif" }}>
-                  LibrAI
+                <div className="w-12 h-12 rounded-md bg-white/10 flex items-center justify-center overflow-hidden">
+                  <img 
+                    src="/logo-librAI.png" 
+                    alt="LibrAI Logo" 
+                    className="w-full h-full object-contain"
+                  />
                 </div>
               </div>
-              <div className="ml-4 text-white/90 text-xs md:text-sm">
+              {/* <div className="ml-4 text-white/90 text-xs md:text-sm">
                 {wsState}
-              </div>
+              </div> */}
               <div className="ml-auto flex items-center gap-2">
                 <span className="w-3 h-3 rounded-full bg-white/65 block" />
                 <span className="w-3 h-3 rounded-full bg-white/65 block" />
@@ -143,7 +207,7 @@ export default function LibrAIPlayWS() {
                     className="absolute inset-0 w-full h-full object-cover"
                   />
                   {/* faixa com nome da palavra (primeira letra destacada) */}
-                  <div className="absolute left-0 right-0 bottom-0 bg-white/90 backdrop-blur-sm border-t border-white/60 px-4 py-3">
+                  <div className="absolute left-0 right-0 bottom-0 bg-white/90 backdrop-blur-sm border-t border-white/60 px-4 py-3 flex justify-center">
                     <HighlightedWord word={currentCard.word} />
                   </div>
 
@@ -185,27 +249,54 @@ export default function LibrAIPlayWS() {
                       </div>
                     </div>
                   </div>
+
+                  {/* Confetes de vitória */}
+                  {showVictory && <Confetti />}
+                  
+                  {/* Mensagem de parabéns */}
+                  {showVictory && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/20 backdrop-blur-sm">
+                      <div 
+                        className="bg-white rounded-3xl px-8 py-6 shadow-2xl border-4 animate-pulse"
+                        style={{ borderColor: BRAND.yellow }}
+                      >
+                        <div className="text-center">
+                          <div className="text-6xl mb-2">🎉</div>
+                          <div 
+                            className="text-3xl font-bold mb-2"
+                            style={{ color: BRAND.yellow }}
+                          >
+                            Parabéns!
+                          </div>
+                          <div className="text-lg text-gray-600">
+                            Você acertou a letra <span className="font-bold" style={{ color: BRAND.blue }}>{targetLetter}</span>!
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </section>
               </div>
 
               {/* faixa inferior (sempre visível) */}
               <div className="pt-4 md:pt-6 flex items-center justify-between">
                 <div>
-                  <p className="uppercase tracking-wide text-[11px] md:text-xs text-gray-500 mb-1">
-                    Diga a letra em Libras
-                  </p>
-                  {/* Pode manter vazio aqui pois o nome já aparece na faixa da imagem */}
                 </div>
                 <button
                   onClick={nextCard}
                   disabled={!match}
                   title={match ? "Avançar" : "Mostre a letra correta para avançar"}
-                  className={`px-6 py-3 rounded-xl font-semibold transition shadow-md
-                              ${match ? "text-gray-900" : "opacity-60 cursor-not-allowed"}`}
-                  style={{ background: BRAND.yellow }}
+                  className={`px-6 py-3 rounded-xl font-semibold transition-all duration-300 shadow-md transform
+                              ${match 
+                                ? "text-gray-900 hover:scale-105 hover:shadow-lg" 
+                                : "opacity-40 cursor-not-allowed text-gray-500"}`}
+                  style={{ 
+                    background: match ? BRAND.yellow : "#d1d5db",
+                    boxShadow: match ? "0 4px 15px rgba(245, 190, 58, 0.3)" : "none"
+                  }}
                   aria-disabled={!match}
                 >
-                  Próximo
+                  {match ? "Próximo ✨" : "Próximo"}
                 </button>
               </div>
             </div>
