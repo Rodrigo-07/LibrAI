@@ -1,0 +1,9 @@
+{
+  "name": "MLP",
+  "accuracy": 0.9717868338557993,
+  "f1_macro": 0.971652389512512,
+  "model_path": "runs/20250909_100231/alphabet_MLP.joblib",
+  "report_path": "runs/20250909_100231/report_MLP.csv",
+  "cm_png": "runs/20250909_100231/cm_MLP.png",
+  "cm_norm_png": "runs/20250909_100231/cm_MLP_norm.png"
+}

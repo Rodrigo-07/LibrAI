@@ -73,10 +73,11 @@ function HighlightedWord({ word }) {
 }
 
 const CARDS = [
-  { word: "Banana", img: "https://img.freepik.com/vetores-premium/uma-arvore-com-folhas-verdes-e-um-desenho-de-uma-arvore-no-topo_1247616-7650.jpg?semt=ais_hybrid&w=740&q=80" },
+  { word: "Banana", img: "https://storage.needpix.com/rsynced_images/banana-25339_1280.png" },
   { word: "Cavalo",   img: "https://i.pinimg.com/736x/05/d6/c4/05d6c4309429cb9cb320a26d072488dc.jpg" },
-  { word: "Flor",   img: "https://img.freepik.com/vetores-premium/um-desenho-de-flores-coloridas-com-as-cores-do-arco-iris_761413-3871.jpg?semt=ais_hybrid&w=740" },
+  { word: "Sapo",   img: "https://png.pngtree.com/png-vector/20231108/ourmid/pngtree-frog-cartoon-animal-png-image_10445170.png" },
   { word: "Avião",   img: "https://static.vecteezy.com/ti/vetor-gratis/p1/6458127-helice-aviao-cartoon-clipart-ilustracao-gratis-vetor.jpg" },
+  { word: "Lápis",   img: "https://img.freepik.com/vetores-gratis/estilo-liso-redondo-do-lapis_78370-7571.jpg" },
 ];
 
 export default function LibrAIPlayWS() {
@@ -91,6 +92,8 @@ export default function LibrAIPlayWS() {
   const [showVictory, setShowVictory] = useState(false);
   const [previousMatch, setPreviousMatch] = useState(false);
 
+  const [canAdvance, setCanAdvance] = useState(false);
+
   const currentCard = CARDS[idx % CARDS.length];
   const targetLetter = useMemo(() => currentCard.word[0].toUpperCase(), [currentCard]);
   const match = (displayLetter || "").toUpperCase() === targetLetter;
@@ -99,7 +102,7 @@ export default function LibrAIPlayWS() {
   useEffect(() => {
     if (match && !previousMatch) {
       setShowVictory(true);
-      // Removido o timeout - a animação só será removida quando avançar para próximo card
+      setCanAdvance(true);
     }
     setPreviousMatch(match);
   }, [match, previousMatch]);
@@ -150,11 +153,13 @@ export default function LibrAIPlayWS() {
   }, []);
 
   const nextCard = () => {
-    if (!match) return; // só avança se acertar
+    if (!canAdvance) return; // usa canAdvance ao invés de match
     setIdx((i) => i + 1);
     setDisplayLetter("");
     setLastPredictionRaw("");
-    setShowVictory(false); // Remove a animação ao avançar
+    setShowVictory(false);
+    setCanAdvance(false); // <-- desabilita novamente no próximo card
+    setPreviousMatch(false); // saneia o detector de borda de acerto
   };
 
   return (
@@ -198,20 +203,16 @@ export default function LibrAIPlayWS() {
                 "
               >
                 {/* ESQUERDA: Ilustração (preenche) */}
-                <section
-                  className="relative rounded-xl md:rounded-2xl shadow-md overflow-hidden border bg-white"
-                  style={{ borderColor: "#e5e7eb" }}
-                >
+                <section className="relative rounded-xl md:rounded-2xl shadow-md overflow-hidden border bg-white" style={{ borderColor: "#e5e7eb" }}>
                   <img
                     src={currentCard.img}
                     alt={currentCard.word}
-                    className="absolute inset-0 w-full h-full object-cover"
+                    className="absolute inset-0 w-full h-full object-contain"
+                    draggable={false}
                   />
-                  {/* faixa com nome da palavra (primeira letra destacada) */}
                   <div className="absolute left-0 right-0 bottom-0 bg-white/90 backdrop-blur-sm border-t border-white/60 px-4 py-3 flex justify-center">
                     <HighlightedWord word={currentCard.word} />
                   </div>
-
                   <div className="absolute inset-0 pointer-events-none rounded-xl md:rounded-2xl border" style={{ borderColor: "#eef2ff" }} />
                 </section>
 
@@ -283,22 +284,22 @@ export default function LibrAIPlayWS() {
               <div className="pt-4 md:pt-6 flex items-center justify-between">
                 <div>
                 </div>
-                <button
-                  onClick={nextCard}
-                  disabled={!match}
-                  title={match ? "Avançar" : "Mostre a letra correta para avançar"}
-                  className={`px-6 py-3 rounded-xl font-semibold transition-all duration-300 shadow-md transform
-                              ${match 
-                                ? "text-gray-900 hover:scale-105 hover:shadow-lg" 
-                                : "opacity-40 cursor-not-allowed text-gray-500"}`}
-                  style={{ 
-                    background: match ? BRAND.yellow : "#d1d5db",
-                    boxShadow: match ? "0 4px 15px rgba(245, 190, 58, 0.3)" : "none"
-                  }}
-                  aria-disabled={!match}
-                >
-                  {match ? "Próximo ✨" : "Próximo"}
-                </button>
+                  <button
+                    onClick={nextCard}
+                    disabled={!canAdvance}
+                    title={canAdvance ? "Avançar" : "Mostre a letra correta para avançar"}
+                    className={`px-6 py-3 rounded-xl font-semibold transition-all duration-300 shadow-md transform
+                                ${canAdvance 
+                                  ? "text-gray-900 hover:scale-105 hover:shadow-lg" 
+                                  : "opacity-40 cursor-not-allowed text-gray-500"}`}
+                    style={{ 
+                      background: canAdvance ? BRAND.yellow : "#d1d5db",
+                      boxShadow: canAdvance ? "0 4px 15px rgba(245, 190, 58, 0.3)" : "none"
+                    }}
+                    aria-disabled={!canAdvance}
+                  >
+                    {canAdvance ? "Próximo ✨" : "Próximo"}
+                  </button>
               </div>
             </div>
           </div>

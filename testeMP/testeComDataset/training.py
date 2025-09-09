@@ -14,7 +14,7 @@ mp_hands = mp.solutions.hands
 # ===== CONFIG =====
 DATASET_DIR = "/home/rosales/Repos/testeMP/Dataset"   # A/, B/, C/...
 CSV_PATH    = "dataset_mediapipe.csv"
-MODEL_PATH  = "alphabet_rf.joblib"
+MODEL_PATH  = "alphabet_rf2.joblib"
 IMG_EXTS    = ("*.png","*.jpg","*.jpeg","*.bmp","*.webp","*.PNG","*.JPG","*.JPEG")
 MIN_DET_CONF= 0.5
 TEST_SIZE   = 0.2
@@ -115,8 +115,37 @@ def train_from_csv(csv_path, model_path):
     print(f"[OK] Modelo salvo em {model_path}")
 
 def main():
-    build_csv_from_images(DATASET_DIR, CSV_PATH)
+    # build_csv_from_images(DATASET_DIR, CSV_PATH)
     train_from_csv(CSV_PATH, MODEL_PATH)
+    
+# Acurácia: 0.9592476489028213
+#               precision    recall  f1-score   support
+
+#            A       0.94      1.00      0.97        16
+#            B       1.00      1.00      1.00        19
+#            C       0.92      0.92      0.92        13
+#            D       1.00      0.75      0.86         4
+#            E       1.00      0.95      0.97        19
+#            F       1.00      0.89      0.94        19
+#            G       0.95      1.00      0.98        20
+#            I       1.00      1.00      1.00        13
+#            K       1.00      1.00      1.00        15
+#            L       1.00      1.00      1.00        15
+#            M       1.00      1.00      1.00        11
+#            N       0.94      0.94      0.94        16
+#            O       0.92      1.00      0.96        12
+#            P       0.94      0.94      0.94        18
+#            Q       1.00      1.00      1.00        19
+#            R       0.94      1.00      0.97        15
+#            S       0.92      0.92      0.92        12
+#            T       0.90      1.00      0.95        18
+#            U       1.00      0.75      0.86        16
+#            V       0.83      0.94      0.88        16
+#            W       1.00      1.00      1.00        13
+
+#     accuracy                           0.96       319
+#    macro avg       0.96      0.95      0.96       319
+# weighted avg       0.96      0.96      0.96       319
 
 if __name__ == "__main__":
     main()
