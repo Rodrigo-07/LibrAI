@@ -84,6 +84,7 @@ export default function LibrAIPlayWS() {
   const webcamRef = useRef(null);
   const wsRef = useRef(null);
   const snapCanvasRef = useRef(null);
+  const lastSentTimeRef = useRef(null); // Para rastrear o tempo de envio
 
   const [idx, setIdx] = useState(0);
   const [wsState, setWsState] = useState("DISCONNECTED");
@@ -91,6 +92,7 @@ export default function LibrAIPlayWS() {
   const [lastPredictionRaw, setLastPredictionRaw] = useState("");
   const [showVictory, setShowVictory] = useState(false);
   const [previousMatch, setPreviousMatch] = useState(false);
+  const [latency, setLatency] = useState(null); // Estado para armazenar a latência
 
   const [canAdvance, setCanAdvance] = useState(false);
 
@@ -111,16 +113,43 @@ export default function LibrAIPlayWS() {
   useEffect(() => {
     const ws = new WebSocket("ws://localhost:8000/ws/predict");
     wsRef.current = ws;
-    ws.onopen = () => setWsState("CONNECTED");
-    ws.onclose = () => setWsState("DISCONNECTED");
-    ws.onerror = () => setWsState("ERROR");
+    ws.onopen = () => {
+      setWsState("CONNECTED");
+      console.log("🔗 WebSocket conectado");
+    };
+    ws.onclose = () => {
+      setWsState("DISCONNECTED");
+      console.log("❌ WebSocket desconectado");
+    };
+    ws.onerror = () => {
+      setWsState("ERROR");
+      console.log("⚠️ Erro no WebSocket");
+    };
     ws.onmessage = (ev) => {
       try {
         const data = JSON.parse(ev.data);
         const letter = data.letter ?? "";
         setLastPredictionRaw(letter);
         if (letter) setDisplayLetter(letter);
-      } catch {}
+
+        // Calcular a latência
+        const now = Date.now();
+        if (lastSentTimeRef.current) {
+          const currentLatency = now - lastSentTimeRef.current;
+          setLatency(currentLatency);
+          
+          // Log detalhado no console
+          console.log(`📊 Predição recebida:`, {
+            letra: letter,
+            latencia: `${currentLatency}ms`,
+            timestamp: new Date().toISOString(),
+            performance: currentLatency < 100 ? '🟢 Excelente' : 
+                        currentLatency < 300 ? '🟡 Boa' : '🔴 Lenta'
+          });
+        }
+      } catch (error) {
+        console.error("❌ Erro ao processar resposta do WebSocket:", error);
+      }
     };
     return () => ws.close();
   }, []);
@@ -139,11 +168,15 @@ export default function LibrAIPlayWS() {
       cvs.height = videoEl.videoHeight || 480;
       const ctx = cvs.getContext("2d");
 
-      // Envia o frame atual
+      // Envia o frame atual e registra o tempo
       ctx.drawImage(videoEl, 0, 0, cvs.width, cvs.height);
       cvs.toBlob((blob) => {
         if (blob && ws.readyState === WebSocket.OPEN) {
-          blob.arrayBuffer().then((ab) => ws.send(ab));
+          lastSentTimeRef.current = Date.now(); // Registrar o tempo ANTES de enviar
+          blob.arrayBuffer().then((ab) => {
+            ws.send(ab);
+            console.log(`📤 Frame enviado às ${new Date().toISOString()}`);
+          });
         }
       }, "image/jpeg", 0.6);
     }
@@ -282,7 +315,31 @@ export default function LibrAIPlayWS() {
 
               {/* faixa inferior (sempre visível) */}
               <div className="pt-4 md:pt-6 flex items-center justify-between">
-                <div>
+                <div className="flex items-center gap-4">
+                  {/* Indicador de latência */}
+                  {latency !== null && (
+                    <div className="bg-white/95 rounded-xl px-4 py-2 shadow-md border">
+                      <div className="text-xs text-gray-600 leading-none mb-1 tracking-wide uppercase">Latência</div>
+                      <div className="font-bold text-lg leading-none" style={{ color: latency < 100 ? "#22c55e" : latency < 300 ? BRAND.yellow : "#ef4444" }}>
+                        {latency}ms
+                      </div>
+                    </div>
+                  )}
+                  {/* Status de conexão */}
+                  <div className="bg-white/95 rounded-xl px-4 py-2 shadow-md border">
+                    <div className="text-xs text-gray-600 leading-none mb-1 tracking-wide uppercase">Conexão</div>
+                    <div className="flex items-center gap-2">
+                      <div 
+                        className="w-2 h-2 rounded-full"
+                        style={{ 
+                          backgroundColor: wsState === "CONNECTED" ? "#22c55e" : wsState === "DISCONNECTED" ? "#ef4444" : BRAND.yellow 
+                        }}
+                      />
+                      <div className="font-semibold text-sm" style={{ color: BRAND.blue }}>
+                        {wsState === "CONNECTED" ? "Online" : wsState === "DISCONNECTED" ? "Offline" : "Conectando"}
+                      </div>
+                    </div>
+                  </div>
                 </div>
                   <button
                     onClick={nextCard}
