@@ -159,9 +159,6 @@ export function TrailMap({ onSelectTrail }: Props) {
                             {themeEmoji}
                           </div>
                           <div className="flex-1 text-left">
-                            <div className="text-sm text-gray-600 mb-1">
-                              Mascote: <span className="font-semibold">{trail.mascot.name}</span>
-                            </div>
                             <div className="text-sm text-gray-500">
                               {trail.stages.length} fases • {trail.stages.reduce((acc, s) => acc + s.activities.length, 0)} atividades
                             </div>

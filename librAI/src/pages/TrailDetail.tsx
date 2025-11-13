@@ -58,9 +58,6 @@ export function TrailDetail({ trail, onSelectStage, onBack }: Props) {
              trail.theme === "FOREST" ? "🌳" : "🦉"}
           </div>
           <h1 className="text-5xl font-bold mb-4">{trail.name}</h1>
-          <p className="text-xl mb-2">
-            Mascote: {trail.mascot.name}
-          </p>
           <p className="text-lg opacity-90">
             Aprenda as letras {trail.letters?.join(", ")} através de {
               trail.theme === "FARM" ? "animais da fazenda" :

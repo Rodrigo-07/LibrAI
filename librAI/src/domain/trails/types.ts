@@ -15,7 +15,8 @@ export type ActivityType =
   | "SPOT_ERROR"              // Identificar erro em sinais (Analisar)
   | "SELF_REVIEW"             // Auto-avaliação com gravação (Avaliar)
   | "SPELL_WORD"              // Soletrar palavra completa (Criar)
-  | "VIDEO_INTRO";            // Vídeo introdutório
+  | "VIDEO_INTRO"             // Vídeo introdutório
+  | "INES_VIDEOS";            // Vídeos oficiais do dicionário INES
 
 // Configuração de uma atividade individual
 export interface ActivityConfig {

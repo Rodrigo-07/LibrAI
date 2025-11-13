@@ -48,6 +48,27 @@ export const fazendaTrail: TrailConfig = {
       activities: [
         // ========== 1. LEMBRAR (Remember) ==========
         {
+          id: "videos-ines-fazenda",
+          title: "🎥 Vídeos INES - Letras da Fazenda",
+          description: "Assista aos vídeos oficiais do dicionário INES para cada letra!",
+          bloomLevel: "REMEMBER",
+          type: "INES_VIDEOS",
+          payload: {
+            letters: ["A", "B", "C", "D", "E"],
+            title: "Vídeos Oficiais - Dicionário INES",
+            subtitle: "Aprenda os sinais corretos das letras A-E",
+            instructions: [
+              "1. Assista ao vídeo de cada letra",
+              "2. Observe a configuração da mão",
+              "3. Preste atenção na posição e movimento",
+              "4. Pratique junto com o vídeo"
+            ],
+            autoPlay: false,
+            showControls: true
+          }
+        },
+
+        {
           id: "quiz-qual-sinal",
           title: "🎯 Qual sinal é esse?",
           description: "Veja o sinal e escolha a letra correta!",
