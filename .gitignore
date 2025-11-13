@@ -9,3 +9,5 @@ node_modules/
 testeMP/Dataset/
 /testeMP/Dataset
 .cache/
+.gifs_letras_libras/
+gifs_letras_libras/
