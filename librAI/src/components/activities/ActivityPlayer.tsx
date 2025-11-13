@@ -1,6 +1,7 @@
 import React from "react";
 import { ActivityConfig } from "../../domain/trails/types";
 import ActivitySignLetter from "./ActivitySignLetter";
+import { ActivityVideoIntro } from "./ActivityVideoIntro";
 
 interface Props {
   activity: ActivityConfig;
@@ -10,6 +11,9 @@ interface Props {
 export function ActivityPlayer({ activity, onComplete }: Props) {
   // Router de atividades - decide qual componente usar baseado no tipo
   switch (activity.type) {
+    case "VIDEO_INTRO":
+      return <ActivityVideoIntro onComplete={onComplete} />;
+    
     case "SIGN_LETTER":
       return <ActivitySignLetter config={activity} onComplete={onComplete} />;
     
@@ -87,23 +91,6 @@ export function ActivityPlayer({ activity, onComplete }: Props) {
         <div className="flex items-center justify-center h-screen">
           <div className="text-center">
             <h2 className="text-2xl font-bold mb-4">🚧 Soletrar Palavra</h2>
-            <p className="text-gray-600 mb-4">Atividade em desenvolvimento...</p>
-            <button 
-              onClick={onComplete}
-              className="px-6 py-3 bg-blue-500 text-white rounded-xl hover:bg-blue-600"
-            >
-              Pular atividade
-            </button>
-          </div>
-        </div>
-      );
-    
-    case "VIDEO_INTRO":
-      // TODO: implementar
-      return (
-        <div className="flex items-center justify-center h-screen">
-          <div className="text-center">
-            <h2 className="text-2xl font-bold mb-4">🎥 Vídeo Introdutório</h2>
             <p className="text-gray-600 mb-4">Atividade em desenvolvimento...</p>
             <button 
               onClick={onComplete}
