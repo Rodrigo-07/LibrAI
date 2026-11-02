@@ -1,0 +1,87 @@
+1
+00:00:00,900 --> 00:00:03,490
+Comunicação é conexão.
+
+2
+00:00:04,600 --> 00:00:07,470
+Mas nem sempre compartilhamos a mesma língua.
+
+3
+00:00:11,000 --> 00:00:12,690
+Conheça a LibrAI.
+
+4
+00:00:14,000 --> 00:00:17,590
+Aprender Libras pode ser uma descoberta compartilhada.
+
+5
+00:00:20,800 --> 00:00:23,660
+Uma plataforma gamificada, com cinco trilhas
+
+6
+00:00:23,680 --> 00:00:26,570
+temáticas para aprender o alfabeto manual.
+
+7
+00:00:29,600 --> 00:00:32,550
+Explore. Descubra. Aprenda.
+
+8
+00:00:35,600 --> 00:00:38,160
+Cada trilha tem uma etapa para explorar e
+
+9
+00:00:38,180 --> 00:00:41,310
+outra para treinar, com atividades interativas.
+
+10
+00:00:42,600 --> 00:00:46,470
+Letras, sinais e feedback a cada passo.
+
+11
+00:00:47,800 --> 00:00:49,430
+E aqui está o diferencial:
+
+12
+00:00:49,580 --> 00:00:52,350
+o estudante faz o sinal diante da webcam.
+
+13
+00:00:53,600 --> 00:00:55,760
+A mão é mapeada com MediaPipe,
+
+14
+00:00:55,780 --> 00:00:58,570
+e um classificador reconhece a letra.
+
+15
+00:00:59,550 --> 00:01:03,120
+A IA reconhece. Você aprende na prática.
+
+16
+00:01:05,300 --> 00:01:07,730
+Tudo apoiado na Taxonomia de Bloom:
+
+17
+00:01:07,860 --> 00:01:11,380
+reconhecer, compreender, praticar e criar.
+
+18
+00:01:11,400 --> 00:01:15,150
+Uma jornada de aprendizado, construída passo a passo.
+
+19
+00:01:15,600 --> 00:01:19,790
+Para crianças. Para famílias. Para educadores.
+
+20
+00:01:20,000 --> 00:01:22,590
+A tecnologia pode aproximar pessoas.
+
+21
+00:01:23,000 --> 00:01:26,880
+LibrAI. Fundamentos que se constroem com as mãos.
+
+22
+00:01:26,900 --> 00:01:29,480
+Inteligência artificial que aproxima.

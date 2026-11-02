@@ -1,0 +1,35 @@
+{
+ "pageHeight": 2828,
+ "cards": [
+  {
+   "top": 284,
+   "left": 96,
+   "width": 1184,
+   "height": 388
+  },
+  {
+   "top": 704,
+   "left": 160,
+   "width": 1184,
+   "height": 388
+  },
+  {
+   "top": 1124,
+   "left": 96,
+   "width": 1184,
+   "height": 388
+  },
+  {
+   "top": 1544,
+   "left": 160,
+   "width": 1184,
+   "height": 388
+  },
+  {
+   "top": 1964,
+   "left": 96,
+   "width": 1184,
+   "height": 388
+  }
+ ]
+}

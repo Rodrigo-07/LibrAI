@@ -1,0 +1,29 @@
+{
+ "pageHeight": 1668,
+ "stages": [
+  {
+   "top": 516,
+   "left": 224,
+   "width": 480,
+   "height": 912,
+   "cta": {
+    "top": 1108,
+    "left": 252,
+    "width": 424,
+    "height": 56
+   }
+  },
+  {
+   "top": 516,
+   "left": 736,
+   "width": 480,
+   "height": 912,
+   "cta": {
+    "top": 1344,
+    "left": 764,
+    "width": 424,
+    "height": 56
+   }
+  }
+ ]
+}

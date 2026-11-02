@@ -1,0 +1,121 @@
+[
+ {
+  "id": "n01",
+  "start": 0.9,
+  "text": "Comunicação é conexão.",
+  "duration": 2.34,
+  "end": 3.24
+ },
+ {
+  "id": "n02",
+  "start": 4.6,
+  "text": "Mas nem sempre compartilhamos a mesma língua.",
+  "duration": 2.62,
+  "end": 7.22
+ },
+ {
+  "id": "n03",
+  "start": 11.0,
+  "text": "Conheça a LibrAI.",
+  "duration": 1.5,
+  "end": 12.5
+ },
+ {
+  "id": "n04",
+  "start": 14.0,
+  "text": "Aprender Libras pode ser uma descoberta compartilhada.",
+  "duration": 3.34,
+  "end": 17.34
+ },
+ {
+  "id": "n05",
+  "start": 20.8,
+  "text": "Uma plataforma gamificada, com cinco trilhas temáticas para aprender o alfabeto manual.",
+  "duration": 5.52,
+  "end": 26.32
+ },
+ {
+  "id": "n06",
+  "start": 29.6,
+  "text": "Explore. Descubra. Aprenda.",
+  "duration": 2.7,
+  "end": 32.3
+ },
+ {
+  "id": "n07",
+  "start": 35.6,
+  "text": "Cada trilha tem uma etapa para explorar e outra para treinar, com atividades interativas.",
+  "duration": 5.46,
+  "end": 41.06
+ },
+ {
+  "id": "n08",
+  "start": 42.6,
+  "text": "Letras, sinais e feedback a cada passo.",
+  "duration": 3.62,
+  "end": 46.22
+ },
+ {
+  "id": "n09",
+  "start": 47.8,
+  "text": "E aqui está o diferencial: o estudante faz o sinal diante da webcam.",
+  "duration": 4.3,
+  "end": 52.1
+ },
+ {
+  "id": "n10",
+  "start": 53.6,
+  "text": "A mão é mapeada com MediaPipe, e um classificador reconhece a letra.",
+  "duration": 4.72,
+  "end": 58.32
+ },
+ {
+  "id": "n11",
+  "start": 59.55,
+  "text": "A IA reconhece. Você aprende na prática.",
+  "duration": 3.32,
+  "end": 62.87
+ },
+ {
+  "id": "n12",
+  "start": 65.3,
+  "text": "Tudo apoiado na Taxonomia de Bloom: reconhecer, compreender, praticar e criar.",
+  "duration": 6.02,
+  "end": 71.32
+ },
+ {
+  "id": "n13",
+  "start": 71.4,
+  "text": "Uma jornada de aprendizado, construída passo a passo.",
+  "duration": 3.5,
+  "end": 74.9
+ },
+ {
+  "id": "n14",
+  "start": 75.6,
+  "text": "Para crianças. Para famílias. Para educadores.",
+  "duration": 3.94,
+  "end": 79.54
+ },
+ {
+  "id": "n15",
+  "start": 80.0,
+  "text": "A tecnologia pode aproximar pessoas.",
+  "duration": 2.34,
+  "end": 82.34
+ },
+ {
+  "id": "n16",
+  "start": 83.0,
+  "text": "LibrAI. Fundamentos que se constroem com as mãos.",
+  "duration": 3.66,
+  "end": 86.66
+ },
+ {
+  "id": "n17",
+  "start": 86.9,
+  "text": "Inteligência artificial que aproxima.",
+  "duration": 2.58,
+  "end": 89.48
+ }
+]
