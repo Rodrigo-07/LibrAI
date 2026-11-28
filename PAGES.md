@@ -1,0 +1,19 @@
+# Landing page e trilha demonstrativa
+
+A pasta `pages/` contém o site estático completo. Para testar a partir da raiz do repositório, execute `python3 -m http.server 8080 --bind 127.0.0.1 --directory pages` e abra `http://127.0.0.1:8080/`. Os minijogos funcionam sem webcam. A atividade de reconhecimento usa a câmera apenas quando a pessoa a ativa.
+
+## Publicação
+
+Em **Settings → Pages → Build and deployment**, selecione **GitHub Actions**. Envie a pasta `pages/` e o workflow `.github/workflows/pages.yml` para a branch `master`. O workflow publica a pasta quando ela muda e também pode ser iniciado em **Actions → Publicar landing page da LibrAI → Run workflow**. O endereço esperado para este repositório é `https://rodrigo-07.github.io/IC-Cris/`.
+
+A identidade visual vem de `video/public/brand/`. As cinco animações são as referências do acervo da UFES usadas na trilha Fazenda. As imagens WebP das letras são detalhes de quadros dos GIFs, usados como prévias e quando as animações estão desligadas. Nos minijogos, os GIFs são reproduzidos ao exibir cada sinal. A opção **Animar os sinais** segue inicialmente a preferência de movimento do dispositivo. As fontes Fredoka e Poppins acompanham suas licenças na pasta de assets.
+
+O botão **Testar a demo** abre `fazenda.html`, com referências de A a E e três minijogos. O progresso é mantido ao alternar entre os jogos durante a visita. A amostra de A a C continua na landing page.
+
+## Reconhecimento na demo
+
+Na trilha Fazenda, escolha uma letra e use **Ativar câmera** em HTTPS ou localhost. A câmera, o detector MediaPipe Hands e o classificador trabalham no navegador. O site carrega os arquivos do detector e os pesos a partir da própria origem, após a autorização. A referência é para a mão direita. A prévia é espelhada apenas na tela.
+
+O classificador é o MLP da execução de 09/09/2025, com as 21 classes originais. A prática propõe A–E. A inferência centraliza os 21 pontos no pulso, normaliza pela distância máxima no plano da imagem e aplica as camadas densas treinadas. Para reduzir oscilações, o resultado aparece após três previsões consecutivas iguais com escore de pelo menos 0,65. Esse limiar é uma escolha de apresentação.
+
+Os pesos já estão em `pages/assets/mlp/`. Para regerá-los a partir do artefato scikit-learn, execute `back/.venv/bin/python scripts/export_pages_mlp.py` na raiz. A distribuição estática inclui a versão de MediaPipe Hands usada pelo frontend do projeto (0.4.1675469240), sob licença Apache-2.0.

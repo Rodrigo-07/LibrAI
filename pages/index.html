@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1d458d">
+  <meta name="description" content="Conheça a LibrAI e experimente uma atividade da trilha Fazenda. Aprenda três letras do alfabeto manual de Libras com demonstrações visuais.">
+  <title>LibrAI · Aprenda Libras em família</title>
+  <link rel="icon" href="./assets/mascot-full.webp"><link rel="stylesheet" href="./style.css">
+  <script defer src="./demo.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Pular para o conteúdo</a>
+<header><nav class="wrap" aria-label="Principal">
+  <a href="#inicio" aria-label="LibrAI, início"><img class="logo" src="./assets/wordmark.webp" alt="LibrAI"></a>
+  <div class="navlinks"><a href="#projeto">O projeto</a><a href="#quem-somos">Quem somos nós</a><a class="nav-cta" href="./fazenda.html">Testar a demo</a></div>
+</nav></header>
+<main id="main">
+  <section id="inicio" class="hero wrap">
+    <div class="intro">
+      <p class="kicker"><span class="line"></span> Aprendizagem em Libras</p>
+      <h1>Aprender Libras<br>é melhor <em>juntos.</em></h1>
+      <p class="lead">Uma plataforma para crianças, famílias e professores descobrirem a Língua Brasileira de Sinais com jogos e prática visual.</p>
+      <div class="actions"><a class="primary" href="#trilha">Experimentar a amostra</a><a class="video" href="https://www.youtube.com/watch?v=6s7l8U4bDMI"><span aria-hidden="true">▶</span> Assistir ao vídeo</a></div>
+    </div>
+    <div class="stage" aria-hidden="true"><div class="orbit"></div><div class="sun"></div><div class="dots"></div>
+      <b class="spark one">✦</b><b class="spark two">✦</b><b class="spark three">✧</b>
+      <img class="mascot" src="./assets/mascot-full.webp" alt="">
+      <div class="alphabet"><i>A</i><i>B</i><i>C</i></div>
+    </div>
+  </section>
+  <section id="trilha" class="lesson"><div class="wrap">
+    <p class="kicker"><span class="line"></span> Trilha 1 · Demonstração</p>
+    <h2>Uma volta pela fazenda</h2>
+    <p class="sub">Explore três letras do alfabeto manual e descubra qual delas aparece no desafio.</p>
+    <div class="workshop">
+      <div class="viewer"><div class="frame"><img id="sign" src="./assets/A.webp" alt="Demonstração da letra A em Libras"></div>
+        <button id="motion" type="button">Reproduzir sinal</button>
+      </div>
+      <div class="panel">
+        <p id="step" class="kicker">Explorar · Letra 1 de 3</p><h3 id="title" tabindex="-1">A de abelha</h3>
+        <p id="prompt">Observe o sinal da letra inicial de abelha. Experimente fazê-lo com a mão.</p>
+        <div id="choices" class="choices" aria-label="Letras"></div>
+        <p id="feedback" role="status" aria-live="polite"></p>
+        <div class="controls"><button id="next" class="primary" type="button">Próxima letra</button><button id="back" class="simple" type="button" hidden>Voltar</button></div>
+      </div>
+    </div>
+    <p class="credit">GIFs do alfabeto manual · <a href="https://acervo.sead.ufes.br/materiais/artes/libras/">Acervo da UFES</a></p>
+    <a class="article" href="./fazenda.html">Jogar a trilha Fazenda completa</a>
+    <noscript>Ative o JavaScript para navegar pela demo da trilha.</noscript>
+  </div></section>
+  <section class="about wrap" id="projeto">
+    <div><p class="kicker"><span class="line"></span> O projeto</p><h2>Uma língua para<br>compartilhar.</h2></div>
+    <div><p>A LibrAI nasceu de uma iniciação científica no Inteli. Nathália, Davi e Rodrigo investigam como a visão computacional pode apoiar a prática de Libras em casa e na escola.</p>
+    <p>O protótipo de pesquisa usa a webcam para reconhecer letras estáticas. Nesta demo, você explora as letras e responde aos desafios sem precisar ligar a câmera.</p>
+    <a class="article" href="https://www.conic-semesp.org.br/anais/files/2025/trabalho-1000014735.pdf">Ler o trabalho no 25º CONIC-SEMESP</a></div>
+  </section>
+  <section id="quem-somos" class="team" aria-labelledby="team-title"><div class="wrap">
+    <h2 id="team-title">Quem somos nós</h2>
+    <p class="team-intro">Começamos a LibrAI como uma iniciação científica no Inteli, sob orientação de Cristiano da Silva Benites. Hoje, cada um de nós cuida de uma parte da experiência de aprender Libras.</p>
+    <div class="members">
+      <article><h3>Nathália Pires de Figueredo</h3><p>Desenha as atividades e a metodologia das trilhas. Cresceu em Santa Vitória do Palmar (RS), ensinou robótica e programação em escolas públicas e fundou a PSEducation.</p>
+        <a href="https://www.linkedin.com/in/nathaliafigueredo/">Nathália no LinkedIn</a></article>
+      <article><h3>Davi Nascimento de Jesus</h3><p>Cuida do design e estuda como as pessoas usam a interface. Vem do Brongo, em Salvador (BA), e traz da pesquisa em linguística aplicada seu interesse por tecnologias de comunicação acessível.</p>
+        <a href="https://www.linkedin.com/in/davi-nascimento-de-jesus/">Davi no LinkedIn</a></article>
+      <article><h3>Rodrigo Sales Freire dos Santos</h3><p>Desenvolve a plataforma web e o modelo de reconhecimento dos sinais. Veio do interior paulista e tem experiência em engenharia de software, inteligência artificial e robótica.</p>
+        <a href="https://www.linkedin.com/in/rodrigo-sales-07/">Rodrigo no LinkedIn</a></article>
+    </div>
+  </div></section>
+</main>
+<footer><div class="wrap"><a href="#inicio" aria-label="LibrAI, início"><img class="logo" src="./assets/wordmark.webp" alt="LibrAI"></a><a href="#inicio">Voltar ao início</a></div></footer>
+</body></html>

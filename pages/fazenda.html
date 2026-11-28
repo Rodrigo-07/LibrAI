@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1d458d"><title>Trilha Fazenda · LibrAI</title>
+  <link rel="icon" href="./assets/mascot-full.webp"><link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./fazenda.css"><script defer src="./fazenda.js"></script>
+  <script type="module" src="./camera.mjs"></script>
+</head>
+<body>
+<a class="skip" href="#main">Pular para a trilha</a>
+<header><nav class="wrap" aria-label="Principal"><a href="./index.html" aria-label="LibrAI, início"><img class="logo" src="./assets/wordmark.webp" alt="LibrAI"></a><a href="./index.html#trilha">Voltar à landing page</a></nav></header>
+<main id="main" class="wrap farm">
+  <section class="farm-heading"><div><p class="kicker"><span class="line"></span> Trilha 1 · Letras A–E</p><h1>Trilha Fazenda</h1><p>Explore os sinais, pratique com a câmera e jogue com as letras dos animais.</p></div><img src="./assets/mascot-full.webp" alt=""></section>
+  <details class="guide" open><summary>Explorar os sinais de A a E</summary><p>Escolha um animal para ver a animação da sua letra inicial.</p><div id="guide-cards" class="guide-cards"></div></details>
+  <section id="camera" class="camera-lab guide" aria-labelledby="camera-title">
+    <div><p class="kicker">Prática com IA</p><h2 id="camera-title">Faça o sinal com a mão</h2>
+      <p>Escolha uma letra, observe a referência e tente reproduzi-la com a mão direita. O reconhecimento acontece neste navegador.</p>
+      <label for="target">Letra para praticar</label>
+      <select id="target" aria-label="Letra para praticar"><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select>
+      <div class="camera-actions"><button id="camera-toggle" class="primary" type="button">Ativar câmera</button></div>
+      <p class="camera-status" id="prediction" role="status">A câmera está desligada.</p>
+    </div>
+    <div class="practice-images"><figure>
+        <button id="reference-toggle" type="button">
+          <img id="reference" src="./assets/A.webp" alt="Referência da letra A">
+          <span id="reference-action">Reproduzir sinal</span>
+        </button>
+      </figure>
+      <figure><video id="webcam" autoplay muted playsinline aria-label="Sua mão na webcam"></video><figcaption>Sua câmera</figcaption></figure></div>
+  </section>
+  <div class="trail-heading"><h2>Minijogos</h2><span id="progress">0 de 3 concluídos</span></div>
+  <div class="games">
+    <button data-game="match"><span aria-hidden="true">🐝</span>Quem começa assim?</button>
+    <button data-game="memory"><span aria-hidden="true">🃏</span>Memória dos sinais</button>
+    <button data-game="order"><span aria-hidden="true">🧺</span>Fila dos animais</button>
+  </div>
+  <section id="board" class="board" aria-labelledby="game-title" hidden>
+    <p id="round" class="kicker"></p><h2 id="game-title" tabindex="-1"></h2><p id="instructions"></p>
+    <label id="animation-setting"><input type="checkbox" id="animate-signs" checked> Animar os sinais</label>
+    <div id="clue"></div><div id="moves"></div><p id="message" role="status"></p>
+    <button id="advance" class="primary" hidden></button>
+  </section>
+  <noscript>Ative o JavaScript para explorar os sinais e jogar.</noscript>
+</main>
+<footer><div class="wrap"><a href="./index.html">Voltar à LibrAI</a><span>GIFs do alfabeto manual · <a href="https://acervo.sead.ufes.br/materiais/artes/libras/">Acervo da UFES</a></span></div></footer>
+</body></html>

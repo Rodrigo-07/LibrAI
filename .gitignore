@@ -11,3 +11,4 @@ testeMP/Dataset/
 .cache/
 .gifs_letras_libras/
 gifs_letras_libras/
+!librAI/public/gifs_letras_libras/

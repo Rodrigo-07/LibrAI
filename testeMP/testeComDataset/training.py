@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-import os, glob, csv
+import argparse
+import csv
+from pathlib import Path
+import subprocess
 import cv2
 import numpy as np
-import pandas as pd
 import joblib
 from sklearn.model_selection import train_test_split
 from sklearn.ensemble import RandomForestClassifier
@@ -12,10 +14,11 @@ import mediapipe as mp
 mp_hands = mp.solutions.hands
 
 # ===== CONFIG =====
-DATASET_DIR = "/home/rosales/Repos/testeMP/Dataset"   # A/, B/, C/...
+DATASET_REPO = "rodrigo-07/LibraAIdata"
+DATASET_REVISION = "60fa09d7229aca70f28055befc64fbec81b4bf61"
 CSV_PATH    = "dataset_mediapipe.csv"
 MODEL_PATH  = "alphabet_rf2.joblib"
-IMG_EXTS    = ("*.png","*.jpg","*.jpeg","*.bmp","*.webp","*.PNG","*.JPG","*.JPEG")
+IMG_EXTS    = {".png", ".jpg", ".jpeg", ".bmp", ".webp"}
 MIN_DET_CONF= 0.5
 TEST_SIZE   = 0.2
 RANDOM_STATE= 42
@@ -30,17 +33,26 @@ def preprocess(hand_xyz: np.ndarray) -> np.ndarray:
     coords = coords / span
     return coords.flatten()
 
+def download_dataset(revision):
+    try:
+        path = subprocess.check_output([
+            "hf", "download", DATASET_REPO, "--repo-type", "dataset",
+            "--revision", revision, "--quiet",
+        ], text=True)
+    except FileNotFoundError:
+        raise SystemExit("Instale a CLI hf para baixar o dataset.") from None
+    except subprocess.CalledProcessError:
+        raise SystemExit("Falha no download. Verifique a conexão, a revisão e o acesso ao dataset com hf auth login ou HF_TOKEN.") from None
+    return Path(path.strip())
+
+
 def iter_images(root):
-    """Gera (path, label) a partir de subpastas (A, B, C, ...)."""
-    for label in sorted(os.listdir(root)):
-        d = os.path.join(root, label)
-        if not os.path.isdir(d): 
-            continue
-        files = []
-        for ext in IMG_EXTS:
-            files += glob.glob(os.path.join(d, ext))
-        for p in files:
-            yield p, label
+    for folder in sorted(Path(root).iterdir()):
+        if folder.is_dir() and len(folder.name) == 1 and folder.name.isalpha():
+            for path in sorted(folder.iterdir()):
+                if path.suffix.lower() in IMG_EXTS and path.is_file():
+                    yield str(path), folder.name
+
 
 def extract_hand_landmarks(img_bgr, hands):
     """Retorna np.array shape (21,3) dos landmarks da 1ª mão detectada, ou None."""
@@ -85,6 +97,9 @@ def build_csv_from_images(dataset_dir, csv_path):
             feats = preprocess(pts)
             rows.append([label] + feats.tolist())
 
+    if not rows:
+        raise ValueError("Nenhuma mão detectada no dataset. Confira a revisão e as imagens.")
+
     # salva CSV
     header = ["label"] + [f"f{i}" for i in range(21*3)]
     with open(csv_path, "w", newline="") as f:
@@ -96,6 +111,8 @@ def build_csv_from_images(dataset_dir, csv_path):
 
 
 def train_from_csv(csv_path, model_path):
+    import pandas as pd
+
     df = pd.read_csv(csv_path)
     X = df.drop(columns=["label"]).values
     y = df["label"].values
@@ -115,7 +132,12 @@ def train_from_csv(csv_path, model_path):
     print(f"[OK] Modelo salvo em {model_path}")
 
 def main():
-    # build_csv_from_images(DATASET_DIR, CSV_PATH)
+    parser = argparse.ArgumentParser(description="Treina o modelo de Libras.")
+    parser.add_argument("--revision", default=DATASET_REVISION, help="Commit, tag ou branch do dataset.")
+    parser.add_argument("--reuse-csv", action="store_true", help="Usa o CSV existente e pula o download e a extração.")
+    args = parser.parse_args()
+    if not args.reuse_csv:
+        build_csv_from_images(download_dataset(args.revision), CSV_PATH)
     train_from_csv(CSV_PATH, MODEL_PATH)
     
 # Acurácia: 0.9592476489028213
