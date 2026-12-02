@@ -3,10 +3,9 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1d458d">
-  <meta name="description" content="Conheça a LibrAI e experimente uma atividade da trilha Fazenda. Aprenda três letras do alfabeto manual de Libras com demonstrações visuais.">
-  <title>LibrAI · Aprenda Libras em família</title>
+  <meta name="description" content="Conheça a proposta da LibrAI para levar a Libras às rotinas da família e experimente a trilha Fazenda, com jogos e reconhecimento de letras no navegador.">
+  <title>LibrAI · Da escola para dentro de casa</title>
   <link rel="icon" href="./assets/mascot-full.webp"><link rel="stylesheet" href="./style.css">
-  <script defer src="./demo.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Pular para o conteúdo</a>
@@ -17,42 +16,58 @@
 <main id="main">
   <section id="inicio" class="hero wrap">
     <div class="intro">
-      <p class="kicker"><span class="line"></span> Aprendizagem em Libras</p>
-      <h1>Aprender Libras<br>é melhor <em>juntos.</em></h1>
-      <p class="lead">Uma plataforma para crianças, famílias e professores descobrirem a Língua Brasileira de Sinais com jogos e prática visual.</p>
-      <div class="actions"><a class="primary" href="#trilha">Experimentar a amostra</a><a class="video" href="https://www.youtube.com/watch?v=6s7l8U4bDMI"><span aria-hidden="true">▶</span> Assistir ao vídeo</a></div>
+      <p class="kicker"><span class="line"></span> Libras em família</p>
+      <h1>Da escola para<br><em>dentro de casa.</em></h1>
+      <p class="lead">Como perguntar ao seu filho se ele quer mais água no jantar? A LibrAI quer ajudar famílias ouvintes a aprender os sinais das conversas que já fazem parte do dia.</p>
+      <div class="actions"><a class="primary" href="#rotinas">Conhecer a proposta</a><a class="video" href="https://www.youtube.com/watch?v=6s7l8U4bDMI"><span aria-hidden="true">▶</span> Assistir ao vídeo</a></div>
     </div>
     <div class="stage" aria-hidden="true"><div class="orbit"></div><div class="sun"></div><div class="dots"></div>
       <b class="spark one">✦</b><b class="spark two">✦</b><b class="spark three">✧</b>
       <img class="mascot" src="./assets/mascot-full.webp" alt="">
-      <div class="alphabet"><i>A</i><i>B</i><i>C</i></div>
     </div>
   </section>
-  <section id="trilha" class="lesson"><div class="wrap">
-    <p class="kicker"><span class="line"></span> Trilha 1 · Demonstração</p>
-    <h2>Uma volta pela fazenda</h2>
-    <p class="sub">Explore três letras do alfabeto manual e descubra qual delas aparece no desafio.</p>
-    <div class="workshop">
-      <div class="viewer"><div class="frame"><img id="sign" src="./assets/A.webp" alt="Demonstração da letra A em Libras"></div>
-        <button id="motion" type="button">Reproduzir sinal</button>
-      </div>
-      <div class="panel">
-        <p id="step" class="kicker">Explorar · Letra 1 de 3</p><h3 id="title" tabindex="-1">A de abelha</h3>
-        <p id="prompt">Observe o sinal da letra inicial de abelha. Experimente fazê-lo com a mão.</p>
-        <div id="choices" class="choices" aria-label="Letras"></div>
-        <p id="feedback" role="status" aria-live="polite"></p>
-        <div class="controls"><button id="next" class="primary" type="button">Próxima letra</button><button id="back" class="simple" type="button" hidden>Voltar</button></div>
-      </div>
+  <section id="rotinas" class="lesson"><div class="wrap">
+    <p class="kicker"><span class="line"></span> Rotinas em desenvolvimento</p>
+    <h2>Qual conversa faz falta hoje?</h2>
+    <p class="sub">A escola pode dar o primeiro passo compartilhando uma trilha com a família. Na proposta, o adulto escolhe a rotina de que precisa em casa. Abra os exemplos para conhecer as missões.</p>
+    <div class="routines">
+      <details open><summary>Na hora de comer</summary><p>ÁGUA · COMER · MAIS · ACABOU</p><strong>Use o sinal de ÁGUA no jantar de hoje.</strong></details>
+      <details><summary>Antes de dormir</summary><p>DORMIR · BANHO · TE AMO</p><strong>Diga TE AMO antes de apagar a luz.</strong></details>
+      <details><summary>Quando algo dói</summary><p>DÓI · ONDE · SIM · NÃO</p><strong>Pergunte onde dói e dê tempo para a criança responder.</strong></details>
     </div>
-    <p class="credit">GIFs do alfabeto manual · <a href="https://acervo.sead.ufes.br/materiais/artes/libras/">Acervo da UFES</a></p>
-    <a class="article" href="./fazenda.html">Jogar a trilha Fazenda completa</a>
-    <noscript>Ative o JavaScript para navegar pela demo da trilha.</noscript>
+    <p class="routine-note">São exemplos de atividades para validar com famílias e educadores surdos, considerando as variantes regionais da Libras.</p>
   </div></section>
+  <section class="wrap pedagogy" aria-labelledby="bloom-title">
+    <p class="kicker"><span class="line"></span> A base pedagógica</p>
+    <h2 id="bloom-title">Do primeiro vídeo ao uso em casa</h2>
+    <p class="sub">A proposta usa quatro níveis da Taxonomia de Bloom. Veja o caminho do sinal de ÁGUA em uma sessão planejada para cerca de cinco minutos.</p>
+    <ol class="bloom-steps">
+      <li><small>Lembrar</small><h3>Ver</h3><p>A criança vê uma pessoa surda sinalizar ÁGUA em uma cena de jantar. Pode rever o movimento no próprio ritmo.</p></li>
+      <li><small>Compreender</small><h3>Reconhecer</h3><p>O sinal aparece de novo. Entre as figuras do copo, do prato e da cama, a criança toca na que combina.</p></li>
+      <li><small>Aplicar</small><h3>Fazer junto</h3><p>A criança pratica com a câmera e o adulto ajuda. Depois eles trocam de papel e ela acompanha a tentativa dele.</p></li>
+      <li><small>Criar</small><h3>Usar em casa</h3><p>No jantar, o adulto oferece água em Libras. A missão se completa na conversa, fora da tela.</p></li>
+    </ol>
+    <div class="family-views">
+      <article><h3>Na tela da criança</h3><p>Na próxima versão, vídeos em Libras, figuras grandes e ícones conduzirão a atividade. Os sinais praticados formarão um álbum para rever ou apontar o que a criança quer comunicar.</p></article>
+      <article><h3>No painel dos pais</h3><p>O painel planejado terá orientações em português e uma missão para o dia. A família poderá marcar quando usou o sinal em casa.</p>
+      <div class="sample-progress" aria-label="Exemplo ilustrativo de progresso para ÁGUA"><strong>ÁGUA · Exemplo de progresso</strong><ol><li>Viu</li><li>Reconheceu</li><li>Fez</li><li>Falta usar em casa</li></ol></div></article>
+    </div>
+  </section>
+  <section class="principles wrap" aria-labelledby="principles-title">
+    <h2 id="principles-title">O que guia a LibrAI</h2>
+    <dl>
+      <div><dt>Começar pelas conversas</dt><dd>Nas primeiras semanas após o diagnóstico, a família pode querer pedir, oferecer ou acolher. Essas situações orientam a escolha dos sinais. O alfabeto entra para soletrar nomes e aproximar a criança da escrita.</dd></div>
+      <div><dt>Aprender no ritmo da criança</dt><dd>Dos 0 aos 4 anos, propomos que o adulto pratique na tela e sinalize com a criança no banho, na refeição ou na brincadeira. Dos 5 aos 8, a proposta inclui revezar com ela na câmera.</dd></div>
+      <div><dt>Levar a Libras da escola para casa</dt><dd>Quem já sinaliza na escola também pode ensinar em casa. A escola poderá enviar uma rotina por link ou QR code e ouvir da família como foi usá-la.</dd></div>
+      <div><dt>Aberto e gratuito</dt><dd>A demo funciona no navegador, sem instalação nem cadastro. O <a href="https://github.com/Rodrigo-07/librAI">código do projeto</a> está disponível para consulta.</dd></div>
+    </dl>
+  </section>
   <section class="about wrap" id="projeto">
-    <div><p class="kicker"><span class="line"></span> O projeto</p><h2>Uma língua para<br>compartilhar.</h2></div>
-    <div><p>A LibrAI nasceu de uma iniciação científica no Inteli. Nathália, Davi e Rodrigo investigam como a visão computacional pode apoiar a prática de Libras em casa e na escola.</p>
-    <p>O protótipo de pesquisa usa a webcam para reconhecer letras estáticas. Nesta demo, você explora as letras e responde aos desafios sem precisar ligar a câmera.</p>
-    <a class="article" href="https://www.conic-semesp.org.br/anais/files/2025/trabalho-1000014735.pdf">Ler o trabalho no 25º CONIC-SEMESP</a></div>
+    <div><p class="kicker"><span class="line"></span> Disponível hoje</p><h2 id="trilha">Experimente a<br>trilha Fazenda</h2></div>
+    <div><p>A Fazenda é a primeira trilha da LibrAI. Conheça as letras A a E com os GIFs do alfabeto manual, jogue os três minijogos e pratique com a câmera. O modelo reconhece 21 letras estáticas no navegador e oferece dicas para alguns pares de letras.</p>
+    <a class="primary" href="./fazenda.html">Jogar a trilha Fazenda</a>
+    <p class="next-research">Já experimentamos a comparação de movimentos com um vídeo de referência em um protótipo de pesquisa. O próximo passo é testar esse recurso com sinais de rotina e ouvir educadores surdos e famílias. No piloto, queremos saber quantas famílias conseguiram usar pelo menos um sinal em casa durante a semana.</p>
+    <a class="article" href="https://www.conic-semesp.org.br/anais/files/2025/trabalho-1000014735.pdf">Ler a pesquisa apresentada no 25º CONIC-SEMESP</a></div>
   </section>
   <section id="quem-somos" class="team" aria-labelledby="team-title"><div class="wrap">
     <h2 id="team-title">Quem somos nós</h2>

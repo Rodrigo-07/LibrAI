@@ -43,6 +43,16 @@ async function loadClassifier() {
   return makeClassifier(await meta.json(), new Float32Array(await data.arrayBuffer()));
 }
 
+// Hints describe the target shape; a label alone cannot diagnose finger positions.
+const pairHints = {
+  U: {D: "No U, levante o indicador e o médio juntos.", V: "Para fazer U, aproxime os dois dedos levantados."},
+  V: {U: "Para fazer V, separe o indicador e o médio.", D: "Levante o indicador e o médio e deixe um espaço entre eles."},
+  D: {U: "No D, só o indicador aponta para cima.", V: "Deixe só o indicador apontando para cima, como na referência de D."},
+  A: {B: "No A, feche os dedos e deixe o polegar ao lado da mão."},
+  B: {A: "No B, estique os quatro dedos juntos e dobre o polegar sobre a palma."},
+  C: {E: "No C, deixe um espaço entre o polegar e os outros dedos, como se segurasse um copo."},
+};
+
 function displayPrediction(session, result) {
   if (active !== session) return;
   const points = result.multiHandLandmarks?.[0];
@@ -53,7 +63,10 @@ function displayPrediction(session, result) {
   if (!points) setStatus("Mostre a mão direita inteira para a câmera.");
   else if (!letter || session.count < 3) setStatus("Mantenha a mão parada por um instante.");
   else if (letter === target.value) setStatus("Isso! O modelo reconheceu a letra " + letter + ".");
-  else setStatus("O modelo reconheceu " + letter + ". Compare sua mão com a referência de " + target.value + ".");
+  else {
+    const hint = pairHints[target.value]?.[letter];
+    setStatus(hint ? "Quase! " + hint : "Tente outra vez. Toque na referência de " + target.value + " e observe a posição dos dedos.");
+  }
 }
 
 function stop(message = "A câmera está desligada.") {
