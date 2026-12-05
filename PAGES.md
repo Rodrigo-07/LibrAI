@@ -1,14 +1,14 @@
 # Landing page e trilha demonstrativa
 
-A pasta `pages/` contém o site estático completo. Para testar a partir da raiz do repositório, execute `python3 -m http.server 8080 --bind 127.0.0.1 --directory pages` e abra `http://127.0.0.1:8080/`. Os minijogos funcionam sem webcam. A atividade de reconhecimento usa a câmera apenas quando a pessoa a ativa.
+A pasta `pages/` contém o site estático completo. Para testar a partir da raiz do repositório, execute `python3 -m http.server 8080 --bind 127.0.0.1 --directory pages` e abra `http://127.0.0.1:8080/`. O fluxo funciona sem webcam, com a opção de pular a câmera. A etapa Fazer junto de reconhecimento usa a câmera apenas quando a pessoa a ativa.
 
 ## Publicação
 
 Em **Settings → Pages → Build and deployment**, selecione **GitHub Actions**. Envie a pasta `pages/` e o workflow `.github/workflows/pages.yml` para a branch `master`. O workflow publica a pasta quando ela muda e também pode ser iniciado em **Actions → Publicar landing page da LibrAI → Run workflow**. O endereço esperado para este repositório é `https://rodrigo-07.github.io/librAI/`.
 
-A identidade visual vem de `video/public/brand/`. As animações são as referências do acervo da UFES usadas na trilha Fazenda. As imagens WebP das letras são detalhes de quadros dos GIFs, usados como prévias e quando as animações estão desligadas. Nos minijogos, os GIFs são reproduzidos ao exibir cada sinal. A opção **Animar os sinais** segue inicialmente a preferência de movimento do dispositivo. As fontes Fredoka e Poppins acompanham suas licenças na pasta de assets.
+A identidade visual vem de `video/public/brand/`. As animações são as referências do acervo da UFES usadas na trilha Fazenda. As imagens WebP das letras são detalhes de quadros dos GIFs, usados como prévias e quando as animações estão desligadas. Os arquivos `*.lento.gif` são cópias dos GIFs com o triplo da duração de cada quadro, para a câmera lenta. Com movimento reduzido, os sinais começam parados e tocam quando a pessoa pede. As fontes Fredoka e Poppins acompanham suas licenças na pasta de assets.
 
-O botão **Testar a demo** abre `fazenda.html`, com referências de A a E e três minijogos. O progresso é mantido ao alternar entre os jogos durante a visita. A landing apresenta a trilha Fazenda disponível e a proposta das rotinas em família, organizada em quatro níveis de Bloom.
+O botão **Testar a demo** abre `fazenda.html`, com o mapa de trilhas e a trilha Fazenda (A a E) em sessões de até três sinais: Ver, Reconhecer e Fazer junto. No fim da trilha vêm a ponte com o português e a missão da família. O progresso, o álbum e a missão ficam no `localStorage` do navegador. A landing apresenta a trilha Fazenda disponível e a proposta das rotinas em família, organizada em quatro níveis de Bloom.
 
 ## Reconhecimento na demo
 

@@ -47,3 +47,18 @@ h1,h2,h3{font-family:var(--head);font-weight:550;line-height:1.02;margin:0;lette
 .about .next-research{margin-top:22px}
 @media(max-width:840px){.bloom-steps{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}.bloom-steps li:nth-child(n){padding:20px}}
 @media(max-width:620px){.routines,.family-views,.bloom-steps{grid-template-columns:1fr}.pedagogy{padding-top:40px}.bloom-steps{gap:8px}.bloom-steps li:nth-child(n){border-radius:14px;padding:16px}.sample-progress ol{flex-wrap:wrap}}
+.hero h1.question{font-size:clamp(2.9rem,4.9vw,4.6rem);line-height:1.06}
+.how-steps{list-style:none;padding:0;margin:8px 0 40px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;counter-reset:how}
+.how-steps li{background:white;border:1px solid #c6d7ea;border-radius:18px;padding:20px;position:relative;counter-increment:how}
+.how-steps li::before{content:counter(how);position:absolute;top:16px;right:18px;font:600 1.1rem var(--head);color:var(--blue);background:#ffdb7b;width:30px;height:30px;border-radius:50%;display:grid;place-items:center}
+.how-icon{font-size:2.2rem;display:block;margin-bottom:8px}.how-steps h3{font-size:1.35rem;line-height:1.15}.how-steps p{margin:.6rem 0 0;color:var(--text);font-size:.95rem}
+.routines-title{font-size:clamp(1.6rem,2.6vw,2rem);margin:0 0 16px}
+.lesson .routines{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
+.ages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.ages article{background:white;border-radius:16px;padding:18px 20px;border-top:4px solid var(--gold)}.ages strong{font:550 1.35rem var(--head)}.ages p{margin:.5rem 0 0;color:var(--text);font-size:.95rem}
+.lesson .routine-note{margin-bottom:40px}
+@media(max-width:900px){.how-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.how-steps,.ages{grid-template-columns:1fr}.hero h1.question{font-size:clamp(2.4rem,9.5vw,3.3rem)}}
+.routines article{border-radius:18px;background:white;border:1px solid #c6d7ea;padding:17px 20px}
+.routines h4{font:550 1.3rem var(--head);margin:0}.routines article p{font-size:.82rem;color:var(--blue);letter-spacing:.04em;margin:.5rem 0}.routines article strong{font-size:.92rem;font-weight:600}
+@media(max-width:500px){.navlinks a{white-space:nowrap;font-size:.82rem}.navlinks{gap:6px}.nav-cta{padding:7px 9px}}
+@media(max-width:420px){.navlinks a[href="#projeto"]{display:none}}

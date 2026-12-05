@@ -1,83 +1,20 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { TrailMap } from "@/pages/TrailMap";
-import { TrailDetail } from "@/pages/TrailDetail";
-import { StagePlayer } from "@/components/activities/StagePlayer";
-import { TrailConfig, StageConfig } from "@/domain/trails/types";
+import { TrailSession } from "@/pages/TrailSession";
+import { FamilyPage } from "@/pages/FamilyPage";
+import { AlbumPage } from "@/pages/AlbumPage";
+import { Trail } from "@/domain/routine/trails";
 
-type AppView = "map" | "trail-detail" | "playing";
+type View = { name: "map" } | { name: "session"; trail: Trail } | { name: "family" } | { name: "album" };
 
 function App() {
-  const [view, setView] = useState<AppView>("map");
-  const [selectedTrail, setSelectedTrail] = useState<TrailConfig | null>(null);
-  const [selectedStage, setSelectedStage] = useState<StageConfig | null>(null);
+  const [view, setView] = useState<View>({name: "map"});
+  const toMap = () => { setView({name: "map"}); window.scrollTo({top: 0}); };
 
-  const handleSelectTrail = (trail: TrailConfig) => {
-    setSelectedTrail(trail);
-    setView("trail-detail");
-  };
-
-  const handleSelectStage = (stageId: string) => {
-    if (!selectedTrail) return;
-    const stage = selectedTrail.stages.find((s) => s.id === stageId);
-    if (stage) {
-      setSelectedStage(stage);
-      setView("playing");
-    }
-  };
-
-  const handleStageComplete = () => {
-    console.log("🎉 Fase completa!");
-    // Voltar para o mapa
-    setView("map");
-    setSelectedTrail(null);
-    setSelectedStage(null);
-    alert("Parabéns! Você completou todas as atividades! 🎉");
-  };
-
-  const handleBackToMap = () => {
-    setView("map");
-    setSelectedTrail(null);
-    setSelectedStage(null);
-  };
-
-  const handleBackToTrailDetail = () => {
-    setView("trail-detail");
-    setSelectedStage(null);
-  };
-
-  // Renderizar a view apropriada
-  if (view === "map") {
-    return <TrailMap onSelectTrail={handleSelectTrail} />;
-  }
-
-  if (view === "trail-detail" && selectedTrail) {
-    return (
-      <TrailDetail
-        trail={selectedTrail}
-        onSelectStage={handleSelectStage}
-        onBack={handleBackToMap}
-      />
-    );
-  }
-
-  if (view === "playing" && selectedStage) {
-    return (
-      <div className="relative">
-        {/* Botão de voltar fixo */}
-        <button
-          onClick={handleBackToTrailDetail}
-          className="fixed top-4 left-4 z-50 bg-white/90 backdrop-blur-sm hover:bg-white shadow-lg rounded-full px-4 py-2 flex items-center gap-2 transition-all duration-300 hover:scale-105"
-        >
-          <span className="text-xl">←</span>
-          <span className="font-semibold text-gray-700">Voltar</span>
-        </button>
-
-        <StagePlayer stage={selectedStage} onFinishedStage={handleStageComplete} />
-      </div>
-    );
-  }
-
-  return <div>Carregando...</div>;
+  if (view.name === "session") return <TrailSession key={view.trail.id} trail={view.trail} onExit={toMap} onOpenAlbum={() => { setView({name: "album"}); window.scrollTo({top: 0}); }} />;
+  if (view.name === "family") return <FamilyPage onBack={toMap} />;
+  if (view.name === "album") return <AlbumPage onBack={toMap} />;
+  return <TrailMap onSelectTrail={trail => setView({name: "session", trail})} onOpenFamily={() => setView({name: "family"})} onOpenAlbum={() => setView({name: "album"})} />;
 }
 
 export default App;

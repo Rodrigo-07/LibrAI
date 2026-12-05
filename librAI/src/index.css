@@ -1,1 +1,92 @@
 @import "tailwindcss";
+
+@font-face {
+  font-family: Fredoka;
+  src: url("/fonts/Fredoka.ttf");
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Poppins;
+  src: url("/fonts/Poppins.ttf");
+  font-display: swap;
+}
+
+@theme {
+  --font-head: Fredoka, ui-rounded, system-ui, sans-serif;
+  --color-brand: #1d458d;
+  --color-deep: #12295a;
+  --color-gold: #f5be3a;
+  --color-sun: #ffdb7b;
+  --color-sky: #eaf2fb;
+  --color-paper: #fbfaf7;
+}
+
+body {
+  margin: 0;
+  background: var(--color-paper);
+  color: var(--color-deep);
+  font-family: Poppins, system-ui, sans-serif;
+}
+
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 3px solid #c75608; outline-offset: 3px; }
+
+.confetti-piece {
+  position: absolute;
+  top: -16px;
+  width: 10px;
+  height: 16px;
+  border-radius: 3px;
+  animation: confetti-fall 1.4s ease-in forwards;
+}
+@keyframes confetti-fall { to { transform: translate(var(--drift), 105vh) rotate(540deg); } }
+
+.shake { animation: shake .4s; }
+@keyframes shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+
+.pop { animation: pop .45s cubic-bezier(.2,1.6,.4,1); }
+@keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.breathe { animation: breathe 2.2s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: scale(1.06); } }
+
+/* Mascote andando no começo da sessão */
+.walk-in { animation: walk-in 1.6s cubic-bezier(.3,.7,.4,1) both; }
+@keyframes walk-in { from { transform: translateX(-70vw); } to { transform: translateX(0); } }
+.walk-out { animation: walk-out 1.1s cubic-bezier(.5,0,.8,.4) forwards; }
+@keyframes walk-out { to { transform: translateX(75vw); } }
+.bob-in { animation: bob .2s ease-in-out 8 alternate; }
+.bob { animation: bob .18s ease-in-out infinite alternate; }
+@keyframes bob { from { transform: translateY(0) rotate(-5deg); } to { transform: translateY(-10px) rotate(5deg); } }
+.shadow-step-in { animation: step .2s ease-in-out 8 alternate; }
+.shadow-step { animation: step .18s ease-in-out infinite alternate; }
+@keyframes step { to { transform: scaleX(.75); opacity: .6; } }
+/* Comemoração de nível */
+.jump { animation: jump .7s cubic-bezier(.3,1.6,.5,1) 3; transform-origin: bottom center; }
+@keyframes jump { 0%, 100% { transform: translateY(0) rotate(0); } 40% { transform: translateY(-28px) rotate(-6deg); } 60% { transform: translateY(-28px) rotate(6deg); } }
+.rays { background: repeating-conic-gradient(#ffdb7b 0 12deg, transparent 12deg 30deg); opacity: .55; mask: radial-gradient(circle, #000 35%, transparent 70%); animation: spin 14s linear infinite; }
+/* Mão do mascote acenando */
+.wave { animation: wave 1.2s ease-in-out infinite; }
+@keyframes wave { 0%, 60%, 100% { transform: rotate(0); } 15%, 45% { transform: rotate(-10deg); } 30% { transform: rotate(8deg); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+.pop-late { animation: pop .45s 1.4s cubic-bezier(.2,1.6,.4,1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .shake, .pop, .breathe, .walk-in, .walk-out, .bob-in, .bob, .shadow-step-in, .shadow-step, .pop-late, .jump, .rays, .wave { animation: none; }
+}
+
+@media print {
+  body * { visibility: hidden; }
+  .print-target, .print-target * { visibility: visible; }
+  .print-target { position: absolute; inset: 0 auto auto 0; width: 100%; }
+  .print-target .no-print { display: none; }
+  .print-target { -webkit-print-color-adjust: exact; print-color-adjust: exact; box-shadow: none; }
+  .print-target .strip { break-inside: avoid; }
+}
+
+/* Figurinha sendo colada no álbum */
+.paste { animation: paste .7s cubic-bezier(.3,1.4,.5,1) both; }
+@keyframes paste { 0% { transform: scale(2) rotate(-18deg); opacity: 0; } 60% { transform: scale(.94) rotate(3deg); opacity: 1; } 100% { transform: scale(1) rotate(0); } }
+@media (prefers-reduced-motion: reduce) { .paste { animation: none; } }

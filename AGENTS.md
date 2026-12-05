@@ -4,8 +4,8 @@ Leia o [README](README.md) para entender a proposta em família, o escopo da dem
 
 ## Escolha do componente
 
-- Para pedidos sobre a landing, o site publicado ou a demo Fazenda, edite `pages/`. A página inicial está em `index.html`, os minijogos em `fazenda.js` e a prática com webcam em `camera.mjs`.
-- Para o protótipo React com servidor, trabalhe em `librAI/` e `back/`. Confira o contrato do WebSocket em `back/main.py`. A API carrega um Random Forest; o Pages carrega um MLP.
+- Para pedidos sobre a landing, o site publicado ou a demo Fazenda, edite `pages/`. A página inicial está em `index.html`, o fluxo da criança (trilhas, sessão, Ver, Reconhecer, Fazer junto, ponte e missão) em `fazenda.mjs` e a prática com webcam em `camera.mjs`.
+- Para o protótipo React com servidor, trabalhe em `librAI/` e `back/`. O fluxo da criança fica em `src/pages/` (`TrailMap`, `TrailSession`, `FamilyPage`), nas etapas de `src/components/flow/` e nos dados de `src/domain/routine/`. Confira o contrato do WebSocket em `back/main.py`; a resposta traz `letter` e `hand`. A API carrega um Random Forest; o Pages carrega um MLP.
 - Para mudar o modelo publicado, confira o artefato de treinamento e o exportador em `scripts/export_pages_mlp.py`. Mantenha consistentes a normalização, a ordem das classes, as dimensões das camadas e o par `model.json` / `weights.bin`. Compare as previsões de Python e JavaScript nas mesmas amostras antes de entregar.
 - Para conteúdo público, use português brasileiro e descreva as capacidades que a pessoa consegue testar. Apresente as rotinas, o álbum, as missões e o painel como propostas enquanto estiverem em desenvolvimento. Os GIFs da Fazenda representam letras do alfabeto manual; por exemplo, A é a inicial de abelha.
 

@@ -1,258 +1,109 @@
-import React, { useState } from "react";
-import { alphabetTrails } from "@/domain/trails/alphabetTrails";
-import { TrailConfig } from "@/domain/trails/types";
-
-const BRAND = {
-  blue: "#173a7a",
-  blueLight: "#2d68c4",
-  cream: "#fffaf2",
-  yellow: "#f5be3a",
-};
-
-// Cores temáticas para cada trilha
-const themeColors: Record<string, string> = {
-  FARM: "#8b4513",    // Marrom
-  FAIR: "#ff6347",    // Tomate
-  CITY: "#4169e1",    // Azul real
-  FOREST: "#228b22",  // Verde floresta
-  SCHOOL: "#ffa500",  // Laranja
-};
-
-const themeEmojis: Record<string, string> = {
-  FARM: "🐄",
-  FAIR: "🍎",
-  CITY: "🏙️",
-  FOREST: "🌳",
-  SCHOOL: "🦉",
-};
+import { trails, Trail } from "@/domain/routine/trails";
+import { doneCount, isLearned, today, useProgress } from "@/domain/routine/progress";
+import { Mascot } from "@/components/flow/ui";
+import { hasTrailArt, TrailArt } from "@/components/flow/TrailArt";
+import { SignThumb } from "@/components/flow/SignBits";
 
 interface Props {
-  onSelectTrail: (trail: TrailConfig) => void;
+  onSelectTrail: (trail: Trail) => void;
+  onOpenFamily: () => void;
+  onOpenAlbum: () => void;
 }
 
-export function TrailMap({ onSelectTrail }: Props) {
-  const [hoveredTrailId, setHoveredTrailId] = useState<string | null>(null);
+// Mapa de trilhas pensado para a criança: figuras grandes, uma bolinha por sinal
+// e um único botão por trilha. As rotinas da casa vêm primeiro; o alfabeto
+// aparece depois, como ponte com o português. O texto é para o adulto.
+export function TrailMap({ onSelectTrail, onOpenFamily, onOpenAlbum }: Props) {
+  const progress = useProgress();
+  const missionPending = progress.mission && progress.mission.used == null && progress.mission.date !== today();
+  // Hora de acordar e Hora de dormir ficam lado a lado, abrindo e fechando o dia.
+  const routineOrder = ["acordar", "dormir", "jantar", "sentir", "familia", "escola"];
+  const routines = trails.filter(trail => trail.group === "rotina")
+    .sort((a, b) => routineOrder.indexOf(a.id) - routineOrder.indexOf(b.id));
+  const alphabet = trails.filter(trail => trail.group === "alfabeto");
+  const stickers = trails.flatMap(trail => trail.signs).filter(sign => isLearned(progress, sign)).length;
+
+  function TrailButton({ trail, big }: { trail: Trail; big?: boolean }) {
+    const count = doneCount(progress, trail);
+    const complete = count === trail.signs.length;
+    return (
+      <button type="button" onClick={() => onSelectTrail(trail)}
+        aria-label={`${trail.name}, ${count} de ${trail.signs.length} sinais. ${complete ? "Jogar de novo" : count ? "Continuar" : "Começar"}`}
+        className={`w-full h-full grid grid-cols-[auto_1fr_auto] items-center gap-4 rounded-3xl border-[3px] text-left transition hover:shadow-lg ${big ? "p-5 md:p-6" : "p-4"}`}
+        style={{ background: trail.color + "55", borderColor: trail.color }}>
+        {hasTrailArt(trail.id)
+          ? <TrailArt trailId={trail.id} className="w-24 md:w-28 h-auto" />
+          : <span className={`${big ? "text-6xl md:text-7xl" : "text-5xl"} leading-none`} aria-hidden="true">{trail.icon}</span>}
+        <span className="flex flex-col gap-2 min-w-0">
+          <strong className={`font-head font-medium ${big ? "text-2xl md:text-3xl" : "text-xl"}`}>{trail.name}</strong>
+          <span className="flex flex-wrap gap-1.5" aria-hidden="true">
+            {trail.signs.map(sign => (
+              <SignThumb key={sign.id} sign={sign} className={`${big ? "w-10 h-10 text-lg" : "w-8 h-8 text-base"} border-2
+                ${isLearned(progress, sign) ? "border-brand" : "border-[#9cb1cd] grayscale opacity-60"}`} />
+            ))}
+          </span>
+        </span>
+        <span className={`${big ? "w-16 h-16 text-3xl" : "w-12 h-12 text-2xl"} rounded-full bg-brand text-white grid place-items-center`} aria-hidden="true">▶</span>
+      </button>
+    );
+  }
 
   return (
-    <div
-      className="min-h-screen w-full bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50"
-      style={{ fontFamily: "Poppins, system-ui, -apple-system, Segoe UI, Roboto" }}
-    >
-      {/* Header */}
-      <header className="bg-white shadow-md sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <img 
-              src="/logo-librAI.png" 
-              alt="LibrAI" 
-              className="h-12 w-12 object-contain"
-            />
-            <div>
-              <h1 className="text-2xl font-bold" style={{ color: BRAND.blue }}>
-                LibrAI
-              </h1>
-              <p className="text-sm text-gray-600">Aprenda Libras brincando!</p>
-            </div>
-          </div>
-          
-          <div className="flex items-center gap-4">
-            <div className="text-right">
-              <div className="text-sm text-gray-600">Progresso</div>
-              <div className="flex items-center gap-2">
-                <div className="h-2 w-32 bg-gray-200 rounded-full overflow-hidden">
-                  <div 
-                    className="h-full rounded-full transition-all duration-500"
-                    style={{ 
-                      width: "20%", 
-                      background: `linear-gradient(90deg, ${BRAND.yellow}, ${BRAND.blueLight})` 
-                    }}
-                  />
-                </div>
-                <span className="text-sm font-semibold" style={{ color: BRAND.blue }}>
-                  1/5
-                </span>
-              </div>
-            </div>
+    <div className="min-h-screen bg-paper">
+      <header className="border-b border-[#dadfea] bg-white">
+        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+          <span className="flex items-center gap-2" role="img" aria-label="LibrAI">
+            <Mascot className="h-12 w-auto" still />
+            <img src="/wordmark.png" alt="" className="h-7 w-auto" />
+          </span>
+          <div className="flex items-center gap-2">
+          <button type="button" onClick={onOpenAlbum} aria-label={`Meu álbum: ${stickers} figurinhas`}
+            className="relative flex items-center gap-2 rounded-full bg-sun border-2 border-gold pl-2 pr-4 py-1.5 font-head text-deep shadow-[0_4px_0_#c99620] active:translate-y-0.5">
+            <svg viewBox="0 0 32 32" className="w-8 h-8" aria-hidden="true">
+              <rect x="4" y="5" width="22" height="24" rx="3" fill="#1d458d" />
+              <rect x="7" y="3" width="21" height="24" rx="3" fill="#fff" stroke="#12295a" strokeWidth="2" />
+              <rect x="10" y="7" width="7" height="8" rx="1.5" fill="#9bc9ef" transform="rotate(-6 13 11)" />
+              <rect x="18" y="13" width="7" height="8" rx="1.5" fill="#f5be3a" transform="rotate(5 21 17)" />
+              <rect x="10" y="18" width="7" height="6" rx="1.5" fill="none" stroke="#c6d7ea" strokeDasharray="2 1.5" />
+            </svg>
+            Meu álbum
+            <span className="rounded-full bg-white px-2 text-sm">{stickers}</span>
+          </button>
+          <button type="button" onClick={onOpenFamily}
+            className="relative flex items-center gap-2 rounded-full border-2 border-[#9cb1cd] bg-white px-4 py-2 font-head text-brand">
+            Para a família
+            {missionPending && <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#c75608]" aria-label="Missão esperando resposta" />}
+          </button>
           </div>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 py-8">
-        {/* Título e Introdução */}
-        <div className="text-center mb-12">
-          <h2 className="text-4xl md:text-5xl font-bold mb-4" style={{ color: BRAND.blue }}>
-            🗺️ Mapa de Trilhas do Alfabeto
-          </h2>
-          <p className="text-lg text-gray-700 max-w-2xl mx-auto">
-            Escolha uma trilha para começar sua jornada de aprendizado em Libras! 
-            Cada trilha ensina 5 letras através de temas divertidos.
-          </p>
-        </div>
-
-        {/* Trilha Visual - Estilo Khan Kids */}
-        <div className="relative">
-          {/* Linha conectora */}
-          <div className="absolute left-1/2 top-0 bottom-0 w-1 bg-gradient-to-b from-transparent via-gray-300 to-transparent transform -translate-x-1/2 hidden md:block" />
-
-          {/* Cards das Trilhas */}
-          <div className="space-y-8">
-            {alphabetTrails.map((trail, index) => {
-              const isEven = index % 2 === 0;
-              const isHovered = hoveredTrailId === trail.id;
-              const themeColor = themeColors[trail.theme] || BRAND.blue;
-              const themeEmoji = themeEmojis[trail.theme] || "📚";
-
-              return (
-                <div
-                  key={trail.id}
-                  className={`flex items-center gap-8 ${
-                    isEven ? "md:flex-row" : "md:flex-row-reverse"
-                  } flex-col`}
-                >
-                  {/* Card da Trilha */}
-                  <div
-                    className="flex-1 relative"
-                    onMouseEnter={() => setHoveredTrailId(trail.id)}
-                    onMouseLeave={() => setHoveredTrailId(null)}
-                  >
-                    <button
-                      onClick={() => onSelectTrail(trail)}
-                      className={`w-full bg-white rounded-3xl shadow-lg hover:shadow-2xl transition-all duration-300 transform ${
-                        isHovered ? "scale-105" : "scale-100"
-                      } overflow-hidden border-4 group`}
-                      style={{ 
-                        borderColor: isHovered ? themeColor : "transparent",
-                      }}
-                    >
-                      {/* Banner Superior */}
-                      <div 
-                        className="h-32 flex items-center justify-center relative overflow-hidden"
-                        style={{ 
-                          background: `linear-gradient(135deg, ${themeColor}dd, ${themeColor})` 
-                        }}
-                      >
-                        <div className="absolute inset-0 bg-white/10 transform -skew-y-3" />
-                        <div className="text-8xl opacity-20 absolute right-4 top-1/2 transform -translate-y-1/2">
-                          {themeEmoji}
-                        </div>
-                        <div className="relative z-10 text-center">
-                          <h3 className="text-3xl font-bold text-white mb-1">
-                            {trail.name}
-                          </h3>
-                          <div className="flex items-center justify-center gap-2 text-white/90">
-                            <span className="text-sm font-medium">
-                              Letras: {trail.letters?.join(" · ")}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Conteúdo */}
-                      <div className="p-6">
-                        {/* Mascote e Info */}
-                        <div className="flex items-start gap-4 mb-4">
-                          <div 
-                            className="w-16 h-16 rounded-full flex items-center justify-center text-4xl flex-shrink-0"
-                            style={{ backgroundColor: `${themeColor}22` }}
-                          >
-                            {themeEmoji}
-                          </div>
-                          <div className="flex-1 text-left">
-                            <div className="text-sm text-gray-500">
-                              {trail.stages.length} fases • {trail.stages.reduce((acc, s) => acc + s.activities.length, 0)} atividades
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Fases */}
-                        <div className="flex gap-2 mb-4">
-                          {trail.stages.map((stage) => (
-                            <div
-                              key={stage.id}
-                              className="flex-1 rounded-xl p-3 text-center"
-                              style={{ backgroundColor: `${themeColor}11` }}
-                            >
-                              <div className="text-xs text-gray-600 mb-1">
-                                {stage.mode === "EXPLORE" ? "🎥" : "🎮"} {stage.name}
-                              </div>
-                              <div className="text-xs font-semibold" style={{ color: themeColor }}>
-                                {stage.activities.length} atividades
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-
-                        {/* Botão */}
-                        <div 
-                          className="rounded-xl py-3 px-6 font-bold text-white text-center transition-all duration-300 group-hover:scale-105"
-                          style={{ backgroundColor: themeColor }}
-                        >
-                          ▶️ Começar Trilha
-                        </div>
-                      </div>
-                    </button>
-
-                    {/* Número da Fase */}
-                    <div
-                      className="absolute -left-4 top-1/2 transform -translate-y-1/2 w-12 h-12 rounded-full flex items-center justify-center text-2xl font-bold text-white shadow-lg hidden md:flex"
-                      style={{ backgroundColor: themeColor }}
-                    >
-                      {index + 1}
-                    </div>
-                  </div>
-
-                  {/* Espaçador para a linha do meio */}
-                  <div className="hidden md:block w-8" />
-                </div>
-              );
-            })}
+      <main className="max-w-6xl mx-auto px-4 py-6 md:py-10">
+        <section className="rounded-[30px] bg-brand text-white p-6 md:p-10 flex items-center justify-between gap-6">
+          <div>
+            <p className="m-0 text-xs font-semibold uppercase tracking-widest text-sun">Rotinas da casa</p>
+            <h1 className="font-head text-4xl md:text-6xl leading-none my-2">Qual momento do dia?</h1>
+            <p className="m-0 max-w-xl text-white/90">Escolham uma rotina. Cada rotina tem seis sinais: a criança vê o sinal, reconhece a cena e pratica com você. No fim, um desafio com as cenas e uma missão para usar os sinais em casa.</p>
           </div>
-        </div>
+          <Mascot className="hidden sm:block w-28 md:w-40 shrink-0" />
+        </section>
 
-        {/* Info sobre competências */}
-        <div className="mt-16 bg-white rounded-3xl shadow-lg p-8 max-w-4xl mx-auto">
-          <h3 className="text-2xl font-bold mb-4 text-center" style={{ color: BRAND.blue }}>
-            🎯 O que você vai aprender?
-          </h3>
-          <div className="grid md:grid-cols-3 gap-6">
-            <div className="text-center p-4">
-              <div className="text-4xl mb-2">👁️</div>
-              <div className="font-semibold mb-2" style={{ color: BRAND.blue }}>
-                Percepção Visual
-              </div>
-              <div className="text-sm text-gray-600">
-                Reconheça sinais e associe com letras
-              </div>
-            </div>
-            <div className="text-center p-4">
-              <div className="text-4xl mb-2">✋</div>
-              <div className="font-semibold mb-2" style={{ color: BRAND.blue }}>
-                Motricidade Fina
-              </div>
-              <div className="text-sm text-gray-600">
-                Faça os sinais com precisão
-              </div>
-            </div>
-            <div className="text-center p-4">
-              <div className="text-4xl mb-2">🧠</div>
-              <div className="font-semibold mb-2" style={{ color: BRAND.blue }}>
-                Autonomia
-              </div>
-              <div className="text-sm text-gray-600">
-                Avalie e crie suas próprias expressões
-              </div>
-            </div>
-          </div>
-        </div>
+        <h2 className="sr-only">Rotinas da casa</h2>
+        <ul className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6 p-0 list-none">
+          {routines.map(trail => (
+            <li key={trail.id}><TrailButton trail={trail} big /></li>
+          ))}
+        </ul>
+        <p className="text-sm text-slate-600 mt-3">Os vídeos dos sinais vêm do V-LIBRASIL (UFPE) e do Dicionário de Libras do INES e precisam de internet. Os sinais ainda serão validados por um consultor surdo, considerando as variações regionais da Libras.</p>
+
+        <section className="mt-10" aria-labelledby="alphabet-title">
+          <h2 id="alphabet-title" className="font-head text-2xl md:text-3xl mt-1 mb-1">Ponte com o português: Alfabeto</h2>
+          <p className="text-slate-600 mt-0 max-w-3xl">Para a criança que está se alfabetizando: cada letra vem com uma figura que começa com ela. Nas letras, a câmera confere a forma da mão.</p>
+          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 p-0 list-none">
+            {alphabet.map(trail => <li key={trail.id}><TrailButton trail={trail} /></li>)}
+          </ul>
+        </section>
       </main>
-
-      {/* Footer */}
-      <footer className="mt-16 pb-8 text-center text-gray-600">
-        <p className="text-sm">
-          Feito com 💛 por LibrAI • Aprendizado significativo baseado em Bloom
-        </p>
-      </footer>
     </div>
   );
 }

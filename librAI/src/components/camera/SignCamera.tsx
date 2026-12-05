@@ -11,6 +11,8 @@ export function SignCamera({ fps = 8, onFrame }: Props) {
   const snapCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
+    // fps = 0: só espelho, sem enviar quadros.
+    if (!fps) return;
     const interval = setInterval(() => {
       const videoEl = webcamRef.current?.video as HTMLVideoElement | null;
       if (!videoEl) return;
