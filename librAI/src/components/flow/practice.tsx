@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { isRecognized, Sign } from "@/domain/routine/trails";
 import { useWebSocketSign } from "@/hooks/useWebSocketSign";
+import { useBrowserSign } from "@/hooks/useBrowserSign";
 import { SignCamera } from "../camera/SignCamera";
 import { Mascot } from "./ui";
 
@@ -83,10 +84,14 @@ function Mirror() {
   );
 }
 
+// Na versão do Pages (VITE_RECOGNIZER=browser), o modelo roda no navegador;
+// no protótipo com servidor, a API responde por WebSocket.
+const useSign = (import.meta as any).env?.VITE_RECOGNIZER === "browser" ? useBrowserSign : useWebSocketSign;
+
 // Montada só com a câmera ligada: abre a conexão, envia quadros e mostra o
 // que o modelo viu. O acerto vem quando a letra prevista é a esperada.
 function LiveJudge({ target, onMatch, onTip }: { target: string; onMatch: () => void; onTip: (text: string) => void }) {
-  const { letter, hand, received, wsState, sendFrame } = useWebSocketSign();
+  const { letter, hand, received, wsState, sendFrame } = useSign();
   const [verdict, setVerdict] = useState<Verdict>({icon: "🔌", text: "Conectando…", tone: "off"});
   const done = useRef(false);
 
@@ -98,7 +103,7 @@ function LiveJudge({ target, onMatch, onTip }: { target: string; onMatch: () => 
       next = wsState === "ERROR"
         ? {icon: "🔌", text: "Sem reconhecimento agora", tone: "off"}
         : {icon: "🔌", text: "Conectando…", tone: "off"};
-      onTip(wsState === "ERROR" ? "O reconhecimento não respondeu. Confira se a API está rodando ou confiram juntos e toquem em 👍." : "Conectando ao reconhecimento…");
+      onTip(wsState === "ERROR" ? "O reconhecimento não respondeu. Confiram juntos e toquem em 👍." : "Conectando ao reconhecimento…");
     } else if (detected === target) {
       done.current = true;
       onMatch();

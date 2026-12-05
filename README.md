@@ -1,18 +1,20 @@
 # LibrAI
 
-A LibrAI nasceu de uma iniciação científica no Inteli sobre como crianças surdas podem praticar Libras por meio de jogos visuais. A trilha Fazenda permite explorar o alfabeto manual, associar letras a animais e experimentar o reconhecimento de uma mão pela webcam. [Experimentar a demo](https://rodrigo-07.github.io/librAI/fazenda.html) · [Conhecer o projeto](https://rodrigo-07.github.io/librAI/)
+A LibrAI nasceu de uma iniciação científica no Inteli sobre como crianças surdas podem praticar Libras por meio de jogos visuais. A plataforma publicada traz as rotinas da casa, as trilhas do alfabeto, a área Para a família e o álbum de figurinhas, com o reconhecimento de letras pela webcam no próprio navegador. [Experimentar a plataforma](https://rodrigo-07.github.io/librAI/plataforma/) · [Conhecer o projeto](https://rodrigo-07.github.io/librAI/)
 
-A próxima etapa da pesquisa leva a Libras para as rotinas da família. No exemplo do jantar, a criança vê o sinal de ÁGUA, reconhece a figura do copo, pratica com o adulto e, mais tarde, usa o sinal à mesa. A proposta adapta quatro níveis de Bloom a essa sequência. As missões fora da tela, o álbum de sinais e o painel dos pais estão em desenvolvimento. A demo atual reconhece letras estáticas.
+A próxima etapa da pesquisa leva a Libras para as rotinas da família. No exemplo do jantar, a criança vê o sinal de ÁGUA, reconhece a figura do copo, pratica com o adulto e, mais tarde, usa o sinal à mesa. A proposta adapta quatro níveis de Bloom a essa sequência. As missões, o álbum e a área Para a família já podem ser testados e ficam salvos no navegador. A demo reconhece letras estáticas; as palavras são confirmadas pelo adulto.
 
 ## Rodar a demo localmente
 
-A partir da raiz do repositório, com Python 3 instalado:
+A plataforma é gerada a partir de `librAI/` em `pages/plataforma/` (a pasta fica fora do Git e o GitHub Actions a gera na publicação). A partir da raiz do repositório, com Node.js e Python 3 instalados:
 
 ```sh
+npm --prefix librAI ci
+npm --prefix librAI run build:pages
 python3 -m http.server 8080 --bind 127.0.0.1 --directory pages
 ```
 
-Abra a [landing local](http://localhost:8080/) ou vá direto às [trilhas](http://localhost:8080/fazenda.html). Em cada sinal da Fazenda, a criança vê o sinal, reconhece a figura e faz o sinal para a câmera. A etapa da câmera pode ser pulada. Para experimentar o modelo, toque em 📷 na etapa Fazer junto. O navegador pede permissão. O acesso à câmera requer HTTPS ou localhost.
+Abra a [landing local](http://localhost:8080/) ou vá direto à [plataforma](http://localhost:8080/plataforma/). Em cada sinal, a criança vê o sinal, reconhece a cena e pratica com a câmera, que abre ligada. Nas trilhas do alfabeto, o modelo confere a letra. A primeira demo continua em [fazenda.html](http://localhost:8080/fazenda.html). O navegador pede permissão. O acesso à câmera requer HTTPS ou localhost.
 
 ## Componentes do repositório
 

@@ -12,3 +12,5 @@ testeMP/Dataset/
 .gifs_letras_libras/
 gifs_letras_libras/
 !librAI/public/gifs_letras_libras/
+# Gerada pelo build da plataforma (npm run build:pages)
+/pages/plataforma/
