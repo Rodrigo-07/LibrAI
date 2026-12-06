@@ -37,7 +37,8 @@ async def ws_predict(ws: WebSocket):
     Recebe frames:
       - binário (bytes JPEG)  OU
       - texto JSON: {"image_b64":"data:image/jpeg;base64,...."}.
-    Envia JSON: {"letter":"A"} (ou "" até acumular SEQ_LEN).
+    Envia JSON: {"letter":"A", "hand": true} (letter fica "" até acumular SEQ_LEN;
+    hand informa se a mão direita apareceu no quadro).
     """
     await ws.accept()
     buf = deque(maxlen=SEQ_LEN)  # igual ao seu base
@@ -96,16 +97,16 @@ async def ws_predict(ws: WebSocket):
                         last_change = time.time()
                         buf.clear()
 
-                        await ws.send_json({"letter": last_letter})
+                        await ws.send_json({"letter": last_letter, "hand": True})
                     else:
                         # ainda enchendo o buffer
-                        await ws.send_json({"letter": ""})
+                        await ws.send_json({"letter": "", "hand": True})
                 else:
                     # sem mão detectada
                     # opcional: "timeout" para limpar exibição após DISPLAY_SECS, igual ao seu
                     if last_letter and (time.time() - last_change) > DISPLAY_SECS:
                         last_letter = ""
-                    await ws.send_json({"letter": last_letter})
+                    await ws.send_json({"letter": last_letter, "hand": False})
         except WebSocketDisconnect:
             return
 

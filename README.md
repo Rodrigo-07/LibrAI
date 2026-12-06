@@ -12,14 +12,14 @@ A partir da raiz do repositório, com Python 3 instalado:
 python3 -m http.server 8080 --bind 127.0.0.1 --directory pages
 ```
 
-Abra a [landing local](http://localhost:8080/) ou vá direto à [prática com IA](http://localhost:8080/fazenda.html#camera). Os três minijogos funcionam sem webcam. Para experimentar o modelo, selecione uma letra, clique na referência para ver o movimento e use **Ativar câmera**. O navegador pede permissão. O acesso à câmera requer HTTPS ou localhost.
+Abra a [landing local](http://localhost:8080/) ou vá direto às [trilhas](http://localhost:8080/fazenda.html). Em cada sinal da Fazenda, a criança vê o sinal, reconhece a figura e faz o sinal para a câmera. A etapa da câmera pode ser pulada. Para experimentar o modelo, toque em 📷 na etapa Fazer junto. O navegador pede permissão. O acesso à câmera requer HTTPS ou localhost.
 
 ## Componentes do repositório
 
 | Diretório | Função |
 | --- | --- |
 | [pages/](pages/) | Landing e demo estáticas em HTML, CSS e JavaScript. É a pasta publicada no GitHub Pages. |
-| [librAI/](librAI/) | Protótipo de pesquisa em React, TypeScript e Vite, com atividades que acessam a API por WebSocket. |
+| [librAI/](librAI/) | Plataforma em React, TypeScript e Vite com o fluxo da criança. As trilhas principais são as rotinas da casa (Hora de acordar, Hora de comer, Como me sinto, Hora de dormir, Família, Escola), com frases que a criança usa com os pais, como BOM DIA, ESTOU COM FOME e ESTOU COM DOR. Cada palavra tem uma cena ilustrada e um vídeo do V-LIBRASIL ou do Dicionário de Libras do INES; as trilhas do alfabeto fazem a ponte com o português. Cada trilha tem seis sinais em sequência, cada um com Ver, Reconhecer e Praticar, e termina com um desafio (as cenas voltam sem o vídeo e a criança faz cada sinal para a câmera, com o botão ? para rever os sinais) e a missão da família. A área Para a família reúne a missão da semana, os sinais que a criança pulou e um cartão por sinal aprendido, onde o adulto marca o que já usaram no dia a dia. O reconhecimento de letras usa a API por WebSocket; as palavras ainda são confirmadas pelo adulto. |
 | [back/](back/) | API FastAPI do protótipo. Recebe quadros da câmera, extrai pontos da mão e executa um Random Forest em Python. |
 | [testeMP/](testeMP/) | Extração de características, treinamento e avaliação dos classificadores. |
 | [scripts/export_pages_mlp.py](scripts/export_pages_mlp.py) | Converte o MLP treinado pelo scikit-learn para os arquivos lidos pelo navegador. |

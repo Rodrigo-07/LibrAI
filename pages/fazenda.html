@@ -2,51 +2,47 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#1d458d"><title>Trilha Fazenda · LibrAI</title>
+  <meta name="theme-color" content="#1d458d"><title>Trilhas · LibrAI</title>
   <link rel="icon" href="./assets/mascot-full.webp"><link rel="stylesheet" href="./style.css">
-  <link rel="stylesheet" href="./fazenda.css"><script defer src="./fazenda.js"></script>
-  <script type="module" src="./camera.mjs"></script>
+  <link rel="stylesheet" href="./fazenda.css"><script type="module" src="./fazenda.mjs"></script>
 </head>
 <body>
-<a class="skip" href="#main">Pular para a trilha</a>
+<a class="skip" href="#main">Pular para as trilhas</a>
 <header><nav class="wrap" aria-label="Principal"><a href="./index.html" aria-label="LibrAI, início"><img class="logo" src="./assets/wordmark.webp" alt="LibrAI"></a><a href="./index.html#trilha">Voltar ao projeto</a></nav></header>
 <main id="main" class="wrap farm">
-  <section class="farm-heading"><div><p class="kicker"><span class="line"></span> Trilha 1 · Letras A–E</p><h1>Trilha Fazenda</h1><p>Explore os sinais, pratique com a câmera e jogue com as letras dos animais.</p></div><img src="./assets/mascot-full.webp" alt=""></section>
-  <details class="guide" open><summary>Conhecer · Explore os sinais de A a E</summary><p>Escolha um animal para ver a animação da sua letra inicial.</p><div id="guide-cards" class="guide-cards"></div></details>
-  <div class="trail-heading"><h2>Reconhecer</h2><span id="progress">0 de 3 concluídos</span></div>
-  <p>Associe as letras aos animais nestes três minijogos.</p>
-  <div class="games">
-    <button data-game="match"><span aria-hidden="true">🐝</span>Quem começa assim?</button>
-    <button data-game="memory"><span aria-hidden="true">🃏</span>Memória dos sinais</button>
-    <button data-game="order"><span aria-hidden="true">🧺</span>Fila dos animais</button>
-  </div>
-  <section id="board" class="board" aria-labelledby="game-title" hidden>
-    <p id="round" class="kicker"></p><h2 id="game-title" tabindex="-1"></h2><p id="instructions"></p>
-    <label id="animation-setting"><input type="checkbox" id="animate-signs" checked> Animar os sinais</label>
-    <div id="clue"></div><div id="moves"></div><p id="message" role="status"></p>
-    <button id="advance" class="primary" hidden></button>
-  </section>
-  <section id="camera" class="camera-lab guide" aria-labelledby="camera-title">
-    <div><p class="kicker">Fazer · Prática com IA</p><h2 id="camera-title">Faça o sinal com a mão</h2>
-      <p>Escolha uma letra, observe a referência e tente reproduzi-la com a mão direita. O reconhecimento acontece neste navegador.</p>
-      <label for="target">Letra para praticar</label>
-      <select id="target" aria-label="Letra para praticar"><optgroup label="Letras da fazenda"><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></optgroup><optgroup label="Prática extra"><option>U</option><option>V</option></optgroup></select>
-      <div class="camera-actions"><button id="camera-toggle" class="primary" type="button">Ativar câmera</button></div>
-      <p class="camera-status" id="prediction" role="status">A câmera está desligada.</p>
+  <section id="map" aria-labelledby="map-title">
+    <div class="farm-heading">
+      <div><p class="kicker"><span class="line"></span> Trilhas da rotina</p><h1 id="map-title">Escolha uma trilha</h1>
+      <p>Em cada sessão, a criança passa por três sinais. Para cada um: ver, reconhecer e fazer junto com a câmera. No fim da trilha, a família recebe uma missão para usar os sinais em casa.</p></div>
+      <img src="./assets/mascot-full.webp" alt="">
     </div>
-    <div class="practice-images"><figure>
-        <button id="reference-toggle" type="button">
-          <img id="reference" src="./assets/A.webp" alt="Referência da letra A">
-          <span id="reference-action">Reproduzir sinal</span>
-        </button>
-      </figure>
-      <figure><video id="webcam" autoplay muted playsinline aria-label="Sua mão na webcam"></video><figcaption>Sua câmera</figcaption></figure></div>
+    <ul id="trails" class="trails" aria-label="Trilhas"></ul>
+    <p class="note">Hoje, só a Fazenda está disponível, com as letras A a E. As outras trilhas mostram sinais de exemplo, que ainda serão validados por um consultor surdo, considerando as variações regionais da Libras.</p>
+    <section id="family" class="family" aria-labelledby="family-title">
+      <p class="kicker">Para a família</p><h2 id="family-title">O que a criança já viu</h2>
+      <div id="family-mission"></div>
+      <div id="family-progress"></div>
+      <h3>Álbum de sinais</h3>
+      <p class="note">Cada sinal concluído vira uma figurinha. A criança pode tocar numa figurinha para mostrar o que quer.</p>
+      <ul id="album" class="album" aria-label="Figurinhas"></ul>
+    </section>
   </section>
-  <section class="upcoming" aria-labelledby="upcoming-title">
-    <p class="kicker">Em breve</p><h2 id="upcoming-title">Da Fazenda para casa</h2>
-    <p>Na próxima versão, a etapa Criar levará um sinal da rotina para uma conversa em família. <a href="./index.html#rotinas">Conheça a proposta das missões em casa.</a></p>
+
+  <section id="session" class="session" aria-label="Sessão" hidden>
+    <div class="session-bar">
+      <button id="exit" class="round" type="button" aria-label="Sair da sessão e voltar às trilhas">🏠</button>
+      <ol id="sign-dots" class="sign-dots" aria-label="Sinais da sessão"></ol>
+      <ol id="steps" class="steps" aria-label="Etapas do sinal">
+        <li data-step="ver"><span aria-hidden="true">👀</span>Ver</li>
+        <li data-step="reconhecer"><span aria-hidden="true">👆</span>Reconhecer</li>
+        <li data-step="fazer"><span aria-hidden="true">✋</span>Fazer junto</li>
+      </ol>
+    </div>
+    <div id="stage" class="stage-area"></div>
+    <p id="adult-tip" class="adult-tip" role="status"></p>
   </section>
-  <noscript>Ative o JavaScript para explorar os sinais e jogar.</noscript>
+  <div id="confetti" class="confetti" aria-hidden="true"></div>
+  <noscript>Ative o JavaScript para usar as trilhas.</noscript>
 </main>
 <footer><div class="wrap"><a href="./index.html">Voltar à LibrAI</a><span>GIFs do alfabeto manual · <a href="https://acervo.sead.ufes.br/materiais/artes/libras/">Acervo da UFES</a></span></div></footer>
 </body></html>
