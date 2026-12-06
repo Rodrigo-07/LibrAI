@@ -4,11 +4,13 @@ import tailwind from '@tailwindcss/vite'
 import path from 'path'
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  // No build, caminhos relativos: o app funciona em /librAI/plataforma/ no Pages.
+  base: command === 'build' ? './' : '/',
   plugins: [react(), tailwind()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
     },
   },
-})
+}))

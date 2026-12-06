@@ -8,7 +8,7 @@ import { Mascot, NextButton, ScreenTitle } from "./ui";
 // public/sign-frames. Nas letras, o GIF do alfabeto manual.
 export const signFrames = (sign: Sign) => sign.media.type === "gif"
   ? [sign.media.src]
-  : [1, 2, 3].map(n => `/sign-frames/${sign.id}-${n}.jpg`);
+  : [1, 2, 3].map(n => `${import.meta.env.BASE_URL}sign-frames/${sign.id}-${n}.jpg`);
 
 export function ScenePanel({ sign }: { sign: Sign }) {
   return hasScene(sign.id)

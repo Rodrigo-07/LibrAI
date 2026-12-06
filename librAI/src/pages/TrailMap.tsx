@@ -54,7 +54,7 @@ export function TrailMap({ onSelectTrail, onOpenFamily, onOpenAlbum }: Props) {
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
           <span className="flex items-center gap-2" role="img" aria-label="LibrAI">
             <Mascot className="h-12 w-auto" still />
-            <img src="/wordmark.png" alt="" className="h-7 w-auto" />
+            <img src={`${import.meta.env.BASE_URL}wordmark.png`} alt="" className="h-7 w-auto" />
           </span>
           <div className="flex items-center gap-2">
           <button type="button" onClick={onOpenAlbum} aria-label={`Meu álbum: ${stickers} figurinhas`}

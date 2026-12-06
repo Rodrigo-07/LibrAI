@@ -4,6 +4,7 @@ on:
     branches: [master]
     paths:
       - 'pages/**'
+      - 'librAI/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -19,6 +20,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+      # A plataforma React é gerada em pages/plataforma/, com o reconhecimento
+      # de letras no navegador (mesmo MLP da trilha Fazenda).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: librAI/package-lock.json
+      - name: Gerar a plataforma
+        working-directory: librAI
+        run: |
+          npm ci
+          npm run build:pages
       - uses: actions/upload-pages-artifact@v4
         with:
           path: pages

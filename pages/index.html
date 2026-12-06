@@ -3,90 +3,233 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1d458d">
-  <meta name="description" content="A LibrAI ensina à criança surda e à família ouvinte os sinais da rotina da casa, em sessões de cinco minutos e missões para usar no dia a dia. Experimente a trilha Fazenda no navegador.">
+  <meta name="description" content="A LibrAI ajuda famílias ouvintes a conversar em Libras com a criança surda. Sinais da rotina da casa em poucos minutos por dia, uma missão para usar em casa e um álbum de figurinhas. Grátis, no navegador.">
   <title>LibrAI · Libras na rotina da família</title>
-  <link rel="icon" href="./assets/mascot-full.webp"><link rel="stylesheet" href="./style.css">
+  <link rel="icon" href="./assets/mascot-full.webp"><link rel="stylesheet" href="./landing.css">
 </head>
 <body>
 <a class="skip" href="#main">Pular para o conteúdo</a>
-<header><nav class="wrap" aria-label="Principal">
-  <a href="#inicio" aria-label="LibrAI, início"><img class="logo" src="./assets/wordmark.webp" alt="LibrAI"></a>
-  <div class="navlinks"><a href="#rotinas">Como funciona</a><a href="#projeto">O projeto</a><a href="#quem-somos">Quem somos nós</a><a class="nav-cta" href="./fazenda.html">Testar a demo</a></div>
+<header class="top"><nav class="wrap" aria-label="Principal">
+  <a href="#inicio" class="brand" aria-label="LibrAI, início"><img src="./assets/arte/mascote.svg" alt="" width="34" height="40"><img class="logo" src="./assets/wordmark.webp" alt="LibrAI"></a>
+  <div class="navlinks"><a href="#como-funciona">Como funciona</a><a href="#trilhas">Trilhas</a><a href="#familia">Para a família</a><a href="#diferencial">Por que a LibrAI</a><a href="#pesquisa">Pesquisa</a><a href="#quem-somos">Quem somos</a></div>
+  <a class="btn btn-small" href="./plataforma/">Experimentar</a>
 </nav></header>
+
 <main id="main">
+  <!-- Persona principal: mãe ou pai ouvinte de uma criança surda de 3 a 8 anos,
+       que ainda não sabe Libras, tem pouco tempo e acessa pelo celular. -->
   <section id="inicio" class="hero wrap">
-    <div class="intro">
-      <p class="kicker"><span class="line"></span> Libras em família</p>
-      <h1 class="question">Como dizer ao seu filho que <em>está tudo bem?</em></h1>
-      <p class="lead">Mais de 95% das crianças surdas nascem em famílias ouvintes. Nos primeiros anos, muitas ainda não têm uma língua em comum com quem mora com elas. A LibrAI ensina os sinais da rotina da casa à criança e à família, juntas, para que a Libras seja a língua das conversas de todo dia.</p>
-      <div class="actions"><a class="primary" href="#rotinas">Ver como funciona</a><a class="video" href="https://www.youtube.com/watch?v=6s7l8U4bDMI"><span aria-hidden="true">▶</span> Assistir ao vídeo</a></div>
+    <div class="hero-text">
+      <p class="kicker"><span class="line"></span> Libras para a família toda</p>
+      <h1>Converse com seu filho em Libras, <em>começando pelo bom-dia.</em></h1>
+      <p class="lead">A LibrAI ensina à criança surda e a quem cuida dela os sinais da rotina da casa: acordar, comer, dizer que dói, ir dormir. São poucos minutos na tela, juntos, e uma missão para usar o sinal de verdade. Ninguém precisa saber Libras antes.</p>
+      <div class="actions">
+        <a class="btn" href="./plataforma/">Experimentar agora, grátis</a>
+        <a class="link-play" href="#como-funciona"><span aria-hidden="true">↓</span> Ver como funciona</a>
+      </div>
     </div>
-    <div class="stage" aria-hidden="true"><div class="orbit"></div><div class="sun"></div><div class="dots"></div>
-      <b class="spark one">✦</b><b class="spark two">✦</b><b class="spark three">✧</b>
-      <img class="mascot" src="./assets/mascot-full.webp" alt="">
-    </div>
+    <figure class="device" aria-label="Tela inicial da plataforma, com as rotinas da casa">
+      <div class="screen map">
+        <div class="map-head"><img src="./assets/arte/mascote.svg" alt=""><div><small>Rotinas da casa</small><b>Qual momento do dia?</b></div></div>
+        <div class="map-cards">
+          <div class="mcard" style="--c:#ffe6a3"><img src="./assets/arte/trilha-acordar.svg" alt=""><b>Hora de acordar</b><span class="play" aria-hidden="true">▶</span></div>
+          <div class="mcard" style="--c:#dfe3fb"><img src="./assets/arte/trilha-dormir.svg" alt=""><b>Hora de dormir</b><span class="play" aria-hidden="true">▶</span></div>
+          <div class="mcard" style="--c:#ffd9c4"><img src="./assets/arte/trilha-jantar.svg" alt=""><b>Hora de comer</b><span class="play" aria-hidden="true">▶</span></div>
+          <div class="mcard" style="--c:#fbdbe2"><img src="./assets/arte/trilha-sentir.svg" alt=""><b>Como me sinto</b><span class="play" aria-hidden="true">▶</span></div>
+        </div>
+      </div>
+      <figcaption>A tela inicial da plataforma.</figcaption>
+    </figure>
   </section>
-  <section id="rotinas" class="lesson" aria-labelledby="rotinas-title"><div class="wrap">
-    <p class="kicker"><span class="line"></span> A proposta</p>
-    <h2 id="rotinas-title">Uma língua para cada momento do dia</h2>
-    <p class="sub">Acordar, jantar, tomar banho, ir dormir: a rotina se repete todos os dias, e cada repetição é uma chance de conversar. Por isso a LibrAI se organiza em <strong>rotinas</strong>. Cada uma reúne os poucos sinais de que a família mais precisa naquele momento. A criança aprende esses sinais na tela, em poucos minutos, e a família leva os mesmos sinais para a vida real.</p>
-    <ol class="how-steps">
-      <li><span class="how-icon" aria-hidden="true">🗓️</span><h3>A família escolhe um momento</h3><p>O jantar, a hora de dormir ou a manhã. Começa pela conversa que mais faz falta em casa.</p></li>
-      <li><span class="how-icon" aria-hidden="true">📱</span><h3>Cinco minutos na tela</h3><p>Três sinais por sessão. Para cada um, a criança vê, reconhece a figura e faz o sinal para a câmera, com um adulto por perto.</p></li>
-      <li><span class="how-icon" aria-hidden="true">🏡</span><h3>Uma missão para usar em casa</h3><p>No fim da rotina, a família recebe uma missão simples, como “Use ÁGUA no jantar hoje”, com um cartão para imprimir.</p></li>
-      <li><span class="how-icon" aria-hidden="true">✅</span><h3>No dia seguinte, contem como foi</h3><p>A família marca se conseguiu usar o sinal. Cada sinal aprendido vira uma figurinha no álbum da criança.</p></li>
-    </ol>
-    <h3 class="routines-title">As rotinas que estamos preparando</h3>
-    <div class="routines">
-      <article><h4><span aria-hidden="true">☀️</span> Acordar</h4><p>BOM DIA · ACORDAR · ROUPA</p><strong>Missão: dizer BOM DIA quando a criança acordar.</strong></article>
-      <article><h4><span aria-hidden="true">🍽️</span> Jantar</h4><p>COMER · ÁGUA · MAIS · ACABOU</p><strong>Missão: usar ÁGUA durante o jantar.</strong></article>
-      <article><h4><span aria-hidden="true">🌙</span> Hora de dormir</h4><p>BANHO · DORMIR · TE AMO</p><strong>Missão: sinalizar TE AMO antes de dormir.</strong></article>
-      <article><h4><span aria-hidden="true">🏠</span> Casa</h4><p>MESA · CAMA · PORTA · COPO</p><strong>Missão: apontar e sinalizar três objetos da casa.</strong></article>
-      <article><h4><span aria-hidden="true">🎒</span> Escola</h4><p>ESCOLA · AMIGO · BRINCAR</p><strong>Missão: perguntar como foi o dia na escola usando os sinais.</strong></article>
-    </div>
-    <p class="routine-note">Os sinais são exemplos e serão validados por um consultor surdo, considerando as variações regionais da Libras.</p>
-    <h3 class="routines-title">Cada idade participa de um jeito</h3>
-    <div class="ages">
-      <article><strong>0 a 2 anos</strong><p>A criança não usa a tela. A família aprende os sinais e sinaliza com o bebê no banho, na mamada e na brincadeira.</p></article>
-      <article><strong>3 a 5 anos</strong><p>Sessões curtas, de poucos minutos, sempre com um adulto por perto. Depois, a família repete os sinais na rotina.</p></article>
-      <article><strong>6 a 8 anos</strong><p>A criança faz as sessões e, no fim de cada rotina, liga os sinais às letras do português escrito.</p></article>
+
+  <section class="why" aria-labelledby="why-title"><div class="wrap why-grid">
+    <div class="stat"><strong>95%</strong><span>das crianças surdas nascem em famílias ouvintes.</span></div>
+    <div>
+      <h2 id="why-title">Muitas crescem sem uma língua em comum com quem mora com elas.</h2>
+      <p>Não é falta de vontade. Cursos de Libras são longos, pensados para adultos, e não respondem à pergunta de todo dia: <em>como eu digo isso para o meu filho agora?</em> A LibrAI começa pelas conversas que mais fazem falta em casa: pedir água, avisar que está com fome, contar que dói, dar boa-noite.</p>
     </div>
   </div></section>
-  <section class="wrap pedagogy" aria-labelledby="bloom-title">
-    <p class="kicker"><span class="line"></span> A base pedagógica</p>
-    <h2 id="bloom-title">Do primeiro vídeo ao uso em casa</h2>
-    <p class="sub">Cada sinal percorre quatro níveis da Taxonomia de Bloom: três acontecem na tela e o último, na vida real. Veja o caminho do sinal de ÁGUA na rotina do jantar.</p>
-    <ol class="bloom-steps">
-      <li><small>Lembrar</small><h3>Ver</h3><p>A criança vê uma pessoa surda sinalizar ÁGUA em uma cena de jantar. Pode rever o movimento no próprio ritmo.</p></li>
-      <li><small>Compreender</small><h3>Reconhecer</h3><p>O sinal aparece de novo. Entre as figuras do copo, do prato e da cama, a criança toca na que combina.</p></li>
-      <li><small>Aplicar</small><h3>Fazer junto</h3><p>Um copo aparece na tela e a criança faz o sinal para a câmera. A IA compara com um vídeo de referência e mostra por ícones o que ajustar: a forma da mão, a posição ou o movimento.</p></li>
-      <li><small>Criar</small><h3>Usar em casa</h3><p>No jantar, o adulto oferece água em Libras. A missão se completa na conversa, fora da tela.</p></li>
+
+  <section class="values wrap" aria-label="O que a família ganha">
+    <article><h3>Cabe no dia</h3><p>Cada sinal leva poucos minutos: ver, reconhecer e fazer junto. Dá para fazer um sinal enquanto o jantar esquenta.</p></article>
+    <article><h3>Sinais para usar hoje</h3><p>BOM DIA, ESTOU COM FOME, ESTOU COM DOR, EU AMO VOCÊ. Frases que a criança usa com os pais, organizadas por momento do dia.</p></article>
+    <article><h3>Feito para quem ainda não lê</h3><p>Na tela da criança, tudo é visual: vídeo do sinal, cenas desenhadas e ícones. O português fica com o adulto.</p></article>
+    <article><h3>A família aprende junto</h3><p>O adulto senta ao lado, faz o sinal com a criança e recebe uma missão para levar o sinal para a rotina.</p></article>
+  </section>
+
+  <section id="como-funciona" class="how" aria-labelledby="how-title"><div class="wrap">
+    <p class="kicker"><span class="line"></span> Como funciona</p>
+    <h2 id="how-title">Um sinal, quatro passos. O último acontece em casa.</h2>
+    <p class="sub">Veja o caminho de ÁGUA na rotina Hora de comer, com as telas da plataforma.</p>
+    <ol class="steps">
+      <li>
+        <div class="phone"><div class="ph-ver">
+          <img class="scene" src="./assets/arte/cena-agua.svg" alt="Cena: criança segurando um copo de água à mesa.">
+          <video class="sign-video" src="https://huggingface.co/datasets/ibmectech/v-librasil-raw/resolve/main/videos/%C3%81gua_Articulador1.mp4" muted loop playsinline preload="none" aria-label="Vídeo do sinal de ÁGUA, do V-LIBRASIL"></video>
+          <span class="next" aria-hidden="true">→</span>
+        </div></div>
+        <small>1 · Ver</small><h3>A criança vê o sinal</h3><p>Uma pessoa sinaliza ÁGUA ao lado de uma cena que mostra o significado. Dá para rever e ver devagar.</p>
+      </li>
+      <li>
+        <div class="phone"><div class="ph-rec">
+          <div class="mini-video" aria-hidden="true">▶</div>
+          <div class="choices">
+            <img src="./assets/arte/cena-dormir.svg" alt="Cena de dormir">
+            <img class="right" src="./assets/arte/cena-agua.svg" alt="Cena de água, a escolha certa">
+            <img src="./assets/arte/cena-mae.svg" alt="Cena da mãe">
+          </div>
+        </div></div>
+        <small>2 · Reconhecer</small><h3>Toca na cena certa</h3><p>O sinal aparece de novo e a criança escolhe, entre três cenas, a que combina com ele.</p>
+      </li>
+      <li>
+        <div class="phone"><div class="ph-cam">
+          <div class="cam"><span class="ai-tag">IA</span><span class="bubble">🤔 Quase! Feche os dedos</span><img src="./assets/arte/mascote.svg" alt=""></div>
+          <span class="pill">👍 Conseguimos!</span>
+        </div></div>
+        <small>3 · Praticar, com inteligência artificial</small><h3>A IA mostra se acertou</h3><p>É aqui que entra a IA da LibrAI. A câmera abre como um espelho, a IA observa a mão da criança e responde na hora: acertou o sinal ou o que ajustar. Hoje ela confere as letras do alfabeto; nas palavras, o adulto confirma.</p>
+      </li>
+      <li>
+        <div class="phone"><div class="ph-home">
+          <img src="./assets/arte/trilha-jantar.svg" alt="">
+          <p>“Na próxima refeição, esperem a criança pedir ÁGUA ou MAIS antes de servir.”</p>
+        </div></div>
+        <small>4 · Usar em casa</small><h3>A missão da família</h3><p>No fim da trilha, um desafio com as cenas, sem o vídeo, e uma missão para a vida real.</p>
+      </li>
     </ol>
-    <div class="family-views">
-      <article><h3>Na tela da criança</h3><p>Tudo é visual: sinais, figuras grandes e ícones conduzem a atividade, sem depender de som nem de leitura. Os sinais aprendidos formam um álbum, que a criança também pode usar para apontar o que quer.</p></article>
-      <article><h3>No painel dos pais</h3><p>Todo o texto em português fica com o adulto: os sinais de cada rotina com dicas, o progresso da criança e a missão. A família marca quando usou o sinal em casa.</p>
-      <div class="sample-progress" aria-label="Exemplo ilustrativo de progresso para ÁGUA"><strong>ÁGUA · Exemplo de progresso</strong><ol><li>Viu</li><li>Reconheceu</li><li>Fez</li><li>Falta usar em casa</li></ol></div></article>
+  </div></section>
+
+  <section id="trilhas" class="trails wrap" aria-labelledby="trails-title">
+    <p class="kicker"><span class="line"></span> As trilhas</p>
+    <h2 id="trails-title">Libras na conversa entre pais e filhos</h2>
+    <p class="sub">A ideia é que a Libras entre nas conversas de todo dia em casa. Cada trilha prepara vocês para um momento: a hora de acordar, a hora de comer, a hora de dormir, contar como se sente, falar da família e da escola. São seis sinais em cada uma, para pai, mãe e filho usarem juntos. Cada palavra tem uma cena ilustrada e um vídeo de referência do V-LIBRASIL ou do Dicionário de Libras do INES.</p>
+    <div class="trail-grid">
+      <article style="--c:#fff1c7"><img src="./assets/arte/trilha-acordar.svg" alt=""><h3>Hora de acordar</h3><p>BOM DIA · XIXI · LAVAR O ROSTO · ESCOVAR OS DENTES · LEITE · SAPATO</p></article>
+      <article style="--c:#ffe3d3"><img src="./assets/arte/trilha-jantar.svg" alt=""><h3>Hora de comer</h3><p>ESTOU COM FOME · ÁGUA · MAIS · POR FAVOR · OBRIGADO · ACABOU</p></article>
+      <article style="--c:#fde3e9"><img src="./assets/arte/trilha-sentir.svg" alt=""><h3>Como me sinto</h3><p>ESTOU COM DOR · MACHUQUEI · ESTOU COM FRIO · ESTOU COM MEDO · ESTOU TRISTE · ME AJUDA</p></article>
+      <article style="--c:#e6e9fc"><img src="./assets/arte/trilha-dormir.svg" alt=""><h3>Hora de dormir</h3><p>BANHO · ESTOU COM SONO · DORMIR · BEIJO · EU AMO VOCÊ · BOA NOITE</p></article>
+      <article style="--c:#e2f3dc"><img src="./assets/arte/trilha-familia.svg" alt=""><h3>Família</h3><p>MÃE · PAI · VOVÓ · BEBÊ · ABRAÇO · VAMOS BRINCAR</p></article>
+      <article style="--c:#e1eefa"><img src="./assets/arte/trilha-escola.svg" alt=""><h3>Escola</h3><p>ESCOLA · AMIGO · MOCHILA · LIVRO · LÁPIS · BOLA</p></article>
+    </div>
+    <div class="bridge">
+      <div class="abc" aria-hidden="true"><i>A</i><i>B</i><i>C</i></div>
+      <div><h3>Ponte com o português: alfabeto</h3><p>Quando a criança começa a se alfabetizar, as trilhas Fazenda, Zoológico, Feira, Lanche e Surpresas ligam o alfabeto manual às palavras escritas. A de abelha, B de boi. A câmera confere 21 letras.</p></div>
+    </div>
+    <p class="note">Os sinais seguem as referências dos acervos e ainda passarão pela validação de um consultor surdo, considerando as variações regionais da Libras.</p>
+  </section>
+
+  <section class="story" aria-labelledby="story-title"><div class="wrap story-grid">
+    <img src="./assets/arte/historia-por-favor.svg" alt="Mini-história em três quadros: a criança pede uma maçã, o pai entrega e a criança come feliz.">
+    <div>
+      <p class="kicker"><span class="line"></span> Aprendizagem significativa</p>
+      <h2 id="story-title">Cenas da vida real, para aprender com sentido</h2>
+      <p>Cada sinal aparece desenhado numa cena do dia a dia da criança: o copo de água no jantar, o abraço da vovó, o joelho machucado. Ver o sinal no momento em que ele é usado dá significado ao que ela aprende e torna mais fácil lembrar. Quando uma cena só não basta, como em POR FAVOR, ela vira uma história em três quadros.</p>
+    </div>
+  </div></section>
+
+  <section id="familia" class="audience wrap" aria-labelledby="audience-title">
+    <p class="kicker"><span class="line"></span> Duas telas, um objetivo</p>
+    <h2 id="audience-title">A criança brinca. O adulto acompanha.</h2>
+    <div class="two">
+      <article class="kid">
+        <div class="album" aria-label="Exemplo do álbum de figurinhas da trilha Hora de comer">
+          <div class="album-left"><img src="./assets/arte/trilha-jantar.svg" alt=""><span aria-hidden="true">★★★★☆☆</span></div>
+          <div class="album-right">
+            <img src="./assets/arte/cena-fome.svg" alt="Figurinha: fome">
+            <img src="./assets/arte/cena-agua.svg" alt="Figurinha: água">
+            <img src="./assets/arte/cena-mais.svg" alt="Figurinha: mais">
+            <img class="new" src="./assets/arte/cena-obrigado.svg" alt="Figurinha nova: obrigado">
+            <span class="empty" aria-label="Figurinha ainda não conquistada">?</span>
+            <span class="empty" aria-label="Figurinha ainda não conquistada">?</span>
+          </div>
+        </div>
+        <h3>Para a criança: um álbum de figurinhas</h3>
+        <p>Cada sinal aprendido vira uma figurinha, colada no álbum no fim da trilha. Tocando nela, a cena e o vídeo do sinal voltam. Quase nada é escrito: estrelas, cenas e o mascote contam o progresso.</p>
+      </article>
+      <article class="adult">
+        <div class="panel-mock" aria-label="Exemplo da área Para a família">
+          <div class="mission"><small>Missão da semana</small><b>Antes de apagar a luz, sinalizem BOA NOITE e EU AMO VOCÊ.</b><span><i>Usamos!</i><i>Ainda não</i></span></div>
+          <div class="cards">
+            <div><img src="./assets/arte/cena-bom-dia.svg" alt=""><b>BOM DIA</b><em>✓ usamos em casa</em></div>
+            <div><img src="./assets/arte/cena-beijo.svg" alt=""><b>BEIJO</b><em>praticar de novo</em></div>
+          </div>
+        </div>
+        <h3>Para os pais: a área Para a família</h3>
+        <p>Todo o português fica aqui: a missão da semana, os sinais que a criança pulou para praticar de novo e um cartão por sinal aprendido, onde vocês marcam o que já usam no dia a dia.</p>
+      </article>
     </div>
   </section>
-  <section class="principles wrap" aria-labelledby="principles-title">
-    <h2 id="principles-title">O que guia a LibrAI</h2>
-    <dl>
-      <div><dt>Libras como primeira língua</dt><dd>A experiência da criança é visual e em Libras. O português escrito entra depois, como ponte, quando ela começa a se alfabetizar.</dd></div>
-      <div><dt>Começar cedo vale mais que sinalizar perfeito</dt><dd>A família não precisa ser fluente para começar. O que importa é a criança ter, desde os primeiros anos, uma língua em comum com quem cuida dela.</dd></div>
-      <div><dt>Da tela para a vida</dt><dd>A tela dura poucos minutos. A aprendizagem se completa quando o sinal entra numa conversa de verdade: pedir água, dar boa-noite, dizer que está tudo bem.</dd></div>
-      <div><dt>Aberto e gratuito</dt><dd>A demo funciona no navegador, sem instalação nem cadastro. O <a href="https://github.com/Rodrigo-07/librAI">código do projeto</a> está disponível para consulta.</dd></div>
-    </dl>
+
+  <section id="diferencial" class="compare wrap" aria-labelledby="compare-title">
+    <p class="kicker"><span class="line"></span> Por que a LibrAI</p>
+    <h2 id="compare-title">Não é mais um dicionário de Libras</h2>
+    <p class="sub">A maioria das soluções ensina sinais soltos para quem quer aprender sozinho. A LibrAI foi pensada para a conversa entre pais e filhos.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col"><span class="sr-only">Aspecto</span></th><th scope="col" class="us-head">LibrAI</th><th scope="col">O que é comum em outras soluções</th></tr></thead>
+        <tbody>
+        <tr><th scope="row">Para quem é</th><td class="us"><span aria-hidden="true">✓</span> A criança surda e a família ouvinte, aprendendo juntas</td><td>Só o adulto, ou a criança sozinha</td></tr>
+        <tr><th scope="row">Como os sinais se organizam</th><td class="us"><span aria-hidden="true">✓</span> Pelos momentos da casa: acordar, comer, dormir, dizer que dói</td><td>Listas de vocabulário ou dicionário por ordem alfabética</td></tr>
+        <tr><th scope="row">Onde o sinal ganha sentido</th><td class="us"><span aria-hidden="true">✓</span> Cenas da vida real e mini-histórias com a família</td><td>Figura isolada ou palavra escrita</td></tr>
+        <tr><th scope="row">Tela da criança</th><td class="us"><span aria-hidden="true">✓</span> Toda visual, sem depender de leitura</td><td>Menus e instruções em português</td></tr>
+        <tr><th scope="row">Correção pela câmera</th><td class="us"><span aria-hidden="true">✓</span> A IA mostra à criança se acertou com ícones e balões, sem texto, enquanto o adulto faz o sinal junto; o vídeo da câmera não sai do aparelho (hoje, nas letras)</td><td>Quando existe, é feita para quem estuda sozinho, com instruções escritas e pontuação</td></tr>
+        <tr><th scope="row">Depois da tela</th><td class="us"><span aria-hidden="true">✓</span> Missão da família para usar o sinal em casa</td><td>O aprendizado termina na tela</td></tr>
+        <tr><th scope="row">Acompanhamento</th><td class="us"><span aria-hidden="true">✓</span> Área Para a família com o que praticar de novo e o que já usam no dia a dia</td><td>Pontuação no jogo, sem orientação para o adulto</td></tr>
+        <tr><th scope="row">Revisão</th><td class="us"><span aria-hidden="true">✓</span> Álbum de figurinhas: tocar e rever o sinal</td><td>Rever a lição inteira</td></tr>
+        <tr><th scope="row">Acesso</th><td class="us"><span aria-hidden="true">✓</span> Grátis, no navegador, sem cadastro; a câmera fica no aparelho</td><td>Cadastro, instalação ou assinatura</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="compare-note"><strong>Já existem soluções com vídeo e correção pela webcam. Por que a LibrAI?</strong> Porque a câmera, para nós, é só uma parte. O que muda é o que vem em volta: a IA corrige a criança numa tela que ela entende sem ler, o adulto pratica ao lado, cada sinal é de um momento real da casa, e a prática termina numa missão para usar o sinal na conversa. O objetivo não é acertar o sinal na tela, é a família conversar em Libras.</p>
   </section>
-  <section class="about wrap" id="projeto">
-    <div><p class="kicker"><span class="line"></span> Disponível hoje</p><h2 id="trilha">Experimente a<br>trilha Fazenda</h2></div>
-    <div><p>A Fazenda é a primeira trilha da LibrAI. Conheça as letras A a E com os GIFs do alfabeto manual, reconheça o animal de cada sinal e pratique com a câmera, em sessões curtas de três sinais. O modelo reconhece 21 letras estáticas no navegador e oferece dicas para alguns pares de letras.</p>
-    <a class="primary" href="./fazenda.html">Jogar a trilha Fazenda</a>
-    <p class="next-research">Já experimentamos a comparação de movimentos com um vídeo de referência em um protótipo de pesquisa. O próximo passo é testar esse recurso com sinais de rotina e ouvir educadores surdos e famílias. No piloto, queremos saber quantas famílias conseguiram usar pelo menos um sinal em casa durante a semana.</p>
-    <a class="article" href="https://www.conic-semesp.org.br/anais/files/2025/trabalho-1000014735.pdf">Ler a pesquisa apresentada no 25º CONIC-SEMESP</a></div>
+
+  <section id="pesquisa" class="research" aria-labelledby="research-title"><div class="wrap">
+    <p class="kicker"><span class="line"></span> Base pedagógica e pesquisa</p>
+    <h2 id="research-title">Do primeiro vídeo à conversa no jantar</h2>
+    <p class="sub">A sequência segue quatro níveis da Taxonomia de Bloom. Três acontecem na tela e o último, na vida real.</p>
+    <ol class="bloom">
+      <li><small>Lembrar</small><b>Ver</b></li>
+      <li><small>Compreender</small><b>Reconhecer</b></li>
+      <li><small>Aplicar</small><b>Praticar</b></li>
+      <li><small>Criar</small><b>Usar em casa</b></li>
+    </ol>
+    <div class="facts">
+      <div><strong>97,18%</strong><span>de acurácia do modelo de letras no teste interno de setembro de 2025. A qualidade com crianças em casa ainda precisa de avaliação própria.</span></div>
+      <div><strong>36</strong><span>sinais de rotina com cena e vídeo de referência, mais as trilhas do alfabeto.</span></div>
+      <div><strong>0</strong><span>quadros da câmera enviados para fora do aparelho na versão publicada: o reconhecimento roda no navegador.</span></div>
+    </div>
+    <div class="status">
+      <div><h3>Já dá para testar</h3><ul>
+        <li>As seis rotinas e as trilhas do alfabeto, com Ver, Reconhecer, Praticar e desafio</li>
+        <li>Reconhecimento de 21 letras estáticas pela câmera</li>
+        <li>Missão da família, área Para a família e álbum de figurinhas, salvos no próprio navegador</li>
+      </ul></div>
+      <div><h3>Em desenvolvimento</h3><ul>
+        <li>Reconhecimento de palavras com movimento (hoje o adulto confirma)</li>
+        <li>Validação dos sinais com consultor surdo</li>
+        <li>Piloto com famílias: quantas conseguem usar pelo menos um sinal em casa por semana</li>
+      </ul></div>
+    </div>
+    <p class="links"><a href="https://www.conic-semesp.org.br/anais/files/2025/trabalho-1000014735.pdf">Ler o artigo no 25º CONIC-SEMESP</a><a href="https://www.youtube.com/watch?v=6s7l8U4bDMI">Assistir ao vídeo do projeto</a><a href="https://github.com/Rodrigo-07/librAI">Ver o código aberto</a></p>
+  </div></section>
+
+  <section class="support wrap" aria-labelledby="support-title">
+    <h2 id="support-title">Para escolas, terapeutas e quem quer apoiar</h2>
+    <div class="support-grid">
+      <article><h3>Educadores e AEE</h3><p>Indiquem a plataforma às famílias e usem as trilhas em sala como ponte entre a Libras e o português escrito.</p></article>
+      <article><h3>Fonoaudiólogos e profissionais da saúde</h3><p>Um primeiro passo concreto para a família depois do diagnóstico, sem custo e sem cadastro.</p></article>
+      <article><h3>Comunidade surda e instituições</h3><p>Queremos educadores surdos validando os sinais e famílias no piloto. Fale com a equipe pelos contatos abaixo.</p></article>
+    </div>
   </section>
+
+  <section class="cta wrap" aria-labelledby="cta-title">
+    <img src="./assets/arte/mascote.svg" alt="">
+    <div><h2 id="cta-title">Experimente hoje, com seu filho do lado.</h2><p>Escolham um momento do dia e façam o primeiro sinal juntos. Leva menos de cinco minutos.</p></div>
+    <a class="btn" href="./plataforma/">Abrir a plataforma</a>
+  </section>
+
   <section id="quem-somos" class="team" aria-labelledby="team-title"><div class="wrap">
     <h2 id="team-title">Quem somos nós</h2>
-    <p class="team-intro">Começamos a LibrAI como uma iniciação científica no Inteli, sob orientação de Cristiano da Silva Benites. Hoje, cada um de nós cuida de uma parte da experiência de aprender Libras.</p>
+    <p class="team-intro">A LibrAI começou como uma iniciação científica no Inteli, sob orientação de Cristiano da Silva Benites. Hoje, cada um de nós cuida de uma parte da experiência de aprender Libras.</p>
     <div class="members">
       <article><h3>Nathália Pires de Figueredo</h3><p>Desenha as atividades e a metodologia das trilhas. Cresceu em Santa Vitória do Palmar (RS), ensinou robótica e programação em escolas públicas e fundou a PSEducation.</p>
         <a href="https://www.linkedin.com/in/nathaliafigueredo/">Nathália no LinkedIn</a></article>
@@ -97,5 +240,16 @@
     </div>
   </div></section>
 </main>
-<footer><div class="wrap"><a href="#inicio" aria-label="LibrAI, início"><img class="logo" src="./assets/wordmark.webp" alt="LibrAI"></a><a href="#inicio">Voltar ao início</a></div></footer>
+
+<footer><div class="wrap">
+  <a href="#inicio" aria-label="LibrAI, início"><img class="logo" src="./assets/wordmark.webp" alt="LibrAI"></a>
+  <p>Vídeos dos sinais: <a href="https://huggingface.co/datasets/ibmectech/v-librasil-raw">V-LIBRASIL (UFPE)</a> e <a href="https://dicionario.ines.gov.br/">Dicionário de Libras do INES</a>. Alfabeto manual: <a href="https://acervo.sead.ufes.br/materiais/artes/libras/">acervo da UFES</a>. Fontes Fredoka e Poppins e MediaPipe Hands com suas licenças em <a href="https://github.com/Rodrigo-07/librAI/tree/master/pages/assets">assets</a>. A primeira demo, <a href="./fazenda.html">trilha Fazenda</a>, continua disponível.</p>
+</div></footer>
+<script>
+  // O vídeo do sinal toca quando a seção aparece, salvo com movimento reduzido.
+  const video = document.querySelector(".sign-video");
+  if (video && !matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObserver" in window) {
+    new IntersectionObserver(([entry]) => entry.isIntersecting ? video.play().catch(() => {}) : video.pause()).observe(video);
+  }
+</script>
 </body></html>

@@ -36,7 +36,7 @@ const RECOGNIZED_LETTERS = new Set("ABCDEFGIKLMNOPQRSTUVW".split(""));
 export const isRecognized = (sign: Sign) => sign.kind === "letter" && RECOGNIZED_LETTERS.has(sign.id);
 
 export const letterGif = (letter: string) =>
-  `/gifs_letras_libras/letra_${letter.normalize("NFD").replace(/[̀-ͯ]/g, "").charAt(0).toUpperCase()}.gif`;
+  `${import.meta.env.BASE_URL}gifs_letras_libras/letra_${letter.normalize("NFD").replace(/[̀-ͯ]/g, "").charAt(0).toUpperCase()}.gif`;
 
 const letter = (id: string, word: string, icon: string): Sign => ({
   id, label: id, word, icon, kind: "letter", media: {type: "gif", src: letterGif(id)},
