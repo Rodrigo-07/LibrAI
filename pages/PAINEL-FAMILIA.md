@@ -2,6 +2,10 @@
 
 ## Estado atual
 
+- **06/12/2026 | Revisão em família.** A prática rápida de DORMIR aparece em “Relembrar juntos” após o registro, inclusive ao recarregar se o navegador permitir salvar. A revisão não registra de novo nem duplica DORMIR se o sinal for marcado na missão completa. O registro rápido não muda os indicadores da criança nem conclui a missão.
+
+- **06/12/2026 | Interface do painel.** Rótulos e textos mais diretos, sem repetição de “Visão geral” nem aviso lateral.
+
 - **06/12/2026 | Ajuste visual.** Retirados o selo “Dados de exemplo” e o aviso de demonstração do painel e ajustada a redação da missão de dormir. A orientação sobre referências e variantes em Libras continua. Nenhuma alteração nos dados fictícios, no registro local ou nas integrações. Verificado em Chromium (1440, 390 e 320 px): aviso ausente, missão de dormir, registro único com persistência, progresso inalterado e nenhuma requisição de rede.
 - **06/12/2026 | Protótipo V4.** O painel mostra um progresso infantil fictício, os sinais já vistos e as missões de rotina. A criança e o responsável revisam o mesmo vocabulário e se revezam na prática em casa; o adulto não é apenas quem confere a atividade.
 - **Piloto DORMIR.** Na missão de dormir, o adulto revê o sinal e convida a criança a praticar fora da tela. O botão “Praticamos juntos” registra a prática uma vez neste navegador. O registro não altera os indicadores de domínio infantil. A referência externa é opcional e pode usar uma variante diferente daquela aprendida pela criança.
