@@ -86,6 +86,30 @@ A perda de treino caiu de 7,3919 para 0,8479. Mesmo na melhor época de validaç
 
 </details>
 
+## Feedback do sinal
+
+Medições de `evaluate_feedback.py` com as execuções `app-train-test1`, `app-train-test2` e `app-train-test3` (cada uma reserva um articulador) e as referências dos 30 sinais do V-Librasil usados na plataforma. Em cada rodada, o clipe do articulador reservado é comparado com os outros dois.
+
+| Medida | Resultado |
+| --- | --- |
+| Separar o sinal pedido dos outros 29 (AUC do classificador entre os sinais da plataforma) | 0,965 |
+| Sinais corretos aceitos com 5% de sinais trocados aceitos | 86% |
+| Sinais corretos aceitos com 1% de sinais trocados aceitos | 77% |
+| Regra usada na plataforma (confiança de pelo menos 0,2) | aceita 78% dos corretos e 1,1% dos trocados |
+| Separar só pela distância às referências (AUC) | 0,840 |
+| Clipes corretos que recebem algum aviso | 38% |
+
+| Erro injetado no clipe | Apontado pelo feedback |
+| --- | --- |
+| Mão abaixo do lugar do sinal | 74% |
+| Mão acima do lugar do sinal | 84% |
+| Forma da mão trocada | 90% |
+| Mão girada | 94% |
+| Segunda mão removida | 71% |
+| Movimento encolhido | 40% |
+
+O classificador sozinho quase não muda de resposta quando a mão é deslocada ou o movimento é encolhido; por isso o veredito combina o classificador com a comparação geométrica. Os 38% de avisos em clipes corretos são um teto pessimista: cada clipe foi comparado com apenas dois articuladores, e alguns sinais têm variantes entre eles. Na plataforma, o aviso aparece como sugestão e o acerto continua valendo. Os números vêm de três sinalizadores adultos em estúdio; a qualidade com crianças e webcams de casa precisa de avaliação própria.
+
 ## Origem dos valores
 
 O cache local contém a contagem de vídeos em `artifacts/cache/manifest.json`. Na pasta local `artifacts/p0-fold3/`, a divisão por pessoa está em `split.json`, a configuração em `config.json`, o histórico em `history.jsonl` e a avaliação final em `test.json`. Os caminhos partem de `testeMP/temporal/`. [Instruções para reproduzir a execução](README.md)

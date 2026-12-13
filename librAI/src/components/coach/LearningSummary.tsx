@@ -63,7 +63,7 @@ export function LearningSummary({ summary, insights, onOpenSign }: { summary: Su
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        <Figure value={summary.learned.length} label="sinais aprendidos nas trilhas" />
+        <Figure value={summary.learned.length} label={summary.learned.length === 1 ? "sinal aprendido nas trilhas" : "sinais aprendidos nas trilhas"} />
         <Figure value={summary.attempts} label="tentativas com a câmera" />
         <Figure value={summary.attempts ? `${rate}%` : "–"} label="reconhecidas pela câmera" />
         <Figure value={summary.days_active} label={summary.days_active === 1 ? "dia com prática" : "dias com prática"} />
@@ -73,10 +73,10 @@ export function LearningSummary({ summary, insights, onOpenSign }: { summary: Su
         <div className="rounded-2xl bg-sky p-4 flex flex-col gap-2">
           <p className="m-0 font-head text-lg text-deep">{insights.headline}</p>
           {insights.strengths.length > 0 && (
-            <ul className="m-0 pl-5">{insights.strengths.map(line => <li key={line}><span aria-hidden="true">✅ </span>{line}</li>)}</ul>
+            <ul className="m-0 p-0 list-none">{insights.strengths.map(line => <li key={line}><span aria-hidden="true">✅ </span>{line}</li>)}</ul>
           )}
           {insights.focus.length > 0 && (
-            <ul className="m-0 pl-5">{insights.focus.map(line => <li key={line}><span aria-hidden="true">🎯 </span>{line}</li>)}</ul>
+            <ul className="m-0 p-0 list-none">{insights.focus.map(line => <li key={line}><span aria-hidden="true">🎯 </span>{line}</li>)}</ul>
           )}
           {next && (
             <p className="m-0 flex flex-wrap items-center gap-2">
@@ -126,7 +126,7 @@ export function LearningSummary({ summary, insights, onOpenSign }: { summary: Su
       {summary.attempts === 0 && (
         <p className="m-0 text-slate-600">Ainda não há tentativas com a câmera. Elas aparecem aqui quando a criança pratica um sinal das rotinas com o robô.</p>
       )}
-      {summary.last_at && <p className="m-0 text-xs text-slate-500">Última prática: {dayText(summary.last_at)}.</p>}
+      {summary.last_at && <p className="m-0 text-xs text-slate-500">Última prática: {dayText(summary.last_at).replace(/\.$/, "")}.</p>}
     </div>
   );
 }

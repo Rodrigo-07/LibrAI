@@ -4,6 +4,28 @@ A LibrAI nasceu de uma iniciação científica no Inteli sobre como crianças su
 
 A próxima etapa da pesquisa leva a Libras para as rotinas da família. No exemplo do jantar, a criança vê o sinal de ÁGUA, reconhece a figura do copo, pratica com o adulto e, mais tarde, usa o sinal à mesa. A proposta adapta quatro níveis de Bloom a essa sequência. As missões, o álbum e a área Para a família já podem ser testados e ficam salvos no navegador. A demo reconhece letras estáticas; as palavras são confirmadas pelo adulto.
 
+## Experimentar o robô que mostra o que ajustar, as contas e o painel da escola
+
+Na branch `claude/new-feats`, a prática das palavras das rotinas ganha um robô em 3D. Ele acena, conta 3, 2, 1 nos dedos, olha a criança fazer o sinal e mostra o resultado com figuras: uma estrela quando a câmera reconhece o sinal ou a figura do ajuste (subir a mão, usar as duas mãos, fechar a mão). Ao lado, um replay desenha as mãos de quem gravou sobre as mãos do vídeo de referência. O adulto lê a dica em texto, reescrita pelo Gemini quando há chave configurada.
+
+Em **Para a família → Abrir o espaço do adulto**, o responsável consulta qualquer sinal das rotinas, vê a ficha medida no vídeo (mãos, lugar, movimento e dedos), treina com a câmera recebendo uma nota por parâmetro e conversa com o tutor sobre situações do dia a dia. Com a **conta da família**, cada criança tem o próprio progresso, as tentativas ficam guardadas e a página Para a família mostra uma leitura do aprendizado. A família pode digitar o código de uma **escola** para compartilhar os resultados; a escola vê as crianças vinculadas, os sinais que pedem mais prática e os ajustes mais frequentes.
+
+Use três terminais a partir da raiz, com os ambientes de `back/` e de `testeMP/temporal/` preparados:
+
+```sh
+cd back && uv run --locked uvicorn main:app --host 127.0.0.1 --port 8000
+```
+
+```sh
+cd testeMP/temporal && .venv/bin/python serve.py artifacts/app-test-extras
+```
+
+```sh
+npm --prefix librAI run dev
+```
+
+Para ter um painel de escola já preenchido, rode `uv run --locked python seed_demo.py` em `back/`. O feedback do sinal depende do arquivo de referências criado por `build_references.py`. Na versão do Pages, sem servidor, a prática continua com o espelho e a confirmação do adulto. [API de contas e tutor](back/README.md) · [Feedback do sinal](testeMP/temporal/README.md#6-dizer-o-que-ajustar-no-sinal) · [Relatório desta etapa](RELATORIO-TUTOR-IA.md)
+
 ## Rodar a demo localmente
 
 A plataforma é gerada a partir de `librAI/` em `pages/plataforma/` (a pasta fica fora do Git e o GitHub Actions a gera na publicação). A partir da raiz do repositório, com Node.js e Python 3 instalados:
