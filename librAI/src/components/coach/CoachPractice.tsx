@@ -232,7 +232,7 @@ const VERDICT_TEXT: Record<Verdict, { label: string; tone: string }> = {
 };
 
 // Leitura detalhada para o adulto: veredito, nota de cada parâmetro e os ajustes.
-function AdultReport({ feedback, verdict, tip, tipSource }: { feedback: Feedback | null; verdict: Verdict | null; tip: string; tipSource: "gemini" | "regras" | null }) {
+export function AdultReport({ feedback, verdict, tip, tipSource }: { feedback: Feedback | null; verdict: Verdict | null; tip: string; tipSource: "gemini" | "regras" | null }) {
   if (!feedback || !verdict) return <p className="m-0 text-slate-600" role="status">{tip}</p>;
   const groups = Object.keys(GROUP_LABEL) as IssueGroup[];
   return (

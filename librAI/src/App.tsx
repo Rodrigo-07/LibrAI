@@ -14,7 +14,7 @@ const SchoolPage = HAS_SERVER ? lazy(() => import("@/pages/SchoolPage").then(mod
 
 // Tela de teste dos modelos de sinais em estudo, aberta por #teste-sinais. Ela depende
 // do servidor local de testeMP/temporal, então fica fora da versão do Pages.
-const LAB_HASH = "#teste-sinais";
+const LAB_HASHES = ["#teste-sinais", "#testar-processamento"];
 const SignLabPage = import.meta.env.VITE_RECOGNIZER === "browser" ? null : lazy(() => import("@/pages/SignLabPage"));
 
 const MascotLab = import.meta.env.DEV ? lazy(() => import("@/pages/MascotLab")) : null;
@@ -39,7 +39,7 @@ function App() {
   const go = (name: "family" | "album" | "account" | "parents") => { setView({name}); window.scrollTo({top: 0}); };
   const isSchool = session.me?.user.role === "school";
 
-  if (SignLabPage && hash === LAB_HASH) return <Suspense fallback={null}><SignLabPage onBack={() => { window.location.hash = ""; }} /></Suspense>;
+  if (SignLabPage && LAB_HASHES.includes(hash)) return <Suspense fallback={null}><SignLabPage onBack={() => { window.location.hash = ""; }} /></Suspense>;
   if (MascotLab && hash === "#mascote") return <Suspense fallback={null}><MascotLab /></Suspense>;
   if (AccountPage && view.name === "account") return <Suspense fallback={null}><AccountPage onBack={toMap} onOpenSchool={toMap} /></Suspense>;
   // A conta da escola abre direto no painel das famílias.

@@ -24,6 +24,8 @@ cd testeMP/temporal && .venv/bin/python serve.py artifacts/app-test-extras
 npm --prefix librAI run dev
 ```
 
+Para comparar os modelos na mesma gravação, passe ao `serve.py` as pastas `artifacts/app-test-extras`, `artifacts/vl-pre40` e `artifacts/vl-scratch`, nessa ordem, e acrescente `#testar-processamento` ao endereço do Vite. Cada gravação mostra o que ajustar no sinal, com o replay, e um cartão de palpites por modelo. O veredito usa o primeiro modelo da lista.
+
 Para ter um painel de escola já preenchido, rode `uv run --locked python seed_demo.py` em `back/`. O feedback do sinal depende do arquivo de referências criado por `build_references.py`. Na versão do Pages, sem servidor, a prática continua com o espelho e a confirmação do adulto. [API de contas e tutor](back/README.md) · [Feedback do sinal](testeMP/temporal/README.md#6-dizer-o-que-ajustar-no-sinal) · [Relatório desta etapa](RELATORIO-TUTOR-IA.md)
 
 ## Rodar a demo localmente
