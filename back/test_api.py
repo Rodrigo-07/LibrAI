@@ -387,8 +387,9 @@ class FakeLLM:
     def __init__(self, reply):
         self.reply, self.calls = reply, []
 
-    def ask(self, system, prompt, as_json=False, temperature=0.3):
+    def ask(self, system, prompt, as_json=False, temperature=0.3, schema=None):
         self.calls.append((system, prompt))
+        self.schema = schema
         return self.reply
 
 
@@ -508,6 +509,8 @@ def test_conversa_sends_only_sign_ids_and_accepts_a_valid_turn(store, robot_sign
     reply = client.post("/api/conversa", json={"history": history}, headers=auth).json()
     assert reply == {"sentences": turn["sentences"], "replies": ["leite", "agua", "nao"], "source": "gemini"}
     assert llm.calls[0][1] == "Robô: oi quer que\nCriança: agua"
+    # O esquema da resposta só aceita os sinais do robô.
+    assert llm.schema["properties"]["replies"]["items"]["enum"] == ["oi", "agua", "leite", "quer", "que", "sim", "nao"]
     assert client.post("/api/conversa", json={"history": history}).status_code == 401
 
 

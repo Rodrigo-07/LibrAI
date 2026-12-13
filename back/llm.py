@@ -72,13 +72,15 @@ class Gemini:
     def available(self):
         return bool(self.key)
 
-    def ask(self, system, prompt, as_json=False, temperature=0.3):
-        """Texto da resposta, ou None se a chamada falhar."""
+    def ask(self, system, prompt, as_json=False, temperature=0.3, schema=None):
+        """Texto da resposta, ou None se a chamada falhar. schema limita o JSON da resposta."""
         if not self.key:
             return None
         config = dict(temperature=temperature, maxOutputTokens=2048)
-        if as_json:
+        if as_json or schema:
             config["responseMimeType"] = "application/json"
+        if schema:
+            config["responseSchema"] = schema
         body = dict(systemInstruction=dict(parts=[dict(text=system)]),
                     contents=[dict(role="user", parts=[dict(text=prompt)])], generationConfig=config)
         request = urllib.request.Request(
@@ -228,7 +230,7 @@ Regras:
 - Use apenas ids da lista. Nunca invente sinais e não soletre palavras.
 - Escreva 1 ou 2 frases curtas, cada uma com 1 a 3 sinais, na ordem da Libras: assunto primeiro, sem artigos nem preposições, e a palavra de pergunta (que, quem, como, onde) no fim.
 - A primeira frase responde com acolhimento ao último sinal da criança. A última frase faz uma pergunta simples, que a criança consiga responder com um único sinal da lista.
-- Assuntos do dia a dia da criança: comida, família, escola, brincadeira, sentimentos e rotina. Mude de assunto depois de duas trocas e não repita uma pergunta já feita.
+- Assuntos do dia a dia da criança: comida, família, escola, sentimentos e rotina (banho, dormir). Mude de assunto depois de duas trocas e não repita uma pergunta já feita.
 - "text" é a tradução da frase em português natural para o adulto ler, com até 10 palavras.
 - "replies" traz de 4 a 6 ids da lista, e cada um precisa ser uma resposta direta à sua pergunta: pessoas para "quem", lugares (casa, escola) para "onde", coisas ou comidas para "que", sentimentos para "sentir como". Em pergunta de sim ou não, inclua sim e nao.
 Exemplos de turno:
@@ -266,8 +268,15 @@ def chat_turn(llm, history, vocab=None):
         return None
     lines = [f"{'Robô' if turn['who'] == 'robo' else 'Criança'}: " + " ".join(s for s in turn["signs"] if s in vocab) for turn in history[-10:]]
     system = CHAT.format(vocab=", ".join(f"{sign_id} = {label}" for sign_id, label in vocab.items()))
-    for _ in range(2):      # de vez em quando o modelo usa um sinal fora da lista; a segunda tentativa costuma acertar
-        turn = valid_turn(parse_json(llm.ask(system, "\n".join(lines), as_json=True, temperature=0.6)), vocab)
+    # O esquema só deixa o modelo escrever ids da lista: sem ele, sinais que o robô não tem
+    # (brincar, por exemplo) apareciam com frequência e o turno era descartado.
+    sign = dict(type="STRING", enum=list(vocab))
+    sentence = dict(type="OBJECT", required=["signs", "text"],
+                    properties=dict(signs=dict(type="ARRAY", items=sign), text=dict(type="STRING")))
+    schema = dict(type="OBJECT", required=["sentences", "replies"],
+                  properties=dict(sentences=dict(type="ARRAY", items=sentence), replies=dict(type="ARRAY", items=sign)))
+    for _ in range(2):
+        turn = valid_turn(parse_json(llm.ask(system, "\n".join(lines), as_json=True, temperature=0.6, schema=schema)), vocab)
         if turn:
             return turn
     return None
