@@ -90,3 +90,147 @@ button:disabled { cursor: default; }
 .paste { animation: paste .7s cubic-bezier(.3,1.4,.5,1) both; }
 @keyframes paste { 0% { transform: scale(2) rotate(-18deg); opacity: 0; } 60% { transform: scale(.94) rotate(3deg); opacity: 1; } 100% { transform: scale(1) rotate(0); } }
 @media (prefers-reduced-motion: reduce) { .paste { animation: none; } }
+
+/* Fundos ganhos ao concluir trilhas: uma cor suave e uma paisagem simples só
+   na parte de baixo da tela (mar, espaço, floresta, doceria). Nada atrás do
+   conteúdo, para as cenas e o texto continuarem limpos. */
+[data-theme="mar"] {
+  --theme-top: #e4f5fc;
+  --theme-bottom: #cdeaf8;
+  --theme-deco: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1200 200%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 90 Q150 50 300 90 T600 90 T900 90 T1200 90 V200 H0Z%22 fill=%22%23b5def3%22/%3E%3Cpath d=%22M0 130 Q150 95 300 130 T600 130 T900 130 T1200 130 V200 H0Z%22 fill=%22%238fcbea%22/%3E%3Cpath d=%22M0 165 Q150 140 300 165 T600 165 T900 165 T1200 165 V200 H0Z%22 fill=%22%23f3e2b8%22/%3E%3C/svg%3E");
+}
+[data-theme="espaco"] {
+  --theme-top: #f0ecfd;
+  --theme-bottom: #ddd5f8;
+  --theme-deco: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1200 200%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 120 Q600 40 1200 120 V200 H0Z%22 fill=%22%23cbc0f2%22/%3E%3Cellipse cx=%22260%22 cy=%22135%22 rx=%2246%22 ry=%2212%22 fill=%22%23b6a8ea%22/%3E%3Cellipse cx=%22820%22 cy=%22125%22 rx=%2230%22 ry=%228%22 fill=%22%23b6a8ea%22/%3E%3Cellipse cx=%221040%22 cy=%22160%22 rx=%2238%22 ry=%2210%22 fill=%22%23b6a8ea%22/%3E%3C/svg%3E");
+}
+[data-theme="floresta"] {
+  --theme-top: #eef8ea;
+  --theme-bottom: #d9eecf;
+  --theme-deco: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1200 200%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 110 Q250 30 520 110 T1200 100 V200 H0Z%22 fill=%22%23bfe0b0%22/%3E%3Cpath d=%22M0 150 Q300 90 640 150 T1200 140 V200 H0Z%22 fill=%22%239fd08f%22/%3E%3C/svg%3E");
+}
+[data-theme="doce"] {
+  --theme-top: #fff2f6;
+  --theme-bottom: #fde0ea;
+  --theme-deco: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1200 200%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 120 Q50 160 100 120 T200 120 T300 120 T400 120 T500 120 T600 120 T700 120 T800 120 T900 120 T1000 120 T1100 120 T1200 120 V200 H0Z%22 fill=%22%23f7c3d4%22/%3E%3Cpath d=%22M0 160 H1200 V200 H0Z%22 fill=%22%23f2a9c0%22/%3E%3C/svg%3E");
+}
+[data-theme="ceu"] {
+  --theme-top: #eaf6ff;
+  --theme-bottom: #d4ecfd;
+  --theme-deco: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1200 200%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 140 Q60 100 130 125 Q190 85 260 120 Q330 95 380 130 Q460 100 540 135 Q610 95 690 125 Q760 90 840 128 Q910 100 980 130 Q1060 95 1130 125 Q1170 110 1200 120 V200 H0Z%22 fill=%22%23ffffff%22/%3E%3Cpath d=%22M0 170 Q300 150 600 170 T1200 168 V200 H0Z%22 fill=%22%23e6f2fc%22/%3E%3C/svg%3E");
+}
+[data-theme="neve"] {
+  --theme-top: #e2eefa;
+  --theme-bottom: #c9def3;
+  --theme-deco: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1200 200%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 110 Q300 60 620 115 T1200 100 V200 H0Z%22 fill=%22%23ffffff%22 stroke=%22%23b9d2ea%22 stroke-width=%224%22/%3E%3Cpath d=%22M0 155 Q350 115 700 155 T1200 145 V200 H0Z%22 fill=%22%23eef5fc%22 stroke=%22%23b9d2ea%22 stroke-width=%224%22/%3E%3C/svg%3E");
+}
+[data-theme="por-do-sol"] {
+  --theme-top: #fff3e4;
+  --theme-bottom: #ffdcc2;
+  --theme-deco: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1200 200%22 preserveAspectRatio=%22none%22%3E%3Ccircle cx=%22900%22 cy=%22140%22 r=%2270%22 fill=%22%23ffc48a%22/%3E%3Cpath d=%22M0 130 Q300 90 600 130 T1200 125 V200 H0Z%22 fill=%22%23f7b38e%22/%3E%3Cpath d=%22M0 165 Q300 140 600 165 T1200 160 V200 H0Z%22 fill=%22%23ec9a7a%22/%3E%3C/svg%3E");
+}
+[data-theme="deserto"] {
+  --theme-top: #fff8e8;
+  --theme-bottom: #fbe9c4;
+  --theme-deco: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1200 200%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 130 Q200 80 420 130 T850 120 T1200 125 V200 H0Z%22 fill=%22%23f5d89a%22/%3E%3Cpath d=%22M0 165 Q300 135 640 165 T1200 158 V200 H0Z%22 fill=%22%23ecc57c%22/%3E%3C/svg%3E");
+}
+[data-theme="jardim"] {
+  --theme-top: #f1faef;
+  --theme-bottom: #def2da;
+  --theme-deco: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1200 200%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 150 Q300 125 600 150 T1200 148 V200 H0Z%22 fill=%22%23a8d99a%22/%3E%3Ccircle cx=%22120%22 cy=%22150%22 r=%227%22 fill=%22%23f7a8c0%22/%3E%3Ccircle cx=%22330%22 cy=%22158%22 r=%227%22 fill=%22%23f5be3a%22/%3E%3Ccircle cx=%22560%22 cy=%22148%22 r=%227%22 fill=%22%23c9a7ef%22/%3E%3Ccircle cx=%22790%22 cy=%22156%22 r=%227%22 fill=%22%23f7a8c0%22/%3E%3Ccircle cx=%221010%22 cy=%22150%22 r=%227%22 fill=%22%23f5be3a%22/%3E%3C/svg%3E");
+}
+[data-theme="cidade"] {
+  --theme-top: #eef2fb;
+  --theme-bottom: #dde4f4;
+  --theme-deco: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1200 200%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 200 V120 H70 V90 H150 V130 H220 V70 H300 V120 H380 V100 H450 V140 H520 V80 H610 V125 H680 V95 H760 V135 H830 V75 H910 V115 H990 V95 H1070 V130 H1140 V105 H1200 V200Z%22 fill=%22%23c9d3ea%22/%3E%3Cpath d=%22M0 175 H1200 V200 H0Z%22 fill=%22%23b5c1dd%22/%3E%3C/svg%3E");
+}
+[data-theme="arco-iris"] {
+  --theme-top: #f7f4ff;
+  --theme-bottom: #ebe6fb;
+  --theme-deco: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1200 200%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M100 200 A500 150 0 0 1 1100 200%22 fill=%22none%22 stroke=%22%23f28b8b%22 stroke-width=%2218%22 opacity=%22.55%22/%3E%3Cpath d=%22M100 200 A500 132 0 0 1 1100 200%22 fill=%22none%22 stroke=%22%23f5be3a%22 stroke-width=%2218%22 opacity=%22.55%22/%3E%3Cpath d=%22M100 200 A500 114 0 0 1 1100 200%22 fill=%22none%22 stroke=%22%239fd08f%22 stroke-width=%2218%22 opacity=%22.55%22/%3E%3Cpath d=%22M100 200 A500 96 0 0 1 1100 200%22 fill=%22none%22 stroke=%22%2393cbe8%22 stroke-width=%2218%22 opacity=%22.55%22/%3E%3Cpath d=%22M100 200 A500 78 0 0 1 1100 200%22 fill=%22none%22 stroke=%22%23b7acef%22 stroke-width=%2218%22 opacity=%22.55%22/%3E%3C/svg%3E");
+}
+[data-theme] .theme-bg, .theme-bg[data-theme] {
+  background-color: var(--theme-top);
+  background-image: var(--theme-deco), linear-gradient(var(--theme-top), var(--theme-bottom));
+  background-repeat: no-repeat;
+  background-position: bottom center, 0 0;
+  background-size: 100% clamp(70px, 14vh, 140px), 100% 100%;
+  background-attachment: fixed;
+}
+/* Amostra de fundo (círculo do prêmio, guarda-roupa): a paisagem acompanha a amostra */
+.theme-bg.theme-swatch { background-attachment: scroll; background-size: 100% 34%, 100% 100%; }
+/* Troca de fundo: o fundo novo se abre em círculo a partir de onde a criança tocou */
+.theme-reveal { position: fixed; inset: 0; z-index: 35; pointer-events: none;
+  animation: theme-reveal 1.1s ease-out forwards; }
+@keyframes theme-reveal {
+  0% { clip-path: circle(0 at var(--x) var(--y)); }
+  55% { clip-path: circle(150% at var(--x) var(--y)); opacity: 1; }
+  100% { clip-path: circle(150% at var(--x) var(--y)); opacity: 0; }
+}
+/* Dedinho chamando para tocar */
+.tap-hint { animation: tap-hint 1.2s ease-in-out infinite; }
+@keyframes tap-hint { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-6px, -10px); } }
+.ring-pulse { animation: ring-pulse 1.6s ease-out infinite; }
+@keyframes ring-pulse { 0% { box-shadow: 0 0 0 0 rgba(245,190,58,.7); } 100% { box-shadow: 0 0 0 22px rgba(245,190,58,0); } }
+@media (prefers-reduced-motion: reduce) {
+  .theme-reveal, .tap-hint, .ring-pulse { animation: none; }
+  .theme-reveal { opacity: 0; }
+}
+
+/* Historinha da caixa do robô */
+/* Robô entra andando na abertura da trilha */
+.walk-in-short { animation: walk-in-short 1.6s cubic-bezier(.3,.7,.4,1) both; }
+@keyframes walk-in-short { from { transform: translateX(-60vw); } to { transform: translateX(0); } }
+/* Caixa chacoalhando: o robô puxa e ela não abre */
+.rattle { animation: rattle .35s ease-in-out 5; transform-box: view-box; transform-origin: 80px 140px; }
+@keyframes rattle { 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+/* Chave entra, gira e o cadeado abre */
+.key-in { animation: key-in 1s ease-in-out both; }
+@keyframes key-in {
+  0% { transform: translate(-70px, -50px) rotate(-30deg); opacity: 0; }
+  20% { opacity: 1; }
+  55% { transform: translate(-22px, 0) rotate(0); }
+  75% { transform: translate(-22px, 0) rotate(90deg); opacity: 1; }
+  100% { transform: translate(-22px, 0) rotate(90deg); opacity: 0; }
+}
+.lock-shut { animation: fade-out .01s .8s forwards; }
+@keyframes fade-out { to { opacity: 0; } }
+.lock-open { animation: lock-open .7s .8s cubic-bezier(.2,1.6,.4,1) both; transform-box: view-box; }
+@keyframes lock-open { 0% { opacity: 0; transform: scale(.6); } 1% { opacity: 1; } 60% { transform: scale(1.5) rotate(10deg); } 100% { opacity: 1; transform: scale(1); } }
+/* Tampa voando quando a caixa abre */
+.lid-off { animation: lid-off .8s cubic-bezier(.3,.6,.4,1) forwards; transform-box: view-box; transform-origin: 80px 52px; }
+@keyframes lid-off { to { transform: translate(-30px, -70px) rotate(-35deg); opacity: 0; } }
+/* Prêmio: o enfeite sai da caixa, cresce para a criança ver e encaixa no robô */
+.acc-rise { animation: acc-rise 2.6s cubic-bezier(.3,1.2,.5,1) both; transform-origin: 50% 25%; }
+@keyframes acc-rise {
+  0%   { transform: translateY(70%) scale(.2); opacity: 0; }
+  22%  { transform: translateY(38%) scale(1.7) rotate(-8deg); opacity: 1; }
+  38%  { transform: translateY(38%) scale(1.7) rotate(8deg); }
+  55%  { transform: translateY(38%) scale(1.7) rotate(0); }
+  100% { transform: translateY(0) scale(1); }
+}
+.sparkle { animation: sparkle 1.2s ease-out both; transform: translateX(-50%); }
+@keyframes sparkle { 0% { opacity: 0; transform: translateX(-50%) scale(.3); } 40% { opacity: 1; transform: translateX(-50%) scale(1.3); } 100% { opacity: 0; transform: translateX(-50%) translateY(-60px) scale(.8); } }
+/* A caixa vazia vai embora girando e encolhendo */
+.box-away { animation: box-away .65s cubic-bezier(.5,0,.8,.4) forwards; }
+@keyframes box-away { to { transform: translateY(-40px) rotate(25deg) scale(0); opacity: 0; } }
+/* Chave ganha no UHUL: cresce sobre a cena e voa para o chaveiro, no alto à esquerda */
+.key-fly { animation: key-fly 1.6s cubic-bezier(.4,0,.6,1) .5s both; }
+@keyframes key-fly {
+  0%   { transform: translate(-50%, 0) scale(.2) rotate(-20deg); opacity: 0; }
+  25%  { transform: translate(-50%, 0) scale(1.2) rotate(10deg); opacity: 1; }
+  45%  { transform: translate(-50%, 0) scale(1) rotate(-6deg); opacity: 1; }
+  100% { transform: translate(-40vw, -60vh) scale(.25) rotate(-20deg); opacity: 0; }
+}
+/* Robô do desafio crescendo quando a criança acerta */
+.grow-big { animation: grow-big .6s cubic-bezier(.2,1.6,.4,1) both, jump .7s cubic-bezier(.3,1.6,.5,1) .6s 2; transform-origin: bottom center; }
+@keyframes grow-big { from { transform: scale(.3); } to { transform: scale(1); } }
+/* Peças do caminho entrando uma depois da outra (o atraso vem no style) */
+.pop-seq { animation: pop .45s cubic-bezier(.2,1.6,.4,1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .pop-seq, .acc-rise, .sparkle, .key-fly, .grow-big { animation: none; }
+  .key-fly { opacity: 0; }
+  .box-away { animation: none; opacity: 0; }
+  .walk-in-short, .rattle, .key-in, .lid-off { animation: none; }
+  .lock-shut, .lock-open { animation: none; }
+}

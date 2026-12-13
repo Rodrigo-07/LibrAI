@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useProgress } from "@/domain/routine/progress";
 
 // O robô da LibrAI de corpo inteiro, desenhado em SVG para ficar solto na cena.
 // Coordenadas de 0 a 200 na largura e de 0 a 250 na altura. A mão direita é
@@ -8,7 +9,7 @@ export const INK = "#12295a";
 const BODY = "#3f7fd0";
 const LIGHT = "#5b97e0";
 
-export type RobotFace = "smile" | "happy" | "sleep" | "ouch";
+export type RobotFace = "smile" | "happy" | "sleep" | "ouch" | "think" | "sad";
 export type RobotArm = "wave" | "down" | "up" | "hold" | "reach";
 
 interface RobotProps {
@@ -19,6 +20,75 @@ interface RobotProps {
   waveClass?: string;     // animação da mão que acena
   hat?: ReactNode;        // gorro, curativo e outros enfeites por cima da cabeça
   inHand?: ReactNode;     // o que a mão direita segura na frente do corpo
+  accessory?: string | null; // enfeite ganho na caixa surpresa
+}
+
+// Enfeites das caixas surpresa, nas mesmas coordenadas do robô.
+export function Accessory({ id }: { id: string }) {
+  switch (id) {
+    case "festa": return (
+      <g transform="rotate(-18 66 70)">
+        <path d="M44 74 L66 12 L88 74 Z" fill="#e0607e" stroke={INK} strokeWidth="4.5" strokeLinejoin="round" />
+        <path d="M52 52 L80 52 M48 64 L84 64" stroke="#ffdb7b" strokeWidth="5" />
+        <circle cx="66" cy="10" r="8" fill="#f5be3a" stroke={INK} strokeWidth="4" />
+      </g>
+    );
+    case "oculos": return (
+      <g>
+        <path d="M60 96 H140" stroke={INK} strokeWidth="5" />
+        <rect x="60" y="92" width="36" height="24" rx="10" fill="#1b1b2b" stroke={INK} strokeWidth="4" />
+        <rect x="104" y="92" width="36" height="24" rx="10" fill="#1b1b2b" stroke={INK} strokeWidth="4" />
+        <path d="M68 98 l8 -2 M112 98 l8 -2" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity=".7" />
+      </g>
+    );
+    case "coroa": return (
+      <path d="M48 72 L54 34 L70 54 L84 28 L92 56 H108 L116 28 L130 54 L146 34 L152 72 Z" fill="#f5be3a" stroke={INK} strokeWidth="4.5" strokeLinejoin="round" />
+    );
+    case "gravata": return (
+      <g>
+        <path d="M100 160 L74 146 V176 Z M100 160 L126 146 V176 Z" fill={"#d9534f"} stroke={INK} strokeWidth="4.5" strokeLinejoin="round" />
+        <rect x="92" y="152" width="16" height="16" rx="5" fill="#b8383a" stroke={INK} strokeWidth="4" />
+      </g>
+    );
+    case "fones": return (
+      <g>
+        <path d="M30 104 Q30 50 100 50 Q170 50 170 104" stroke={INK} strokeWidth="9" fill="none" strokeLinecap="round" />
+        <path d="M30 104 Q30 50 100 50 Q170 50 170 104" stroke="#e5733a" strokeWidth="4" fill="none" strokeLinecap="round" />
+        <rect x="16" y="90" width="26" height="44" rx="12" fill="#e5733a" stroke={INK} strokeWidth="5" />
+        <rect x="158" y="90" width="26" height="44" rx="12" fill="#e5733a" stroke={INK} strokeWidth="5" />
+      </g>
+    );
+    case "flor": return (
+      <g>
+        {[0, 72, 144, 216, 288].map(angle => (
+          <ellipse key={angle} cx="146" cy="56" rx="9" ry="15" fill="#fff" stroke={INK} strokeWidth="3.5" transform={`rotate(${angle} 146 70)`} />
+        ))}
+        <circle cx="146" cy="70" r="9" fill="#f5be3a" stroke={INK} strokeWidth="3.5" />
+      </g>
+    );
+    case "bone": return (
+      <g>
+        <path d="M42 86 Q42 48 100 48 Q158 48 158 86 Z" fill="#d9534f" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <path d="M150 84 Q184 80 192 92 L150 92 Z" fill="#b8383a" stroke={INK} strokeWidth="4.5" strokeLinejoin="round" />
+        <circle cx="100" cy="50" r="6" fill="#b8383a" stroke={INK} strokeWidth="3.5" />
+      </g>
+    );
+    case "cachecol": return (
+      <g>
+        <rect x="54" y="142" width="92" height="20" rx="10" fill="#68b36b" stroke={INK} strokeWidth="4.5" />
+        <rect x="116" y="152" width="20" height="42" rx="6" fill="#68b36b" stroke={INK} strokeWidth="4.5" />
+        <path d="M74 144 v16 M94 144 v16 M120 170 h12 M120 182 h12" stroke="#fff" strokeWidth="4" opacity=".8" />
+      </g>
+    );
+    case "bigode": return (
+      <path d="M100 116 C92 106 78 106 70 116 C66 120 60 118 58 113 C58 124 72 128 84 124 C92 122 98 120 100 118 C102 120 108 122 116 124 C128 128 142 124 142 113 C140 118 134 120 130 116 C122 106 108 106 100 116 Z"
+        fill="#3b2a20" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+    );
+    case "estrela": return (
+      <path d="M100 -22 L106 -8 L121 -7 L110 3 L113 18 L100 10 L87 18 L90 3 L79 -7 L94 -8 Z" fill="#f5be3a" stroke={INK} strokeWidth="4" strokeLinejoin="round" />
+    );
+    default: return null;
+  }
 }
 
 function Arm({ d }: { d: string }) {
@@ -45,7 +115,7 @@ function OpenHand({ x, y }: { x: number; y: number }) {
   );
 }
 
-export function Robot({ face = "smile", left = "down", right = "wave", lamp = true, waveClass = "", hat, inHand }: RobotProps) {
+export function Robot({ face = "smile", left = "down", right = "wave", lamp = true, waveClass = "", hat, inHand, accessory }: RobotProps) {
   return (
     <g>
       <path d="M100 2v10M72 12l6 8M128 12l-6 8" stroke={INK} strokeWidth="5" strokeLinecap="round" opacity={lamp ? 1 : 0} />
@@ -72,12 +142,18 @@ export function Robot({ face = "smile", left = "down", right = "wave", lamp = tr
       <rect x="52" y="76" width="96" height="64" rx="24" fill="#a6d2f4" stroke={INK} strokeWidth="5" />
       {face === "sleep" || face === "ouch"
         ? <path d={face === "sleep" ? "M74 104q8 7 16 0M110 104q8 7 16 0" : "M74 98l12 6-12 6M126 98l-12 6 12 6"} stroke={INK} strokeWidth="5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        : <><ellipse cx="82" cy="104" rx="6" ry="9" fill={INK} /><ellipse cx="118" cy="104" rx="6" ry="9" fill={INK} /></>}
+        : face === "think"
+          // Olhando para cima, pensando no que tem na caixa.
+          ? <><ellipse cx="86" cy="98" rx="6" ry="9" fill={INK} /><ellipse cx="122" cy="98" rx="6" ry="9" fill={INK} /><path d="M112 84l18-4" stroke={INK} strokeWidth="4" strokeLinecap="round" /></>
+          : <><ellipse cx="82" cy="104" rx="6" ry="9" fill={INK} /><ellipse cx="118" cy="104" rx="6" ry="9" fill={INK} /></>}
+      {face === "sad" && <><path d="M86 128q14-12 28 0" stroke={INK} strokeWidth="5" fill="none" strokeLinecap="round" /><path d="M70 94l14-6M130 94l-14-6" stroke={INK} strokeWidth="4" strokeLinecap="round" /><path d="M76 114q-3 6 0 9q3-3 0-9z" fill="#7cc3f0" /></>}
+      {face === "think" && <path d="M88 126q6-5 12 0t12 0" stroke={INK} strokeWidth="5" fill="none" strokeLinecap="round" />}
       {face === "happy" && <path d="M84 118q16 18 32 0z" fill={INK} stroke={INK} strokeWidth="4" strokeLinejoin="round" />}
       {face === "smile" && <path d="M86 122q14 11 28 0" stroke={INK} strokeWidth="5" fill="none" strokeLinecap="round" />}
       {face === "sleep" && <ellipse cx="100" cy="124" rx="6" ry="5" fill={INK} />}
       {face === "ouch" && <path d="M88 126q12-8 24 0" stroke={INK} strokeWidth="5" fill="none" strokeLinecap="round" />}
       {hat}
+      {accessory && <Accessory id={accessory} />}
       {/* braço direito, na frente do corpo e da cabeça */}
       {right === "wave" && (
         <g className={waveClass} style={{transformOrigin: "140px 168px"}}>
@@ -91,10 +167,14 @@ export function Robot({ face = "smile", left = "down", right = "wave", lamp = tr
   );
 }
 
-export function Mascot({ className = "", still = false }: { className?: string; still?: boolean }) {
+// O mascote da criança: usa o enfeite escolhido, salvo no progresso.
+export function Mascot({ className = "", still = false, accessory, face, right, inHand }: {
+  className?: string; still?: boolean; accessory?: string | null; face?: RobotFace; right?: RobotArm; inHand?: ReactNode;
+}) {
+  const worn = useProgress().rewards.accessory;
   return (
     <svg viewBox="0 0 210 250" className={`overflow-visible ${className}`} aria-hidden="true">
-      <Robot waveClass={still ? "" : "wave"} />
+      <Robot waveClass={still ? "" : "wave"} accessory={accessory === undefined ? worn : accessory} face={face} right={right} inHand={inHand} />
     </svg>
   );
 }

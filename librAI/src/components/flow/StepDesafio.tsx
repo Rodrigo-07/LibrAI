@@ -5,7 +5,9 @@ import { SignMedia } from "./SignMedia";
 import { CameraStage, Panel, PillButton } from "./practice";
 import { hasScene, Scene } from "./scenes/Scenes";
 import { SignName } from "./SignBits";
-import { ArrowLeftIcon, BarButton, NextButton, ScreenTitle, SkipLink } from "./ui";
+import { ArrowLeftIcon, BarButton, ScreenTitle, SkipLink } from "./ui";
+import { LockedChest } from "./Rewards";
+import { Mascot } from "./Robot";
 
 const shuffle = <T,>(items: T[]) => {
   const result = [...items];
@@ -16,11 +18,6 @@ const shuffle = <T,>(items: T[]) => {
   return result;
 };
 
-const marks: Record<FazerResult, { icon: string; label: string }> = {
-  camera: {icon: "✅", label: "a câmera reconheceu"},
-  adulto: {icon: "👍", label: "o adulto confirmou"},
-  pulou: {icon: "⏭", label: "pulou"},
-};
 
 const SignPicture = ({ sign }: { sign: Sign }) => hasScene(sign.id)
   ? <Scene signId={sign.id} />
@@ -28,85 +25,73 @@ const SignPicture = ({ sign }: { sign: Sign }) => hasScene(sign.id)
 
 interface Props {
   trail: Trail;
+  signs: Sign[];      // os sinais da caixa da vez (3 em 3)
   onTip: (text: string) => void;
   onCelebrate: () => void;
   onDone: () => void;
 }
 
-// Desafio do fim da trilha: as cenas voltam, uma seguida da outra, sem o
-// vídeo. A criança lembra o sinal e faz para a câmera; ao acertar, passa
-// sozinha para a próxima cena. Letras estáticas são
-// conferidas pelo modelo; nos outros sinais, o adulto confere. O botão ?
-// abre os sinais da trilha para relembrar.
-export function StepDesafio({ trail, onTip, onCelebrate, onDone }: Props) {
-  const order = useMemo(() => shuffle(trail.signs), [trail]);
+// Mini-desafio a cada 3 sinais: "o robô esqueceu!". As cenas da caixa voltam
+// sem o vídeo, o robô fica com cara de dúvida e a criança ensina o sinal para
+// ele. Cada cena gira uma chave num cadeado da caixa; a caixa abre sempre no
+// fim. Letras estáticas são conferidas pelo
+// modelo; nos outros sinais, o adulto confere. O robô de ajuda mostra o vídeo.
+export function StepDesafio({ trail, signs, onTip, onCelebrate, onDone }: Props) {
+  const order = useMemo(() => shuffle(signs), [signs]);
   const [round, setRound] = useState(0);
   const [results, setResults] = useState<Record<string, FazerResult>>({});
+  const [helped, setHelped] = useState<Record<string, boolean>>({});
   const [cameraOn, setCameraOn] = useState(true);
-  const [help, setHelp] = useState<Sign | "all" | null>(null);
+  const [help, setHelp] = useState<Sign | null>(null);
   const finished = round >= order.length;
   const sign = order[Math.min(round, order.length - 1)];
   const result = results[sign.id];
   const judged = isRecognized(sign);
+  const opened = Object.keys(results).length;
 
   useEffect(() => {
-    if (finished) {
-      onTip("Desafio concluído! Vejam juntos os sinais que a criança lembrou.");
-    } else if (!result) {
-      onTip(judged
-        ? "A criança olha a cena, lembra o sinal e faz para a câmera. O ✅ aparece quando a câmera reconhece. Toque em ? para rever os sinais."
-        : "A criança olha a cena, lembra o sinal e faz para você. A câmera ainda não confere este sinal: você confere e toca em ✅. Toque em ? para rever os sinais.");
-    }
+    if (finished || result) return;
+    onTip(`O robô esqueceu o sinal desta cena! A criança ensina: faz o sinal ${judged ? "para a câmera (o ✅ aparece quando ela reconhece)" : "para você, que confere e toca em ✅"}. Se ela não lembrar, o robô de ajuda mostra o vídeo. Cada cena abre um cadeado da caixa.`);
   }, [finished, result, judged, onTip]);
 
-  // Acertou: a cena seguinte entra sozinha, uma depois da outra, com a câmera
-  // ainda ligada. Pular avança na hora.
+  // Cada cena: a chave gira no cadeado e a próxima cena entra sozinha.
   useEffect(() => {
     if (!result || finished) return;
-    const timer = window.setTimeout(() => setRound(r => r + 1), result === "pulou" ? 250 : 1600);
+    const timer = window.setTimeout(() => setRound(r => r + 1), 1900);
     return () => clearTimeout(timer);
   }, [result, finished]);
+
+  // Todos os cadeados abertos: segue para a caixa abrir.
+  useEffect(() => {
+    if (!finished) return;
+    const timer = window.setTimeout(onDone, 300);
+    return () => clearTimeout(timer);
+  }, [finished, onDone]);
 
   function finish(how: FazerResult) {
     setResults(r => ({...r, [sign.id]: how}));
     if (how !== "pulou") onCelebrate();
-    onTip(how === "camera" ? `Isso! A câmera reconheceu ${sign.label}.` : how === "adulto" ? `Muito bem! Esse é o sinal de ${sign.label}.` : "Tudo bem, esse fica para a próxima.");
+    onTip(how === "pulou" ? "Tudo bem: o cadeado abre mesmo assim. Esse sinal fica para treinar em casa."
+      : `Isso! A criança ensinou ${sign.label} para o robô${helped[sign.id] ? " depois de rever o vídeo" : ""}.`);
   }
 
-  if (finished) {
-    const remembered = order.filter(s => results[s.id] && results[s.id] !== "pulou").length;
-    return (
-      <>
-        <ScreenTitle>Desafio concluído: {remembered} de {order.length} sinais</ScreenTitle>
-        <p className="m-0 font-head text-4xl" aria-hidden="true">🏆 {remembered}/{order.length}</p>
-        <ul className="grid grid-cols-2 sm:grid-cols-3 gap-3 w-full max-w-3xl m-0 p-0 list-none">
-          {order.map(s => (
-            <li key={s.id} className="relative rounded-2xl overflow-hidden border-4 border-white shadow bg-white">
-              <SignPicture sign={s} />
-              <span className="block font-head text-sm md:text-base py-1">{s.label}</span>
-              <span className="absolute top-1 right-1 w-10 h-10 rounded-full bg-white grid place-items-center text-2xl shadow"
-                aria-label={marks[results[s.id] ?? "pulou"].label}>{marks[results[s.id] ?? "pulou"].icon}</span>
-            </li>
-          ))}
-        </ul>
-        <NextButton onClick={onDone} />
-      </>
-    );
-  }
 
   return (
     <>
-      <ScreenTitle>Desafio da trilha: lembre o sinal desta cena. {round + 1} de {order.length}</ScreenTitle>
-      <HelpButton onClick={() => setHelp("all")} />
-      <ol className="flex gap-2 m-0 p-0 list-none" aria-label="Cenas do desafio">
-        {order.map((s, i) => (
-          <li key={s.id} aria-current={i === round ? "step" : undefined}
-            className={`w-10 h-10 rounded-full grid place-items-center text-lg border-[3px]
-              ${results[s.id] ? "bg-[#e2f2e7] border-[#468159]" : i === round ? "bg-white border-brand" : "bg-white/60 border-[#c6d7ea]"}`}>
-            <span aria-hidden="true">{results[s.id] ? marks[results[s.id]].icon : "🏁"}</span>
-          </li>
-        ))}
-      </ol>
+      <ScreenTitle>Desafio: o robô esqueceu o sinal desta cena. {Math.min(round + 1, order.length)} de {order.length}</ScreenTitle>
+      {/* A caixa com um cadeado por cena: cada cena ensinada gira uma chave. */}
+      <div className="flex items-center gap-3">
+        <LockedChest key={opened} locks={order.length} open={opened} fresh={opened - 1} className="w-28 sm:w-32" />
+        <ol className="flex gap-1.5 m-0 p-0 list-none" aria-label="Cenas do desafio">
+          {order.map((s, i) => (
+            <li key={s.id} aria-current={i === round ? "step" : undefined}
+              aria-label={results[s.id] ? "cadeado aberto" : `cena ${i + 1}`}
+              className={`w-9 h-9 rounded-full grid place-items-center text-lg border-[3px]
+                ${results[s.id] ? "bg-[#68b36b] border-[#468159]" : i === round ? "bg-white border-brand" : "bg-white/60 border-[#c6d7ea]"}`}>
+            </li>
+          ))}
+        </ol>
+      </div>
       <div className="grid w-full max-w-6xl grid-cols-1 md:grid-cols-2 gap-8 md:gap-5 items-stretch">
         <Panel>
           <div key={sign.id} className="pop w-full max-w-[min(260px,calc((100svh-370px)*4/3))] md:max-w-[calc((100svh-370px)*4/3)] rounded-3xl overflow-hidden"><SignPicture sign={sign} /></div>
@@ -114,33 +99,27 @@ export function StepDesafio({ trail, onTip, onCelebrate, onDone }: Props) {
         </Panel>
         <Panel>
           <CameraStage sign={sign} on={cameraOn} onToggle={() => setCameraOn(on => !on)} done={!!result && result !== "pulou"}
-            onMatch={() => finish("camera")} onTip={onTip}
+            onMatch={() => { if (!result) finish("camera"); }} onTip={onTip} robot
             placeholder={<span className="h-full grid place-items-center text-[8rem]" aria-hidden="true">🙋</span>} />
           {judged && <p className="m-0 text-sm text-slate-600">A câmera confere a forma da mão.</p>}
         </Panel>
       </div>
       {result ? (
-        <p className="pop m-0 font-head text-2xl md:text-3xl text-[#286640] min-h-14 flex items-center" aria-live="polite">
-          {result === "pulou" ? "" : round < order.length - 1 ? "Acertou! Próxima cena…" : "Acertou!"}
-        </p>
+        <span className="min-h-20 md:min-h-24" aria-hidden="true" />
       ) : (
         <div className="flex flex-wrap items-center justify-center gap-4">
           <PillButton icon="✅" label={judged ? "Fez certo" : "Acertou!"} onClick={() => finish("adulto")} />
-          <PillButton icon="👀" tone="white" label="Ver o sinal" onClick={() => setHelp(sign)} />
+          {/* Ajuda sem texto: o robô com cara de dúvida mostra o vídeo do sinal. */}
+          <button type="button" onClick={() => { setHelped(h => ({...h, [sign.id]: true})); setHelp(sign); }} aria-label="Ajuda: ver o sinal" title="Ajuda: ver o sinal"
+            className="relative w-20 h-20 md:w-24 md:h-24 rounded-full bg-white border-4 border-[#9cb1cd] shadow-[0_5px_0_#9cb1cd] active:translate-y-1 active:shadow-[0_2px_0_#9cb1cd] transition grid place-items-center">
+            <Mascot face="think" accessory={null} still className="w-14 md:w-16 -mb-1" />
+            <span className="absolute -top-2 -right-1 w-8 h-8 rounded-full bg-sun border-[3px] border-gold font-head text-lg font-bold text-deep grid place-items-center" aria-hidden="true">?</span>
+          </button>
           <SkipLink onClick={() => finish("pulou")}>⏭ Pular</SkipLink>
         </div>
       )}
-      {help && <TrailHelp trail={trail} start={help === "all" ? null : help} onClose={() => setHelp(null)} />}
+      {help && <TrailHelp trail={trail} start={help} onClose={() => setHelp(null)} />}
     </>
-  );
-}
-
-export function HelpButton({ onClick }: { onClick: () => void }) {
-  return (
-    <button type="button" onClick={onClick} aria-label="Rever os sinais da trilha" title="Rever os sinais da trilha"
-      className="fixed top-3 right-3 md:top-4 md:right-6 z-30 w-16 h-16 rounded-full bg-sun border-4 border-gold font-head text-4xl font-bold text-deep shadow-[0_5px_0_#c99620] active:translate-y-1">
-      ?
-    </button>
   );
 }
 

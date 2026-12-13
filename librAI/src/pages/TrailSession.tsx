@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { groupOf, useTrailBox } from "@/domain/routine/rewards";
+import { BoxOpening, BoxPath, KeyRing, StoryIntro } from "@/components/flow/Rewards";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { preloadSigns } from "@/components/flow/SignMedia";
 import { useReducedMotion } from "@/components/flow/useReducedMotion";
 import { Sign, Trail } from "@/domain/routine/trails";
-import { FazerResult, giveMission, isDone, isLearned, markStep, resetTrail, useProgress } from "@/domain/routine/progress";
+import { FazerResult, giveMission, isDone, isLearned, markStep, relockBoxes, resetTrail, useProgress } from "@/domain/routine/progress";
 import { StepReconhecer, StepVer } from "@/components/flow/steps";
 import { StepFazerJunto } from "@/components/flow/StepFazerJunto";
 import { StepDesafio } from "@/components/flow/StepDesafio";
-import { StepAprendeu, StepDesafioIntro } from "@/components/flow/LevelUp";
+import { StepAprendeu } from "@/components/flow/LevelUp";
 import { TrailEnd } from "@/components/flow/TrailEnd";
 import { StepAlbum } from "@/components/flow/StepAlbum";
 import { Celebrate } from "@/components/flow/Celebrate";
@@ -14,12 +16,7 @@ import { SignName, SignThumb } from "@/components/flow/SignBits";
 import { Scene } from "@/components/flow/scenes/Scenes";
 import { ArrowLeftIcon, BarButton, GoButton, Mascot, RestartIcon, ScreenTitle } from "@/components/flow/ui";
 
-type Step = "inicio" | "ver" | "reconhecer" | "fazer" | "aprendeu" | "desafioIntro" | "desafio" | "fim" | "album";
-const SIGN_STEPS: { id: Step; label: string }[] = [
-  {id: "ver", label: "Ver"},
-  {id: "reconhecer", label: "Reconhecer"},
-  {id: "fazer", label: "Praticar"},
-];
+type Step = "inicio" | "caminho" | "ver" | "reconhecer" | "fazer" | "aprendeu" | "desafio" | "caixa" | "fim" | "album";
 
 interface Props {
   trail: Trail;
@@ -27,9 +24,10 @@ interface Props {
   onOpenAlbum: () => void;
 }
 
-// Trilha da criança: o mascote abre, os seis sinais vêm em sequência
-// (Ver → Reconhecer → Praticar, com comemoração a cada um), depois o desafio
-// com as cenas e, no fim, a tela da família com a missão e as tirinhas.
+// Trilha da criança, de 3 em 3 sinais: a historinha do robô, o caminho até a
+// caixa, os sinais (Ver → Reconhecer → Praticar, cada um vale uma chave), o
+// mini-desafio "o robô esqueceu" e a caixa abrindo. Depois de todas as caixas,
+// a tela final com a missão da família e as tirinhas.
 export function TrailSession({ trail, onExit, onOpenAlbum }: Props) {
   const progress = useProgress();
   const [round, setRound] = useState(0);
@@ -49,6 +47,47 @@ export function TrailSession({ trail, onExit, onOpenAlbum }: Props) {
   const reduced = useReducedMotion();
   const celebrate = useCallback(() => setBurst(b => b + 1), []);
   const sign: Sign = plan.signs[index];
+  // Enquanto a trilha tem caixa trancada, a sessão abre com a historinha do robô.
+  const trailBox = useTrailBox(trail);
+  const story = Boolean(trailBox);
+  // Repetir uma trilha com as caixas já abertas: elas trancam de novo e a historinha volta.
+  useLayoutEffect(() => { if (!trailBox) relockBoxes(trail.id); }, [trail.id, round]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [storyDone, setStoryDone] = useState(false);
+  const [storyLeaving, setStoryLeaving] = useState(false);
+  const storyTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => clearTimeout(storyTimer.current), []);
+  // Sinais do mini-desafio da vez e o que vem depois da caixa abrir.
+  const [challenge, setChallenge] = useState<Sign[]>([]);
+  const afterBox = useRef<() => void>(() => {});
+
+  const boxOpen = (s: Sign) => (progress.rewards.boxes ?? []).includes(groupOf(trail, s).key);
+
+  // Entrar no sinal da vez: se ele é de uma caixa nova, primeiro o caminho até ela.
+  function enterSign(at: number, fromSign?: Sign) {
+    const next = plan.signs[at];
+    const group = groupOf(trail, next);
+    const newBox = !boxOpen(next) && (!fromSign || groupOf(trail, fromSign).key !== group.key);
+    setStoryLeaving(false);
+    go(newBox ? "caminho" : "ver");
+  }
+
+  function startChallenge(signs: Sign[], after: () => void) {
+    setChallenge(signs);
+    afterBox.current = after;
+    go("desafio");
+  }
+
+  // ▶ da historinha: o robô sai andando. Se as chaves da caixa já estão todas na
+  // mão (a criança saiu antes do desafio), o desafio vem direto; senão, o caminho.
+  function leaveStory() {
+    const proceed = () => {
+      if (trailBox?.ready) startChallenge(trailBox.signs, () => enterSign(index));
+      else enterSign(index);
+    };
+    if (reduced) return proceed();
+    setStoryLeaving(true);
+    storyTimer.current = window.setTimeout(proceed, 1000);
+  }
 
   function go(next: Step) {
     setTip("");
@@ -62,13 +101,27 @@ export function TrailSession({ trail, onExit, onOpenAlbum }: Props) {
     if (result === "pulou") advance(); else go("aprendeu");
   }
 
-  function advance() {
+  function nextSign() {
     if (index < plan.signs.length - 1) {
       setIndex(i => i + 1);
-      go("ver");
+      enterSign(index + 1, sign);
     } else {
-      go("desafioIntro");
+      giveMission(trail.id);
+      go("fim");
     }
+  }
+
+  // Fim de um grupo de sinais (o próximo é de outra caixa, ou acabou a trilha):
+  // vem o mini-desafio da caixa, se ela ainda estiver trancada.
+  const groupEnds = (at: number) => {
+    const current = plan.signs[at];
+    const next = plan.signs[at + 1];
+    return !boxOpen(current) && (!next || groupOf(trail, next).key !== groupOf(trail, current).key);
+  };
+
+  function advance() {
+    if (groupEnds(index)) startChallenge(groupOf(trail, sign).signs, nextSign);
+    else nextSign();
   }
 
   useEffect(() => { preloadSigns(plan.signs); }, [plan]);
@@ -77,10 +130,10 @@ export function TrailSession({ trail, onExit, onOpenAlbum }: Props) {
   function back() {
     if (step === "fazer") go("reconhecer");
     else if (step === "reconhecer") go("ver");
+    else if (step === "caminho") go("inicio");
     else if (step === "ver" && index > 0) { setIndex(i => i - 1); go("fazer"); }
     else if (step === "ver") go("inicio");
-    else if (step === "desafio") go("desafioIntro");
-    else if (step === "desafioIntro" || step === "aprendeu") go("fazer");
+    else if (step === "aprendeu") go("fazer");
     else if (step === "album") go("fim");
   }
 
@@ -100,19 +153,21 @@ export function TrailSession({ trail, onExit, onOpenAlbum }: Props) {
     go("ver");
   }
 
+  const goToBox = useCallback(() => go("caixa"), []);
+
   const inSign = step === "ver" || step === "reconhecer" || step === "fazer";
 
   return (
-    <div className="min-h-screen bg-sky flex flex-col overflow-x-hidden">
+    <div className="theme-bg min-h-screen bg-sky flex flex-col overflow-x-hidden">
       {/* Barra da sessão: casa, um círculo por sinal e as três etapas */}
       <header className="flex flex-wrap items-center gap-3 px-4 py-2 md:px-8">
         <button type="button" onClick={onExit} aria-label="Sair da sessão e voltar às trilhas" title="Voltar às trilhas"
           className="w-14 h-14 rounded-full bg-white border-2 border-[#9cb1cd] text-2xl grid place-items-center">🏠</button>
-        {(inSign || step === "aprendeu" || step === "desafioIntro" || step === "desafio" || step === "album") && (
+        {(inSign || step === "aprendeu" || step === "album") && (
           <BarButton label="Voltar para a etapa anterior" onClick={back}><ArrowLeftIcon /></BarButton>
         )}
         <BarButton label={`Recomeçar a trilha ${trail.name}`} onClick={restart}><RestartIcon /></BarButton>
-        {(inSign || step === "inicio") && (
+        {(inSign || step === "inicio" || step === "caminho") && (
           <ol className="flex flex-wrap gap-1.5 m-0 p-0 list-none" aria-label="Sinais da trilha">
             {plan.signs.map((s, i) => {
               const state = i < index ? "done" : i === index && step !== "inicio" ? "current" : "next";
@@ -125,28 +180,25 @@ export function TrailSession({ trail, onExit, onOpenAlbum }: Props) {
             })}
           </ol>
         )}
-        {inSign && (
-          <ol className="flex gap-1.5 m-0 p-0 list-none md:ml-auto w-full md:w-auto justify-between" aria-label="Etapas do sinal">
-            {SIGN_STEPS.map((item, i) => {
-              const position = SIGN_STEPS.findIndex(s => s.id === step);
-              const state = i < position ? "done" : i === position ? "current" : "next";
-              return (
-                <li key={item.id} aria-current={state === "current" ? "step" : undefined}
-                  aria-label={item.label}
-                  className={`flex items-center rounded-full px-3 sm:px-4 py-2 font-head text-sm md:text-base whitespace-nowrap
-                    ${state === "current" ? "bg-brand text-white" : state === "done" ? "bg-[#e2f2e7] text-[#286640]" : "bg-white text-slate-500"}`}>
-                  <span aria-hidden="true">{item.label}</span>
-                </li>
-              );
-            })}
-          </ol>
-        )}
+        {/* Chaveiro do robô: uma chave por sinal aprendido da caixa da vez. */}
+        {(inSign || step === "aprendeu") && <KeyRing trail={trail} fresh={step === "aprendeu"} />}
       </header>
 
       <main className="flex-1 flex flex-col items-center justify-center gap-[clamp(0.5rem,2svh,1.5rem)] px-4 pb-2 text-center">
         {step === "inicio" && (
           <>
             <ScreenTitle>Começar a sessão da trilha {trail.name}</ScreenTitle>
+            {story ? (
+              <>
+                {/* Historinha: o robô não consegue abrir a caixa e pede AJUDA; depois aparece o ▶. */}
+                <div className="w-full overflow-hidden flex justify-center pb-2">
+                  <StoryIntro trail={trail} onStoryDone={() => setStoryDone(true)} leaving={storyLeaving} />
+                </div>
+                <div className={storyDone && !storyLeaving ? "pop" : "invisible"}>
+                  <GoButton label="Ajudar o robô" onClick={leaveStory}>▶</GoButton>
+                </div>
+              </>
+            ) : <>
             {/* O mascote entra andando da esquerda; no ▶, segue para a direita e o jogo começa. */}
             <div className="w-full overflow-hidden flex justify-center pb-2">
               <div className={`relative ${leaving ? "walk-out" : "walk-in"}`}
@@ -179,6 +231,16 @@ export function TrailSession({ trail, onExit, onOpenAlbum }: Props) {
                 leaveTimer.current = window.setTimeout(startGame, 1300);
               }}>▶</GoButton>
             </div>
+            </>}
+          </>
+        )}
+        {step === "caminho" && (
+          <>
+            <ScreenTitle>Caminho até a caixa do robô</ScreenTitle>
+            <BoxPath key={trailBox?.key ?? ""} trail={trail} />
+            <div className="pop-seq" style={{animationDelay: "3s"}}>
+              <GoButton label="Começar os sinais" onClick={() => go("ver")}>▶</GoButton>
+            </div>
           </>
         )}
         {step === "ver" && <StepVer key={sign.id} sign={sign} onDone={() => { markStep(sign.id, "ver"); go("reconhecer"); }} />}
@@ -189,17 +251,17 @@ export function TrailSession({ trail, onExit, onOpenAlbum }: Props) {
         {step === "fazer" && <StepFazerJunto key={sign.id} sign={sign} onTip={setTip} onCelebrate={celebrate} onDone={finishSign} />}
         {step === "aprendeu" && (
           <StepAprendeu key={sign.id} trail={trail} sign={sign} onCelebrate={celebrate} onTip={setTip} onNext={advance}
-            nextIsChallenge={index === plan.signs.length - 1} />
+            nextIsChallenge={groupEnds(index)} />
         )}
-        {step === "desafioIntro" && <StepDesafioIntro trail={trail} onTip={setTip} onStart={() => go("desafio")} />}
-        {step === "desafio" && <StepDesafio trail={trail} onTip={setTip} onCelebrate={celebrate} onDone={() => { giveMission(trail.id); go("fim"); }} />}
+        {step === "desafio" && <StepDesafio trail={trail} signs={challenge} onTip={setTip} onCelebrate={celebrate} onDone={goToBox} />}
+        {step === "caixa" && <BoxOpening trail={trail} onCelebrate={celebrate} onDone={() => afterBox.current()} />}
         {step === "fim" && <TrailEnd trail={trail} signs={plan.signs} onNext={() => go("album")} />}
         {step === "album" && <StepAlbum trail={trail} onCelebrate={celebrate} onTip={setTip} onHome={onExit} onAlbum={onOpenAlbum} />}
       </main>
 
       <p className="m-0 px-4 pb-3 text-center text-sm md:text-base text-slate-600 min-h-[2.5rem]" role="status">
-        {(tip || defaultTip(step, trail, plan.signs.length)) && (
-          <><strong className="text-brand">Para o adulto · </strong>{tip || defaultTip(step, trail, plan.signs.length)}</>
+        {(tip || defaultTip(step, trail, plan.signs.length, story)) && (
+          <><strong className="text-brand">Para o adulto · </strong>{tip || defaultTip(step, trail, plan.signs.length, story)}</>
         )}
       </p>
       <Celebrate burst={burst} />
@@ -207,12 +269,13 @@ export function TrailSession({ trail, onExit, onOpenAlbum }: Props) {
   );
 }
 
-function defaultTip(step: Step, trail: Trail, count: number) {
+function defaultTip(step: Step, trail: Trail, count: number, story: boolean) {
   switch (step) {
-    case "inicio": return `Sente perto da criança. São ${count} sinais, um depois do outro. Toque no botão grande para começar.`;
+    case "inicio": return `${story ? "O robô não consegue abrir a caixa e pede AJUDA em Libras. Cada sinal aprendido vale uma chave; depois de cada grupo de sinais, a criança ensina os sinais ao robô e a caixa abre. " : ""}Sente perto da criança. Toque no botão grande para começar.`;
+    case "caminho": return "Cada cena é um sinal: aprendendo, a criança ganha uma chave. Depois, no desafio, ela ensina estes sinais ao robô, as chaves abrem os cadeados e a caixa abre. Toque no botão grande para começar.";
+    case "caixa": return "A caixa abriu! A primeira traz um enfeite surpresa para o robô; a última, um fundo novo para a criança escolher.";
     case "ver": return "Assistam juntos. Use 🔁 para repetir e 🐢 para ver mais devagar.";
     case "reconhecer": return "A criança toca na figura que combina com o sinal.";
-    case "desafio": return "Desafio da trilha: a criança lembra cada sinal pela cena.";
     case "fim": return `Trilha ${trail.name} concluída! Leiam a missão e imprimam as tirinhas para usar os sinais em casa.`;
     default: return "";
   }

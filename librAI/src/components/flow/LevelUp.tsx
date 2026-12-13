@@ -1,11 +1,13 @@
-import { useEffect, useMemo } from "react";
+import { KeyIcon } from "./Rewards";
+import { useTrailBox } from "@/domain/routine/rewards";
+import { useEffect } from "react";
 import { Sign, Trail } from "@/domain/routine/trails";
 import { hasScene, Scene } from "./scenes/Scenes";
 import { SignName, SignThumb } from "./SignBits";
-import { GoButton, Mascot, NextButton, ScreenTitle } from "./ui";
+import { Mascot, NextButton, ScreenTitle } from "./ui";
 
-// Telas de passagem de nível dentro da trilha: a comemoração de cada sinal
-// aprendido e a abertura do desafio. O caminho mostra os sinais da trilha
+// Tela de passagem de nível dentro da trilha: a comemoração de cada sinal
+// aprendido. O caminho mostra os sinais da trilha
 // como estações, com a bandeira do desafio no fim.
 
 function TrailPath({ trail, reached, flag = false }: { trail: Trail; reached: number; flag?: boolean }) {
@@ -45,16 +47,18 @@ interface AprendeuProps {
   nextIsChallenge: boolean;
 }
 
-// UHUL! Depois do Fazer junto, a criança vê o sinal virar estrela no caminho.
+// UHUL! Depois do Fazer junto, a criança vê o sinal virar estrela no caminho
+// e ganha uma chave, que voa para o chaveiro do robô no topo da tela.
 export function StepAprendeu({ trail, sign, onCelebrate, onTip, onNext, nextIsChallenge }: AprendeuProps) {
   const reached = trail.signs.indexOf(sign) + 1;
   const total = trail.signs.length;
   const unit = sign.kind === "letter" ? "letra" : "palavra";
+  const box = useTrailBox(trail);
   useEffect(() => {
     onCelebrate();
-    onTip(reached === total
-      ? `Todos os ${total} sinais da trilha! Comemorem juntos: depois vem o desafio.`
-      : `Comemorem juntos! A criança aprendeu a ${ordinal(reached)} ${unit} da trilha: ${sign.label}.`);
+    onTip(`Comemorem juntos! A criança aprendeu a ${ordinal(reached)} ${unit} da trilha: ${sign.label}.${box ? " Ela ganhou uma chave para a caixa do robô." : ""}${nextIsChallenge ? " Agora vem o desafio: o robô esqueceu os sinais e a criança ensina." : ""}`);
+    // A dica vale para a chegada na tela.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sign, reached, total, unit, onCelebrate, onTip]);
 
   return (
@@ -71,37 +75,12 @@ export function StepAprendeu({ trail, sign, onCelebrate, onTip, onNext, nextIsCh
               : <span className="w-full aspect-[4/3] grid place-items-center text-[6rem] bg-sky" aria-hidden="true">{sign.icon}</span>}
             <figcaption className="font-head text-xl sm:text-2xl py-1.5 text-center"><SignName sign={sign} /></figcaption>
           </figure>
+          {/* A chave ganha: aparece grande sobre a cena e voa para o chaveiro, no topo. */}
+          {box && <KeyIcon className="key-fly absolute left-1/2 top-1/3 w-28 z-20 drop-shadow-lg" />}
         </div>
       </div>
       <TrailPath trail={trail} reached={reached} />
       <NextButton onClick={onNext} label={nextIsChallenge ? "Ir para o desafio" : "Próximo sinal"} />
-    </>
-  );
-}
-
-// Abertura do desafio: o mascote apresenta e mostra as cenas que vão voltar.
-export function StepDesafioIntro({ trail, onTip, onStart }: { trail: Trail; onTip: (text: string) => void; onStart: () => void }) {
-  const preview = useMemo(() => [...trail.signs].sort(() => Math.random() - 0.5), [trail]);
-  useEffect(() => {
-    onTip("Agora é o desafio: as cenas voltam sem o vídeo e a criança lembra cada sinal. Se esquecer, o botão ? mostra os sinais.");
-  }, [onTip]);
-  return (
-    <>
-      <ScreenTitle>Desafio da trilha {trail.name}: lembre os {trail.signs.length} sinais</ScreenTitle>
-      <div className="relative flex flex-col items-center">
-        <span className="rays absolute -inset-8 rounded-full" aria-hidden="true" />
-        <Mascot className="jump relative w-28 md:w-[min(10rem,20svh)]" />
-        <span className="pop absolute -right-6 -top-2 text-6xl" aria-hidden="true">🏆</span>
-      </div>
-      <p className="pop m-0 font-head font-bold text-[clamp(2.6rem,min(10vw,10svh),5rem)] leading-none text-brand" aria-hidden="true">DESAFIO!</p>
-      <ul className="flex flex-wrap justify-center gap-2 sm:gap-3 m-0 p-0 list-none max-w-5xl" aria-hidden="true">
-        {preview.map((s, i) => (
-          <li key={s.id} className={`w-28 sm:w-[min(10rem,13vw,calc((100svh-480px)*4/3))] rounded-xl overflow-hidden border-4 border-white shadow bg-white ${i % 2 ? "rotate-3" : "-rotate-3"}`}>
-            {hasScene(s.id) ? <Scene signId={s.id} single /> : <span className="w-full aspect-[4/3] grid place-items-center text-4xl bg-sky">{s.icon}</span>}
-          </li>
-        ))}
-      </ul>
-      <GoButton label="Começar o desafio" onClick={onStart}>▶</GoButton>
     </>
   );
 }
