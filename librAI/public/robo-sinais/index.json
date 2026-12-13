@@ -1,0 +1,62 @@
+[
+ {
+  "id": "agua",
+  "label": "ÁGUA",
+  "seconds": 5.43
+ },
+ {
+  "id": "mae",
+  "label": "MÃE",
+  "seconds": 4.97
+ },
+ {
+  "id": "pai",
+  "label": "PAI",
+  "seconds": 4.84
+ },
+ {
+  "id": "leite",
+  "label": "LEITE",
+  "seconds": 3.7
+ },
+ {
+  "id": "obrigado",
+  "label": "OBRIGADO",
+  "seconds": 3.5
+ },
+ {
+  "id": "banho",
+  "label": "BANHO",
+  "seconds": 4.3
+ },
+ {
+  "id": "dormir",
+  "label": "DORMIR",
+  "seconds": 4.54
+ },
+ {
+  "id": "amigo",
+  "label": "AMIGO",
+  "seconds": 3.67
+ },
+ {
+  "id": "escola",
+  "label": "ESCOLA",
+  "seconds": 4.2
+ },
+ {
+  "id": "livro",
+  "label": "LIVRO",
+  "seconds": 5.2
+ },
+ {
+  "id": "bola",
+  "label": "BOLA",
+  "seconds": 4.17
+ },
+ {
+  "id": "abraco",
+  "label": "ABRAÇO",
+  "seconds": 5.54
+ }
+]

@@ -1,7 +1,8 @@
 // O robô da LibrAI em 3D, desenhado com WebGL puro (sem biblioteca): formas simples
-// montadas num esqueleto e animadas por poses. Ele não faz sinais de Libras, para não
-// ensinar um sinal mal formado; os sinais vêm sempre dos vídeos com pessoas. O robô
-// reage, chama a atenção e mostra para onde olhar, tudo sem som.
+// montadas num esqueleto e animadas por poses. Na plataforma ele reage, chama a atenção
+// e mostra para onde olhar, tudo sem som; os sinais vêm dos vídeos com pessoas.
+// No protótipo de sinais (setSign), os braços e as mãos seguem os pontos rastreados no
+// vídeo de referência: cada dedo é desenhado sobre os pontos da mão da pessoa.
 
 export type Mood =
   | "idle" | "wave" | "point-left" | "point-right" | "count3" | "count2" | "count1"
@@ -10,8 +11,9 @@ export type Mood =
 type Vec3 = [number, number, number];
 interface Mesh { position: WebGLBuffer; normal: WebGLBuffer; index: WebGLBuffer; count: number }
 interface Part {
-  mesh?: Mesh; color?: Vec3; glow?: number; outline?: boolean; visible?: boolean;
+  mesh?: Mesh; color?: Vec3; glow?: number; outline?: boolean; visible?: boolean; push?: number;
   pos: Vec3; rot: Vec3; scale?: Vec3; children: Part[];
+  matrix?: Mat;          // quando presente, substitui pos, rot e scale
 }
 
 const INK: Vec3 = [0.07, 0.16, 0.35];
@@ -19,6 +21,11 @@ const BODY: Vec3 = [0.25, 0.5, 0.82];
 const LIGHT: Vec3 = [0.36, 0.59, 0.88];
 const SCREEN: Vec3 = [0.65, 0.82, 0.96];
 const GOLD: Vec3 = [0.96, 0.75, 0.23];
+// Mãos do modo de sinais: luva clara para destacar do corpo; palma e pontas dos dedos em tom
+// quente, para ler a orientação da mão.
+const GLOVE: Vec3 = [0.97, 0.98, 1.0];
+const BACK: Vec3 = [0.8, 0.88, 0.98];
+const PAD: Vec3 = [1.0, 0.78, 0.36];
 
 // ---------- Matrizes 4×4 em ordem de coluna ----------
 type Mat = Float32Array;
@@ -84,6 +91,15 @@ function upload(gl: WebGLRenderingContext, positions: number[], normals: number[
   };
 }
 const unit = (v: Vec3): Vec3 => { const l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+// Leva um tubo que sobe de y = 0 a y = 1 para o trecho entre dois pontos.
+function between(a: Vec3, b: Vec3): Mat {
+  const y = sub(b, a), u = unit(y);
+  const x = unit(cross(Math.abs(u[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], u)), z = cross(x, u);
+  return new Float32Array([x[0], x[1], x[2], 0, y[0], y[1], y[2], 0, z[0], z[1], z[2], 0, a[0], a[1], a[2], 1]);
+}
 const sign = (v: number) => Math.abs(v) < 1e-6 ? 0 : Math.sign(v);
 
 const ellipsoid = (gl: WebGLRenderingContext, rx: number, ry: number, rz: number) =>
@@ -93,6 +109,20 @@ const capsule = (gl: WebGLRenderingContext, radius: number, length: number) =>
   shape(gl, n => ({p: [n[0] * radius, n[1] * radius - (n[1] < -1e-6 ? length : 0), n[2] * radius], n}), 10, 14);
 const roundedBox = (gl: WebGLRenderingContext, w: number, h: number, d: number, r: number) =>
   shape(gl, n => ({p: [sign(n[0]) * (w / 2 - r) + n[0] * r, sign(n[1]) * (h / 2 - r) + n[1] * r, sign(n[2]) * (d / 2 - r) + n[2] * r], n}), 16, 24);
+// Tubo aberto de y = 0 (raio r0) a y = 1 (raio r1); as pontas são cobertas por esferas nas juntas.
+function tube(gl: WebGLRenderingContext, r0: number, r1: number, segments = 12): Mesh {
+  const positions: number[] = [], normals: number[] = [], indices: number[] = [];
+  for (const [y, r] of [[1, r1], [0, r0]]) for (let j = 0; j <= segments; j++) {
+    const a = j / segments * 2 * Math.PI;
+    positions.push(Math.cos(a) * r, y, Math.sin(a) * r);
+    normals.push(Math.cos(a), 0, Math.sin(a));
+  }
+  for (let j = 0; j < segments; j++) {
+    const a = j, b = j + segments + 1;
+    indices.push(a, a + 1, b, a + 1, b + 1, b);
+  }
+  return upload(gl, positions, normals, indices);
+}
 // Tubo em arco no plano XY, para o sorriso.
 function arc(gl: WebGLRenderingContext, radius: number, thickness: number, from: number, to: number): Mesh {
   const positions: number[] = [], normals: number[] = [], indices: number[] = [];
@@ -178,7 +208,36 @@ function motion(mood: Mood, t: number): Pose {
   }
 }
 
-export interface Mascot { setMood(mood: Mood): void; dispose(): void }
+// Movimento de um sinal exportado por testeMP/temporal/export_robot_signs.py. Em cada quadro:
+// mão esquerda e mão direita da pessoa (21 pontos x, y, z em milésimos de largura de ombro,
+// a partir do centro dos ombros, y para baixo) e os cotovelos. null: mão não rastreada.
+export interface SignMotion {
+  id: string; label: string; fps: number; start: number; head: number; unit: number;
+  frames: [number[] | null, number[] | null, number[] | null][];
+}
+export interface Mascot {
+  setMood(mood: Mood): void;
+  // Faz o robô repetir um sinal. clock devolve o instante do vídeo, em segundos, para o robô
+  // acompanhar; se devolver null (ou sem clock), o robô repete o sinal no próprio ritmo.
+  setSign(motion: SignMotion | null, clock?: () => number | null): void;
+  setSignSpeed(speed: number): void;
+  dispose(): void;
+}
+
+// Medidas do robô usadas para levar os pontos da pessoa ao corpo dele.
+const SHOULDER_Y = 1.85, FACE_Y = 3.12, SIGN_SCALE = 2.05, HAND_Z = 1.35;
+const PALM = [0, 5, 9, 13, 17];
+const CHAINS = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [0, 9, 10, 11, 12], [0, 13, 14, 15, 16], [0, 17, 18, 19, 20]];
+// Mão em repouso ao lado do corpo, vista de perfil: dedos para baixo, polegar para a frente.
+function restHand(side: 1 | -1): Vec3[] {
+  const wrist: Vec3 = [side * 1.5, 1.2, 0.2], points: Vec3[] = [wrist];
+  const from = (base: Vec3, steps: Vec3[]) => { let p = base; for (const d of steps) { p = [p[0] + d[0], p[1] + d[1], p[2] + d[2]]; points.push(p); } };
+  from(wrist, [[-side * 0.02, -0.1, 0.12], [-side * 0.02, -0.13, 0.08], [-side * 0.02, -0.11, 0.04], [-side * 0.02, -0.09, 0.02]]);
+  for (const [z, reach] of [[0.13, 0.42], [0.045, 0.45], [-0.04, 0.43], [-0.12, 0.38]]) {
+    from(wrist, [[0, -reach, z], [-side * 0.03, -0.19, 0], [-side * 0.05, -0.12, 0], [-side * 0.05, -0.09, 0]]);
+  }
+  return points;
+}
 
 // Monta o robô no canvas. Devolve null se o navegador não oferecer WebGL.
 export function createMascot(canvas: HTMLCanvasElement, still = false): Mascot | null {
@@ -253,10 +312,54 @@ export function createMascot(canvas: HTMLCanvasElement, still = false): Mascot |
     return {shoulder, elbow, hand, digits, thumb, side};
   }
   const right = arm(1), left = arm(-1);          // direita e esquerda de quem olha para a tela
+  // ----- Braços e mãos do modo de sinais: peças soltas, posicionadas pelos pontos da pessoa -----
+  const sphere = (r: number) => ellipsoid(gl, r, r, r);
+  const meshes = {
+    upper: tube(gl, 0.16, 0.14), fore: tube(gl, 0.135, 0.115), joint: sphere(0.165), elbow: sphere(0.15), wrist: sphere(0.125),
+    palm: tube(gl, 0.105, 0.09), bones: [tube(gl, 0.076, 0.07), tube(gl, 0.07, 0.062), tube(gl, 0.062, 0.053)],
+    thumb: [tube(gl, 0.105, 0.09), tube(gl, 0.09, 0.08), tube(gl, 0.08, 0.07), tube(gl, 0.07, 0.06)],
+    knuckles: [sphere(0.094), sphere(0.074), sphere(0.066), sphere(0.057)],
+    thumbKnuckles: [sphere(0.094), sphere(0.084), sphere(0.073), sphere(0.064)],
+  };
+  function signArm(side: 1 | -1) {
+    const free = (mesh: Mesh, color: Vec3, push = 0.05) => part(mesh, color, [0, 0, 0], {push});
+    const thin = 0.03;        // contorno mais fino nos dedos
+    const shoulder: Vec3 = [side * 1.0, SHOULDER_Y, 0];
+    const upperArm = free(meshes.upper, BODY), foreArm = free(meshes.fore, BODY), elbow = free(meshes.elbow, BODY);
+    const tubes: { part: Part; a: number; b: number }[] = [], balls: { part: Part; at: number }[] = [];
+    CHAINS.forEach((chain, finger) => {
+      for (let k = 0; k < 4; k++) {
+        const isThumb = finger === 0;
+        const mesh = isThumb ? meshes.thumb[k] : k === 0 ? meshes.palm : meshes.bones[k - 1];
+        tubes.push({part: free(mesh, k === 0 || (isThumb && k === 1) ? BACK : GLOVE, thin), a: chain[k], b: chain[k + 1]});
+        const ball = isThumb ? meshes.thumbKnuckles[k] : meshes.knuckles[k];
+        balls.push({part: free(ball, k === 3 ? PAD : k === 0 ? BACK : GLOVE, thin), at: chain[k + 1]});
+      }
+    });
+    balls.push({part: free(meshes.wrist, BACK, thin), at: 0});
+    // Palma: um leque de triângulos refeito a cada quadro, só do lado de dentro da mão.
+    const pad: Mesh = {
+      position: gl!.createBuffer()!, normal: gl!.createBuffer()!, index: gl!.createBuffer()!, count: 12,
+    };
+    gl!.bindBuffer(gl!.ELEMENT_ARRAY_BUFFER, pad.index);
+    gl!.bufferData(gl!.ELEMENT_ARRAY_BUFFER, new Uint16Array([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5]), gl!.STATIC_DRAW);
+    for (const buffer of [pad.position, pad.normal]) {
+      gl!.bindBuffer(gl!.ARRAY_BUFFER, buffer);
+      gl!.bufferData(gl!.ARRAY_BUFFER, new Float32Array(18), gl!.DYNAMIC_DRAW);
+    }
+    const padPart = part(pad, PAD, [0, 0, 0], {outline: false});
+    const group = part(undefined, undefined, [0, 0, 0], {visible: false});
+    group.children.push(part(meshes.joint, BODY, shoulder), upperArm, elbow, foreArm, ...tubes.map(t => t.part), ...balls.map(b => b.part), padPart);
+    const rest = restHand(side);
+    return {side, shoulder, upperArm, foreArm, elbow, tubes, balls, pad, group, rest, shown: rest.map(p => [...p] as Vec3)};
+  }
+  const signArms = [signArm(1), signArm(-1)];    // a mão esquerda da pessoa aparece à direita de quem olha
+
   const root = part(undefined, undefined, [0, 0, 0]);
-  root.children.push(body, ...legs, neck, head, right.shoulder, left.shoulder);
+  root.children.push(body, ...legs, neck, head, right.shoulder, left.shoulder, ...signArms.map(arm => arm.group));
 
   const eye: Vec3 = [0, 2.5, 14];
+  let frameHalf: [number, number] = [2.8, 2.7];   // metade da altura e da largura enquadradas
   let view = new Float32Array(16);
   function resize() {
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
@@ -264,14 +367,14 @@ export function createMascot(canvas: HTMLCanvasElement, still = false): Mascot |
     if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
     gl!.viewport(0, 0, width, height);
     // Enquadra o robô inteiro (5,6 de altura por 5,4 de largura) em qualquer proporção.
-    const aspect = width / height, fov = 2 * Math.atan(Math.max(2.8, 2.7 / aspect) / eye[2]);
+    const aspect = width / height, fov = 2 * Math.atan(Math.max(frameHalf[0], frameHalf[1] / aspect) / eye[2]);
     const camera = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -eye[0], -eye[1], -eye[2], 1]);
     view = multiply(perspective(fov, aspect, 1, 40), camera);
   }
 
   function draw(node: Part, parent: Mat, outline: boolean) {
     if (node.visible === false) return;
-    const model = multiply(parent, local(node));
+    const model = multiply(parent, node.matrix ?? local(node));
     if (node.mesh && node.color && (!outline || node.outline)) {
       gl!.bindBuffer(gl!.ARRAY_BUFFER, node.mesh.position);
       gl!.vertexAttribPointer(at.pos, 3, gl!.FLOAT, false, 0, 0);
@@ -281,7 +384,7 @@ export function createMascot(canvas: HTMLCanvasElement, still = false): Mascot |
       gl!.uniformMatrix4fv(un.uModel, false, model);
       gl!.uniform3fv(un.uColor, outline ? INK : node.color);
       gl!.uniform1f(un.uGlow, outline ? 1 : node.glow ?? 0);
-      gl!.uniform1f(un.uPush, outline ? 0.05 : 0);
+      gl!.uniform1f(un.uPush, outline ? node.push ?? 0.05 : 0);
       gl!.drawElements(gl!.TRIANGLES, node.mesh.count, gl!.UNSIGNED_SHORT, 0);
     }
     for (const child of node.children) draw(child, model, outline);
@@ -317,16 +420,95 @@ export function createMascot(canvas: HTMLCanvasElement, still = false): Mascot |
     }
   }
 
+  // ----- Modo de sinais -----
+  let signing: { motion: SignMotion; clock?: () => number | null; time: number } | null = null;
+  let signSpeed = 1;
+
+  // Pontos de uma mão no instante pedido, já no espaço do robô; null quando a mão não foi rastreada.
+  function handAt(motion: SignMotion, slot: 0 | 1, time: number): Vec3[] | null {
+    const position = Math.min(Math.max(time * motion.fps, 0), motion.frames.length - 1);
+    const i = Math.floor(position), w = position - i;
+    const a = motion.frames[i][slot], b = motion.frames[Math.min(i + 1, motion.frames.length - 1)][slot];
+    const from = a ?? b, to = b ?? a;
+    if (!from || !to) return null;
+    const raw: Vec3[] = [];
+    for (let k = 0; k < 21; k++) {
+      raw.push([0, 1, 2].map(c => (from[k * 3 + c] * (1 - w) + to[k * 3 + c] * w) * motion.unit) as Vec3);
+    }
+    // Uma escala só para tudo: as mãos mantêm a forma, o tamanho e a distância entre elas.
+    // O nariz da pessoa cai no meio do rosto do robô; como o tronco dele é curto, o que a
+    // pessoa faz na altura do peito aparece na altura da barriga dele.
+    const anchor = FACE_Y - (motion.head || 0.54) * SIGN_SCALE;
+    // A profundidade vem do MediaPipe em relação à palma de cada mão; entre as mãos ela é
+    // desconhecida, então a mão direita da pessoa fica um pouco à frente.
+    const depth = PALM.reduce((sum, k) => sum + raw[k][2], 0) / PALM.length, plane = HAND_Z + (slot === 1 ? 0.12 : -0.12);
+    const points = raw.map(p => [p[0] * SIGN_SCALE, anchor - p[1] * SIGN_SCALE, plane - (p[2] - depth) * SIGN_SCALE] as Vec3);
+    // A mão inteira vai para a frente se algum ponto entraria no rosto ou no tronco.
+    const push = Math.max(0, ...points.map(p => (p[1] > 2.25 ? 1.05 : 0.78) - p[2]));
+    for (const p of points) p[2] += push;
+    return points;
+  }
+
+  function poseSignArm(arm: typeof signArms[number], target: Vec3[], ease: number) {
+    arm.shown.forEach((p, k) => { for (let c = 0; c < 3; c++) p[c] += (target[k][c] - p[c]) * ease; });
+    const points = arm.shown;
+    for (const item of arm.tubes) item.part.matrix = between(points[item.a], points[item.b]);
+    for (const item of arm.balls) item.part.pos = points[item.at];
+    // Cotovelo: dobra para fora e para baixo; o braço estica o quanto for preciso para alcançar o pulso.
+    const wrist = points[0], reach = sub(wrist, arm.shoulder), distance = Math.hypot(...reach) || 1e-3;
+    const length = Math.max(0.8, distance * 0.515), axis = unit(reach);
+    let pole: Vec3 = [arm.side * 0.9, -1, 0.1];
+    const along = dot(pole, axis);
+    pole = unit([pole[0] - axis[0] * along, pole[1] - axis[1] * along, pole[2] - axis[2] * along]);
+    const lift = Math.sqrt(Math.max(0, length * length - distance * distance / 4));
+    const elbow: Vec3 = [0, 1, 2].map(c => (arm.shoulder[c] + wrist[c]) / 2 + pole[c] * lift) as Vec3;
+    arm.elbow.pos = elbow;
+    arm.upperArm.matrix = between(arm.shoulder, elbow);
+    arm.foreArm.matrix = between(elbow, wrist);
+    // Palma: do lado de dentro da mão, um pouco à frente dos ossos.
+    const inward = unit(cross(sub(points[5], points[0]), sub(points[17], points[0])));
+    const normal: Vec3 = arm.side === 1 ? [-inward[0], -inward[1], -inward[2]] : inward;
+    const corners = [0, 1, 5, 9, 13, 17].map(k => points[k]);
+    const middle = [0, 1, 2].map(c => corners.reduce((sum, p) => sum + p[c], 0) / corners.length);
+    const positions = new Float32Array(18), normals = new Float32Array(18);
+    corners.forEach((p, k) => {
+      for (let c = 0; c < 3; c++) {
+        positions[k * 3 + c] = middle[c] + (p[c] - middle[c]) * 0.94 + normal[c] * 0.108;
+        normals[k * 3 + c] = normal[c];
+      }
+    });
+    gl!.bindBuffer(gl!.ARRAY_BUFFER, arm.pad.position);
+    gl!.bufferSubData(gl!.ARRAY_BUFFER, 0, positions);
+    gl!.bindBuffer(gl!.ARRAY_BUFFER, arm.pad.normal);
+    gl!.bufferSubData(gl!.ARRAY_BUFFER, 0, normals);
+  }
+
+  function applySign(seconds: number) {
+    const on = signing !== null;
+    right.shoulder.visible = left.shoulder.visible = !on;
+    for (const arm of signArms) arm.group.visible = on;
+    if (!signing) return;
+    const { motion } = signing;
+    const length = motion.frames.length / motion.fps;
+    const clocked = signing.clock?.() ?? null;
+    if (clocked !== null) signing.time = clocked - motion.start;
+    else signing.time = (signing.time + seconds * signSpeed) % (length + 0.7);    // pausa curta antes de repetir
+    const ease = 1 - Math.exp(-Math.min(0.1, seconds) * 32);
+    signArms.forEach((arm, slot) => poseSignArm(arm, handAt(motion, slot as 0 | 1, signing!.time) ?? arm.rest, seconds ? ease : 1));
+  }
+
   function tick(now: number) {
     if (!alive) return;
     frame = requestAnimationFrame(tick);
     if (document.hidden) { last = now; return; }
-    const ease = still ? 1 : 1 - Math.exp(-Math.min(0.1, (now - last) / 1000) * 9);
+    const seconds = (now - last) / 1000;
+    const ease = still ? 1 : 1 - Math.exp(-Math.min(0.1, seconds) * 9);
     last = now;
     const target = {...REST, ...POSES[mood]};
     for (const key in target) pose[key] += (target[key] - pose[key]) * (key === "mouth" ? 1 : ease);
     resize();
     apply(now);
+    applySign(seconds);
     gl!.clear(gl!.COLOR_BUFFER_BIT | gl!.DEPTH_BUFFER_BIT);
     gl!.uniformMatrix4fv(un.uView, false, view);
     gl!.uniform3fv(un.uEye, eye);
@@ -342,6 +524,14 @@ export function createMascot(canvas: HTMLCanvasElement, still = false): Mascot |
 
   return {
     setMood(next) { mood = next; },
+    setSign(motion, clock) {
+      signing = motion && motion.frames.length ? {motion, clock, time: 0} : null;
+      // De perto no modo de sinais: da cintura ao alto da cabeça, com espaço para os braços.
+      eye[1] = signing ? 2.45 : 2.5;
+      frameHalf = signing ? [2.2, 2.9] : [2.8, 2.7];
+      for (const arm of signArms) arm.shown = arm.rest.map(p => [...p] as Vec3);
+    },
+    setSignSpeed(speed) { signSpeed = speed; },
     dispose() {
       alive = false;
       cancelAnimationFrame(frame);

@@ -116,6 +116,17 @@ Com `artifacts/references.npz` presente, `serve.py` aceita o campo `sign` (o id 
 
 `evaluate_feedback.py` mede três coisas: quantos clipes corretos recebem algum aviso, quantos erros injetados (mão deslocada, movimento encolhido, mão aberta ou girada, mão removida) são apontados e quão bem o conjunto separa o sinal pedido dos outros 29. [Resultados medidos](RESULTADOS.md#feedback-do-sinal)
 
+## 7. Exportar o movimento para o robô
+
+`export_robot_signs.py` rastreia o vídeo que a plataforma mostra (o `Articulador1` do V-Librasil) com o MediaPipe Holistic, a até 30 quadros por segundo, e grava um arquivo por sinal em `librAI/public/robo-sinais/`. Cada quadro traz os 21 pontos de cada mão e os cotovelos, em larguras de ombro a partir do centro dos ombros. Falhas de rastreio de até 0,3 s são preenchidas e o clipe é cortado no trecho em que as mãos estão levantadas.
+
+```sh
+.venv/bin/python export_robot_signs.py --videos ../../../Vlibras/v-librasil/videos
+.venv/bin/python export_robot_signs.py --videos ../../../Vlibras/v-librasil/videos --signs agua mae
+```
+
+Com `--signs`, só os sinais informados são refeitos e a lista da página mantém os demais. O robô da plataforma desenha a mão diretamente sobre esses pontos (um tubo por osso, uma esfera por articulação e a palma), em vez de girar os ossos de um esqueleto, e posiciona os braços do ombro até o pulso. A página `#robo-sinais` toca o robô no tempo do vídeo. A expressão do rosto fica de fora e a profundidade entre as duas mãos é estimada.
+
 ## Limite para uso contínuo
 
 Esta etapa aprende **qual expressão está no clipe**. O classificador fechado sempre distribui o escore entre as classes conhecidas. Para usar a webcam continuamente, o próximo experimento precisa de janelas temporais, rejeição de pausas e gestos desconhecidos, e avaliação de inícios, fins e repetições em gravações contínuas de pessoas novas. A primeira execução do Transformer acertou 12 de 1.359 clipes do articulador reservado para teste. [Resultados e histórico das 50 épocas](RESULTADOS.md)

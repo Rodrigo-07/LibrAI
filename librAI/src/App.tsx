@@ -17,6 +17,9 @@ const SchoolPage = HAS_SERVER ? lazy(() => import("@/pages/SchoolPage").then(mod
 const LAB_HASHES = ["#teste-sinais", "#testar-processamento"];
 const SignLabPage = import.meta.env.VITE_RECOGNIZER === "browser" ? null : lazy(() => import("@/pages/SignLabPage"));
 
+// Protótipo do robô repetindo sinais, aberto por #robo-sinais. Não depende do servidor.
+const SignRobotLab = lazy(() => import("@/pages/SignRobotLab"));
+
 const MascotLab = import.meta.env.DEV ? lazy(() => import("@/pages/MascotLab")) : null;
 
 function useHash() {
@@ -40,6 +43,7 @@ function App() {
   const isSchool = session.me?.user.role === "school";
 
   if (SignLabPage && LAB_HASHES.includes(hash)) return <Suspense fallback={null}><SignLabPage onBack={() => { window.location.hash = ""; }} /></Suspense>;
+  if (hash === "#robo-sinais") return <Suspense fallback={null}><SignRobotLab onBack={() => { window.location.hash = ""; }} /></Suspense>;
   if (MascotLab && hash === "#mascote") return <Suspense fallback={null}><MascotLab /></Suspense>;
   if (AccountPage && view.name === "account") return <Suspense fallback={null}><AccountPage onBack={toMap} onOpenSchool={toMap} /></Suspense>;
   // A conta da escola abre direto no painel das famílias.
