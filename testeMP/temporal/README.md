@@ -127,6 +127,17 @@ Com `artifacts/references.npz` presente, `serve.py` aceita o campo `sign` (o id 
 
 Com `--signs`, só os sinais informados são refeitos e a lista da página mantém os demais. O robô da plataforma desenha a mão diretamente sobre esses pontos (um tubo por osso, uma esfera por articulação e a palma), em vez de girar os ossos de um esqueleto, e posiciona os braços do ombro até o pulso. A página `#robo-sinais` toca o robô no tempo do vídeo. Na conversa (`#conversa`), os sinais de uma frase são emendados: o arquivo de cada sinal traz quanto repouso há antes e depois (`lead` e `tail`), e a plataforma corta esse repouso e liga um sinal ao outro. A expressão do rosto fica de fora e a profundidade entre as duas mãos é estimada.
 
+## 8. Testar frases contínuas do SignVerse-2M
+
+O [SignVerse-2M](https://huggingface.co/datasets/SignerX/SignVerse-2M) reúne pontos do DWPose e legendas de vídeos públicos em mais de 55 línguas de sinais, com licença CC BY-NC 4.0. Para Libras (`bzs`) há 839 vídeos, cerca de 101 horas segundo o YouTube-SL-25, de onde vêm os vídeos. `convert_signverse.py` transforma cada trecho de legenda de uma amostra em uma frase para o robô:
+
+```sh
+mkdir amostra && tar -xf Sign_DWPose_NPZ_000489.tar -C amostra
+.venv/bin/python convert_signverse.py amostra
+```
+
+As frases vão para `librAI/public/robo-frases/`, que fica fora do Git por serem pontos de pessoas reais, e aparecem na página `#robo-sinais` com a legenda em português. Os pontos do conjunto são 2D, então a mão do robô fica sem profundidade. O arquivo de quadros usa pickle; o conversor só aceita arrays do numpy ao abri-lo. Legendas com todos os trechos do mesmo tamanho são marcadas como `uniforme`: foram divididas por igual e não acompanham os sinais.
+
 ## Limite para uso contínuo
 
 Esta etapa aprende **qual expressão está no clipe**. O classificador fechado sempre distribui o escore entre as classes conhecidas. Para usar a webcam continuamente, o próximo experimento precisa de janelas temporais, rejeição de pausas e gestos desconhecidos, e avaliação de inícios, fins e repetições em gravações contínuas de pessoas novas. A primeira execução do Transformer acertou 12 de 1.359 clipes do articulador reservado para teste. [Resultados e histórico das 50 épocas](RESULTADOS.md)

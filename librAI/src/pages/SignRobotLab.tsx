@@ -10,10 +10,15 @@ import { RoundButton } from "@/components/flow/SignMedia";
 // Abre em #robo-sinais e não aparece no fluxo da criança.
 
 interface Entry { id: string; label: string; seconds: number }
+// Frases contínuas convertidas do SignVerse-2M por testeMP/temporal/convert_signverse.py. Ficam
+// fora do Git, então a seção só aparece em quem gerou os arquivos em public/robo-frases.
+interface PhraseEntry { id: string; text: string; seconds: number; timing: "manual" | "uniforme" }
 const DATA = `${import.meta.env.BASE_URL}robo-sinais/`;
+const PHRASES = `${import.meta.env.BASE_URL}robo-frases/`;
 
 export default function SignRobotLab({ onBack }: { onBack: () => void }) {
   const [entries, setEntries] = useState<Entry[]>([]);
+  const [phrases, setPhrases] = useState<PhraseEntry[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [motion, setMotion] = useState<SignMotion | null>(null);
   const [problem, setProblem] = useState("");
@@ -32,19 +37,27 @@ export default function SignRobotLab({ onBack }: { onBack: () => void }) {
   }, []);
 
   useEffect(() => {
+    fetch(`${PHRASES}index.json`).then(response => response.json())
+      .then((list: PhraseEntry[]) => { if (Array.isArray(list)) setPhrases(list); })
+      .catch(() => undefined);      // sem os arquivos locais, a seção não aparece
+  }, []);
+
+  const phrase = phrases.find(entry => entry.id === selected);
+
+  useEffect(() => {
     if (!selected) return;
     let alive = true;
     setMotion(null);
     setVideoReady(false);
     setVideoFailed(false);
     setMoment(0);
-    fetch(`${DATA}${selected}.json`).then(response => response.json())
+    fetch(`${phrase ? PHRASES : DATA}${selected}.json`).then(response => response.json())
       .then((data: SignMotion) => { if (alive) { setMotion(data); setProblem(""); } })
       .catch(() => { if (alive) setProblem("Não foi possível carregar o movimento deste sinal."); });
     return () => { alive = false; };
-  }, [selected]);
+  }, [selected, phrase]);
 
-  const sign = selected ? signById(selected) : undefined;
+  const sign = selected && !phrase ? signById(selected) : undefined;
   const source = sign && sign.media.type === "video" ? sign.media.clips[0].src : undefined;
   const synced = Boolean(source) && videoReady && !videoFailed;
 
@@ -87,11 +100,27 @@ export default function SignRobotLab({ onBack }: { onBack: () => void }) {
           ))}
         </nav>
 
+        {phrases.length > 0 && (
+          <section aria-labelledby="phrases-title" className="flex flex-col gap-2">
+            <h2 id="phrases-title" className="m-0 font-head text-lg">Frases reais em Libras (amostra local do SignVerse-2M)</h2>
+            <p className="m-0 text-sm text-slate-600">Trechos de vídeos públicos sinalizados por pessoas, com a legenda em português. Os pontos são 2D, sem profundidade.
+              Nos trechos marcados com ≈, a legenda foi dividida por igual e pode não coincidir com os sinais.</p>
+            <nav aria-label="Frases" className="flex flex-wrap gap-2">
+              {phrases.map(entry => (
+                <button key={entry.id} type="button" onClick={() => { setSelected(entry.id); setPlaying(true); }} aria-pressed={entry.id === selected} title={entry.text}
+                  className={`rounded-full border-2 px-4 h-11 max-w-[19rem] truncate ${entry.id === selected ? "bg-sun border-gold text-deep" : "bg-white border-[#9cb1cd] text-slate-600 hover:border-brand"}`}>
+                  {entry.timing === "uniforme" ? "≈ " : ""}{entry.text}
+                </button>
+              ))}
+            </nav>
+          </section>
+        )}
+
         {problem && <p role="alert" className="m-0 rounded-2xl border-2 border-[#d9857a] bg-[#fde8e4] text-[#8f2a1c] px-4 py-3">{problem}</p>}
 
         <div className="grid md:grid-cols-2 gap-4 items-stretch">
           <section className="rounded-3xl bg-white border-2 border-[#dadfea] p-3 flex flex-col gap-2 min-w-0" aria-labelledby="video-title">
-            <h2 id="video-title" className="m-0 font-head text-base text-slate-600">Pessoa no vídeo</h2>
+            <h2 id="video-title" className="m-0 font-head text-base text-slate-600">{phrase ? "Legenda do trecho" : "Pessoa no vídeo"}</h2>
             <div className="relative w-full aspect-[4/3] rounded-2xl overflow-hidden bg-black grid place-items-center">
               {source && !videoFailed ? (
                 <video key={source} ref={video} src={source} muted loop playsInline preload="auto" aria-label={`Vídeo do sinal ${sign?.label ?? ""}`}
@@ -99,17 +128,17 @@ export default function SignRobotLab({ onBack }: { onBack: () => void }) {
                   onTimeUpdate={event => { if (motion) setMoment(Math.min(Math.max(event.currentTarget.currentTime - motion.start, 0), length)); }}
                   className="w-full h-full object-contain" />
               ) : (
-                <p className="m-0 px-4 text-center text-white font-head">Vídeo indisponível. O robô repete o sinal no próprio ritmo.</p>
+                <p className="m-0 px-4 text-center text-white font-head">{phrase ? `“${phrase.text}”` : "Vídeo indisponível. O robô repete o sinal no próprio ritmo."}</p>
               )}
             </div>
-            <p className="m-0 text-xs text-slate-500">Vídeo: V-LIBRASIL (UFPE)</p>
+            <p className="m-0 text-xs text-slate-500">{phrase ? "Pontos e legenda: SignVerse-2M (CC BY-NC 4.0). O vídeo original não faz parte do conjunto." : "Vídeo: V-LIBRASIL (UFPE)"}</p>
           </section>
 
           <section className="rounded-3xl bg-white border-2 border-brand p-3 flex flex-col gap-2 min-w-0" aria-labelledby="robot-title">
             <h2 id="robot-title" className="m-0 font-head text-base text-slate-600">Robô</h2>
             <div className="relative w-full aspect-[4/3] rounded-2xl overflow-hidden bg-[#122448]">
               <SignRobot motion={motion} clock={clock} speed={playing ? (slow ? 0.5 : 1) : 0} className="absolute inset-0 w-full h-full"
-                label={sign ? `Robô repetindo o sinal ${sign.label}` : undefined} />
+                label={phrase ? `Robô repetindo a frase: ${phrase.text}` : sign ? `Robô repetindo o sinal ${sign.label}` : undefined} />
             </div>
             <p className="m-0 text-xs text-slate-500">A parte laranja é a palma da mão; as pontas dos dedos também são laranja.</p>
           </section>
