@@ -90,3 +90,7 @@ button:disabled { cursor: default; }
 .paste { animation: paste .7s cubic-bezier(.3,1.4,.5,1) both; }
 @keyframes paste { 0% { transform: scale(2) rotate(-18deg); opacity: 0; } 60% { transform: scale(.94) rotate(3deg); opacity: 1; } 100% { transform: scale(1) rotate(0); } }
 @media (prefers-reduced-motion: reduce) { .paste { animation: none; } }
+
+/* Tela de teste de sinais: barra que enche durante a gravação */
+.lab-fill { transform-origin: left; animation: lab-fill linear forwards; }
+@keyframes lab-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
