@@ -9,6 +9,7 @@ mp_holistic = mp.solutions.holistic
 
 from store import Store
 from api import create_router
+from llm import Gemini
 
 MODEL_PATH = os.getenv("MODEL_PATH", "alphabet_rf.joblib")
 SEQ_LEN    = int(os.getenv("SEQ_LEN", "5"))
@@ -22,8 +23,8 @@ app.add_middleware(
     allow_origins=["*"], allow_credentials=True,
     allow_methods=["*"], allow_headers=["*"],
 )
-# Contas, crianças, vínculo com a escola e resultados salvos em /api
-app.include_router(create_router(Store()))
+# Contas, crianças, vínculo com a escola, resultados salvos e tutor em /api
+app.include_router(create_router(Store(), Gemini()))
 
 def preprocess(hand_xyz: np.ndarray) -> np.ndarray:
     """

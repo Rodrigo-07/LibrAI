@@ -1,0 +1,338 @@
+[
+ {
+  "id": "acordar",
+  "group": "rotina",
+  "name": "Hora de acordar",
+  "mission": "Ao acordar, sinalizem BOM DIA um para o outro. Durante a manhã, esperem a criança avisar XIXI ou pedir LEITE em Libras antes de calçar o SAPATO.",
+  "signs": [
+   {
+    "id": "bom-dia",
+    "label": "BOM DIA"
+   },
+   {
+    "id": "xixi",
+    "label": "XIXI"
+   },
+   {
+    "id": "lavar-rosto",
+    "label": "LAVAR O ROSTO"
+   },
+   {
+    "id": "escovar-dentes",
+    "label": "ESCOVAR OS DENTES"
+   },
+   {
+    "id": "leite",
+    "label": "LEITE"
+   },
+   {
+    "id": "sapato",
+    "label": "SAPATO"
+   }
+  ]
+ },
+ {
+  "id": "jantar",
+  "group": "rotina",
+  "name": "Hora de comer",
+  "mission": "Na próxima refeição, esperem a criança pedir ÁGUA ou MAIS antes de servir e respondam em Libras.",
+  "signs": [
+   {
+    "id": "fome",
+    "label": "ESTOU COM FOME"
+   },
+   {
+    "id": "agua",
+    "label": "ÁGUA"
+   },
+   {
+    "id": "mais",
+    "label": "MAIS"
+   },
+   {
+    "id": "por-favor",
+    "label": "POR FAVOR"
+   },
+   {
+    "id": "obrigado",
+    "label": "OBRIGADO"
+   },
+   {
+    "id": "acabar",
+    "label": "ACABOU"
+   }
+  ]
+ },
+ {
+  "id": "sentir",
+  "group": "rotina",
+  "name": "Como me sinto",
+  "mission": "Quando a criança chorar ou ficar chateada, perguntem em Libras: DOR? FRIO? MEDO? Esperem que ela mostre com o sinal.",
+  "signs": [
+   {
+    "id": "dor",
+    "label": "ESTOU COM DOR"
+   },
+   {
+    "id": "machucar",
+    "label": "MACHUQUEI"
+   },
+   {
+    "id": "frio",
+    "label": "ESTOU COM FRIO"
+   },
+   {
+    "id": "medo",
+    "label": "ESTOU COM MEDO"
+   },
+   {
+    "id": "triste",
+    "label": "ESTOU TRISTE"
+   },
+   {
+    "id": "ajudar",
+    "label": "ME AJUDA"
+   }
+  ]
+ },
+ {
+  "id": "dormir",
+  "group": "rotina",
+  "name": "Hora de dormir",
+  "mission": "Antes de apagar a luz, sinalizem BOA NOITE e EU AMO VOCÊ.",
+  "signs": [
+   {
+    "id": "banho",
+    "label": "BANHO"
+   },
+   {
+    "id": "sono",
+    "label": "ESTOU COM SONO"
+   },
+   {
+    "id": "dormir",
+    "label": "DORMIR"
+   },
+   {
+    "id": "beijo",
+    "label": "BEIJO"
+   },
+   {
+    "id": "eu-amo-voce",
+    "label": "EU AMO VOCÊ"
+   },
+   {
+    "id": "boa-noite",
+    "label": "BOA NOITE"
+   }
+  ]
+ },
+ {
+  "id": "familia",
+  "group": "rotina",
+  "name": "Família",
+  "mission": "Olhem fotos da família e façam o sinal de cada pessoa. Depois, troquem um ABRAÇO e esperem a criança chamar alguém para BRINCAR.",
+  "signs": [
+   {
+    "id": "mae",
+    "label": "MÃE"
+   },
+   {
+    "id": "pai",
+    "label": "PAI"
+   },
+   {
+    "id": "avo",
+    "label": "VOVÓ"
+   },
+   {
+    "id": "bebe",
+    "label": "BEBÊ"
+   },
+   {
+    "id": "abraco",
+    "label": "ABRAÇO"
+   },
+   {
+    "id": "brincar",
+    "label": "VAMOS BRINCAR"
+   }
+  ]
+ },
+ {
+  "id": "escola",
+  "group": "rotina",
+  "name": "Escola",
+  "mission": "Na volta da escola, perguntem como foi o dia usando ESCOLA e AMIGO.",
+  "signs": [
+   {
+    "id": "escola",
+    "label": "ESCOLA"
+   },
+   {
+    "id": "amigo",
+    "label": "AMIGO"
+   },
+   {
+    "id": "mochila",
+    "label": "MOCHILA"
+   },
+   {
+    "id": "livro",
+    "label": "LIVRO"
+   },
+   {
+    "id": "lapis",
+    "label": "LÁPIS"
+   },
+   {
+    "id": "bola",
+    "label": "BOLA"
+   }
+  ]
+ },
+ {
+  "id": "fazenda",
+  "group": "alfabeto",
+  "name": "Fazenda",
+  "mission": "Procurem juntos um animal da Fazenda num livro, desenho ou brinquedo e façam a letra inicial do nome dele.",
+  "signs": [
+   {
+    "id": "A",
+    "label": "letra A (abelha)"
+   },
+   {
+    "id": "B",
+    "label": "letra B (boi)"
+   },
+   {
+    "id": "C",
+    "label": "letra C (cavalo)"
+   },
+   {
+    "id": "D",
+    "label": "letra D (dinossauro)"
+   },
+   {
+    "id": "E",
+    "label": "letra E (elefante)"
+   }
+  ]
+ },
+ {
+  "id": "zoologico",
+  "group": "alfabeto",
+  "name": "Zoológico",
+  "mission": "Num livro ou desenho, apontem um bicho do zoológico e façam juntos a letra inicial do nome dele.",
+  "signs": [
+   {
+    "id": "F",
+    "label": "letra F (foca)"
+   },
+   {
+    "id": "G",
+    "label": "letra G (girafa)"
+   },
+   {
+    "id": "H",
+    "label": "letra H (hipopótamo)"
+   },
+   {
+    "id": "I",
+    "label": "letra I (iguana)"
+   },
+   {
+    "id": "J",
+    "label": "letra J (jacaré)"
+   }
+  ]
+ },
+ {
+  "id": "feira",
+  "group": "alfabeto",
+  "name": "Feira",
+  "mission": "Na cozinha ou na feira, mostrem uma fruta e façam juntos a letra inicial do nome dela.",
+  "signs": [
+   {
+    "id": "K",
+    "label": "letra K (kiwi)"
+   },
+   {
+    "id": "L",
+    "label": "letra L (laranja)"
+   },
+   {
+    "id": "M",
+    "label": "letra M (maçã)"
+   },
+   {
+    "id": "N",
+    "label": "letra N (noz)"
+   },
+   {
+    "id": "O",
+    "label": "letra O (ovo)"
+   }
+  ]
+ },
+ {
+  "id": "lanche",
+  "group": "alfabeto",
+  "name": "Lanche",
+  "mission": "No lanche de hoje, façam a letra inicial do que vão comer antes da primeira mordida.",
+  "signs": [
+   {
+    "id": "P",
+    "label": "letra P (pão)"
+   },
+   {
+    "id": "Q",
+    "label": "letra Q (queijo)"
+   },
+   {
+    "id": "R",
+    "label": "letra R (rosquinha)"
+   },
+   {
+    "id": "S",
+    "label": "letra S (sorvete)"
+   },
+   {
+    "id": "T",
+    "label": "letra T (tomate)"
+   }
+  ]
+ },
+ {
+  "id": "surpresas",
+  "group": "alfabeto",
+  "name": "Surpresas",
+  "mission": "Soletrem juntos o nome da criança com as letras que vocês já conhecem.",
+  "signs": [
+   {
+    "id": "U",
+    "label": "letra U (urso)"
+   },
+   {
+    "id": "V",
+    "label": "letra V (vaca)"
+   },
+   {
+    "id": "W",
+    "label": "letra W (waffle)"
+   },
+   {
+    "id": "X",
+    "label": "letra X (xícara)"
+   },
+   {
+    "id": "Y",
+    "label": "letra Y (ioiô)"
+   },
+   {
+    "id": "Z",
+    "label": "letra Z (zebra)"
+   }
+  ]
+ }
+]

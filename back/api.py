@@ -9,6 +9,8 @@ from fastapi.routing import APIRoute
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field, StringConstraints
 
+import llm as language
+
 MAX_STATE_BYTES = 200_000
 
 # Mensagem mostrada quando o campo chega ausente ou inválido.
@@ -123,8 +125,34 @@ def summarize(attempts: list[dict], state: dict | None = None) -> dict:
     }
 
 
-def create_router(store) -> APIRouter:
+class IssueIn(BaseModel):
+    code: Annotated[str, StringConstraints(min_length=1, max_length=60)]
+    group: Annotated[str, StringConstraints(max_length=20)] = ""
+    text: Annotated[str, StringConstraints(min_length=1, max_length=200)]
+
+
+class CoachIn(BaseModel):
+    sign_id: Annotated[str, StringConstraints(min_length=1, max_length=80)]
+    audience: Literal["family", "adult"] = "family"
+    verdict: Literal["ok", "quase", "tentar"] | None = None
+    issues: list[IssueIn] = Field([], max_length=4)
+    scores: dict[str, int] = {}
+    child_id: int | None = None
+
+
+class MessageIn(BaseModel):
+    role: Literal["user", "bot"]
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=900)]
+
+
+class TutorIn(BaseModel):
+    messages: list[MessageIn] = Field(min_length=1, max_length=30)
+
+
+def create_router(store, llm=None) -> APIRouter:
+    """llm: cliente com .available e .ask (veja llm.Gemini); sem ele, as respostas vêm das regras."""
     router = APIRouter(prefix="/api", route_class=PortugueseRoute)
+    insight_cache: dict = {}
     bearer = HTTPBearer(auto_error=False)
 
     def session_token(credentials: HTTPAuthorizationCredentials | None = Depends(bearer)) -> str:
@@ -258,5 +286,37 @@ def create_router(store) -> APIRouter:
         for family in families:
             family["children"] = [{**child, "summary": child_summary(child["id"])} for child in store.children(family["id"])]
         return {"school": school, "families": families}
+
+    # ---- Tutor: dica do sinal, conversa com a família e leitura do progresso ----
+
+    @router.post("/coach")
+    def coach(body: CoachIn, user: dict = Depends(current_user)):
+        """Reescreve os ajustes medidos pela câmera como uma dica curta para o adulto."""
+        if body.child_id is not None:
+            find_child(body.child_id, user)
+            past = store.attempts(child_id=body.child_id)
+        else:
+            past = store.attempts(adult_id=user["id"])
+        recent = [a for a in past if a["sign_id"] == body.sign_id][-5:]
+        seen = Counter(code for attempt in recent for code in attempt["issues"])
+        repeated = [issue.code for issue in body.issues if seen[issue.code] >= 2]
+        sign = language.SIGNS.get(body.sign_id, {}).get("label", body.sign_id)
+        return language.coach_tip(llm, sign, body.audience, body.verdict, [issue.model_dump() for issue in body.issues],
+                                  body.scores, repeated)
+
+    @router.post("/tutor")
+    def tutor(body: TutorIn, user: dict = Depends(current_user)):
+        return language.tutor_reply(llm, [message.model_dump() for message in body.messages])
+
+    @router.get("/children/{child_id}/insights")
+    def child_insights(child: dict = Depends(readable_child), user: dict = Depends(current_user)):
+        """Leitura do progresso; refeita só quando há tentativas novas."""
+        summary = child_summary(child["id"])
+        key = (child["id"], user["role"])
+        cached = insight_cache.get(key)
+        if not cached or cached[0] != (summary["attempts"], len(summary["learned"])):
+            cached = ((summary["attempts"], len(summary["learned"])), language.insights(llm, summary, user["role"]))
+            insight_cache[key] = cached
+        return cached[1]
 
     return router

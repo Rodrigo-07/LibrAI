@@ -375,3 +375,114 @@ def test_relink_and_unlink(client):
     assert client.get(f"/api/children/{child_id}/summary", headers=second).status_code == 404
     assert client.get(f"/api/children/{child_id}/progress", headers=second).status_code == 404
     assert client.delete("/api/family/school", headers=family).json() == {"ok": True}  # sem vínculo, continua ok
+
+
+# ---------- Tutor: dica, conversa e leitura do progresso ----------
+
+class FakeLLM:
+    """Modelo de linguagem de mentira: devolve a resposta combinada e guarda o que recebeu."""
+    available = True
+
+    def __init__(self, reply):
+        self.reply, self.calls = reply, []
+
+    def ask(self, system, prompt, as_json=False, temperature=0.3):
+        self.calls.append((system, prompt))
+        return self.reply
+
+
+def client_with(store, llm):
+    app = FastAPI()
+    app.include_router(create_router(store, llm))
+    return TestClient(app)
+
+
+LOW = {"code": "location.low", "group": "location", "text": "Subam a mão: o sinal é feito na altura do rosto."}
+
+
+def test_coach_uses_rules_without_llm_and_never_calls_it_without_issues(store):
+    plain = client_with(store, None)
+    auth = signup(plain, "a@teste.com")
+    tip = plain.post("/api/coach", json={"sign_id": "agua", "verdict": "quase", "issues": [LOW]}, headers=auth).json()
+    assert tip == {"text": LOW["text"], "source": "regras"}
+
+    llm = FakeLLM("Boa forma da mão! Subam a mão até o rosto.")
+    smart = client_with(store, llm)
+    empty = smart.post("/api/coach", json={"sign_id": "agua", "verdict": "ok", "issues": []}, headers=auth).json()
+    assert empty["source"] == "regras" and "Muito bem" in empty["text"] and llm.calls == []
+    tip = smart.post("/api/coach", json={"sign_id": "agua", "verdict": "quase", "issues": [LOW], "scores": {"handshape": 95}}, headers=auth).json()
+    assert tip == {"text": "Boa forma da mão! Subam a mão até o rosto.", "source": "gemini"}
+    system, prompt = llm.calls[0]
+    assert "ÁGUA" in prompt and "Subam a mão" in prompt and "Ana" not in prompt    # sem o nome de ninguém
+
+
+def test_coach_falls_back_when_the_llm_answer_breaks_the_rules(store):
+    client = client_with(store, FakeLLM("x" * 600))
+    auth = signup(client, "a@teste.com")
+    tip = client.post("/api/coach", json={"sign_id": "agua", "verdict": "quase", "issues": [LOW]}, headers=auth).json()
+    assert tip == {"text": LOW["text"], "source": "regras"}
+
+
+def test_coach_tells_the_llm_when_an_issue_repeats(store):
+    llm = FakeLLM("Dica.")
+    client = client_with(store, llm)
+    auth = signup(client, "a@teste.com")
+    child = add_child(client, auth)
+    for _ in range(2):
+        client.post("/api/attempts", headers=auth, json={"child_id": child, "sign_id": "agua", "mode": "practice", "passed": False,
+                                                         "score": 0.1, "issues": ["location.low"], "source": "camera"})
+    client.post("/api/coach", json={"sign_id": "agua", "verdict": "quase", "issues": [LOW], "child_id": child}, headers=auth)
+    assert "abaixo do lugar do sinal" in llm.calls[0][1]
+
+
+def test_tutor_only_returns_signs_from_the_catalog(store):
+    llm = FakeLLM('{"text": "Usem ÁGUA e MAIS na refeição.", "signs": ["agua", "inventado", "mais"], "practice": "sorvete"}')
+    client = client_with(store, llm)
+    auth = signup(client, "a@teste.com")
+    reply = client.post("/api/tutor", json={"messages": [{"role": "user", "text": "Como peço água?"}]}, headers=auth).json()
+    assert reply == {"text": "Usem ÁGUA e MAIS na refeição.", "signs": ["agua", "mais"], "practice": None, "source": "gemini"}
+    assert client.post("/api/tutor", json={"messages": [{"role": "user", "text": "oi"}]}).status_code == 401
+
+
+def test_tutor_without_llm_finds_signs_by_keyword(store):
+    client = client_with(store, None)
+    auth = signup(client, "a@teste.com")
+    reply = client.post("/api/tutor", json={"messages": [{"role": "user", "text": "quero treinar o sinal de água"}]}, headers=auth).json()
+    assert reply["signs"] == ["agua"] and reply["practice"] == "agua" and reply["source"] == "regras"
+    other = client.post("/api/tutor", json={"messages": [{"role": "user", "text": "como é girafa?"}]}, headers=auth).json()
+    assert other["signs"] == [] and "INES" in other["text"]
+
+
+def test_insights_follow_the_saved_attempts_and_are_shared_with_the_school(store):
+    llm = FakeLLM('{"headline": "Vai bem em ÁGUA.", "strengths": ["Acerta ÁGUA."], "focus": ["LEITE: subir a mão."], "next_sign": "leite"}')
+    client = client_with(store, llm)
+    auth = signup(client, "a@teste.com")
+    child = add_child(client, auth)
+    few = client.get(f"/api/children/{child}/insights", headers=auth).json()
+    assert few["source"] == "regras" and "poucas tentativas" in few["headline"] and llm.calls == []
+    for sign, passed in (("agua", True), ("agua", True), ("leite", False), ("leite", False)):
+        client.post("/api/attempts", headers=auth, json={"child_id": child, "sign_id": sign, "mode": "practice", "passed": passed,
+                                                         "score": 0.5, "issues": [] if passed else ["location.low"], "source": "camera"})
+    read = client.get(f"/api/children/{child}/insights", headers=auth).json()
+    assert read == {"headline": "Vai bem em ÁGUA.", "strengths": ["Acerta ÁGUA."], "focus": ["LEITE: subir a mão."], "next_sign": "leite", "source": "gemini"}
+    assert "Bia" not in llm.calls[0][1] and "LEITE" in llm.calls[0][1]
+    client.get(f"/api/children/{child}/insights", headers=auth)
+    assert len(llm.calls) == 1                                    # sem tentativas novas, vale a leitura guardada
+
+    school_auth, school = signup_school(client)
+    assert client.get(f"/api/children/{child}/insights", headers=school_auth).status_code == 404
+    client.post("/api/family/school", json={"code": school["code"]}, headers=auth)
+    assert client.get(f"/api/children/{child}/insights", headers=school_auth).status_code == 200
+    assert "professor" in llm.calls[-1][0]
+
+
+def test_insights_by_rules_name_the_sign_that_needs_practice(store):
+    client = client_with(store, None)
+    auth = signup(client, "a@teste.com")
+    child = add_child(client, auth)
+    for sign, passed in (("agua", True), ("leite", False), ("leite", False)):
+        client.post("/api/attempts", headers=auth, json={"child_id": child, "sign_id": sign, "mode": "practice", "passed": passed,
+                                                         "score": 0.5, "issues": [] if passed else ["location.low"], "source": "camera"})
+    read = client.get(f"/api/children/{child}/insights", headers=auth).json()
+    assert read["next_sign"] == "leite" and "LEITE" in read["focus"][0] and "abaixo do lugar" in read["focus"][0]
+    assert "ÁGUA" in read["strengths"][1]
