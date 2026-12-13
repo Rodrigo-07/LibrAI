@@ -22,7 +22,7 @@ from websockets.asyncio.server import serve
 
 from data import FEATURES
 from extract import detect, landmarks, shoulders
-from feedback import References, analyse, face_anchors
+from feedback import References, analyse, describe, face_anchors
 from transfer import SignClassifier, fixed_length, hand_features
 
 MIN_INSTANTS = 4    # menos que isso com mão não forma um sinal
@@ -139,7 +139,9 @@ class Session:
 def ready(models, references=None):
     known = set(models[0]["labels"]).intersection(*(entry["labels"] for entry in models[1:]))
     return dict(type="ready", models=[dict(name=entry["name"], classes=len(entry["labels"])) for entry in models],
-                labels=sorted(known), feedback=sorted(references.signs) if references else [])
+                labels=sorted(known),
+                # Sinais com referência para o feedback e a ficha medida no vídeo mostrado na plataforma.
+                feedback={sign: describe(clips[0]) for sign, clips in references.signs.items()} if references else {})
 
 
 async def handle(socket, models, references=None):

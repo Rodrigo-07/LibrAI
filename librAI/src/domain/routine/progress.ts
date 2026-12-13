@@ -26,24 +26,48 @@ interface State {
   mission: Mission | null;
 }
 
-const KEY = "librai.app.progress.v1";
+// Sem conta, o progresso fica numa chave única. Com conta, cada criança tem a sua
+// e a conta copia cada mudança para o servidor (veja domain/account/session.ts).
+const BASE_KEY = "librai.app.progress.v1";
+let key = BASE_KEY;
 const listeners = new Set<() => void>();
+let onWrite: ((state: State) => void) | null = null;
+
+const clean = (parsed: unknown): State => {
+  const value = parsed && typeof parsed === "object" ? parsed as Partial<State> : {};
+  return {signs: value.signs || {}, mission: value.mission || null};
+};
 
 function read(): State {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (parsed && typeof parsed === "object") return {signs: parsed.signs || {}, mission: parsed.mission || null};
-  } catch { /* ignora dados corrompidos */ }
+  try { return clean(JSON.parse(localStorage.getItem(key) || "null")); } catch { /* ignora dados corrompidos */ }
   return {signs: {}, mission: null};
 }
 
 let state: State = read();
 
-function write(next: State) {
+function store(next: State) {
   state = next;
-  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* modo privado: vale só nesta visita */ }
+  try { localStorage.setItem(key, JSON.stringify(state)); } catch { /* modo privado: vale só nesta visita */ }
   listeners.forEach(listener => listener());
 }
+
+function write(next: State) {
+  store(next);
+  onWrite?.(state);
+}
+
+// Troca o perfil em uso: null volta ao progresso sem conta.
+export function switchProfile(childId: number | null) {
+  key = childId == null ? BASE_KEY : `${BASE_KEY}.child.${childId}`;
+  state = read();
+  listeners.forEach(listener => listener());
+}
+
+// Progresso que veio do servidor para o perfil em uso.
+export function hydrate(saved: unknown) { store(clean(saved)); }
+export const currentProgress = () => state;
+export function onProgressWrite(listener: ((state: State) => void) | null) { onWrite = listener; }
+export type ProgressState = State;
 
 export function markStep(signId: string, step: "ver" | "reconhecer"): void;
 export function markStep(signId: string, step: "fazer", value: FazerResult): void;

@@ -4,11 +4,20 @@ import { TrailSession } from "@/pages/TrailSession";
 import { FamilyPage } from "@/pages/FamilyPage";
 import { AlbumPage } from "@/pages/AlbumPage";
 import { Trail } from "@/domain/routine/trails";
+import { HAS_SERVER } from "@/services/api";
+import { useSession } from "@/domain/account/session";
+
+// Conta, espaço do adulto e painel da escola dependem do servidor; ficam fora do Pages.
+const AccountPage = HAS_SERVER ? lazy(() => import("@/pages/AccountPage").then(module => ({default: module.AccountPage}))) : null;
+const ParentsPage = HAS_SERVER ? lazy(() => import("@/pages/ParentsPage").then(module => ({default: module.ParentsPage}))) : null;
+const SchoolPage = HAS_SERVER ? lazy(() => import("@/pages/SchoolPage").then(module => ({default: module.SchoolPage}))) : null;
 
 // Tela de teste dos modelos de sinais em estudo, aberta por #teste-sinais. Ela depende
 // do servidor local de testeMP/temporal, então fica fora da versão do Pages.
 const LAB_HASH = "#teste-sinais";
 const SignLabPage = import.meta.env.VITE_RECOGNIZER === "browser" ? null : lazy(() => import("@/pages/SignLabPage"));
+
+const MascotLab = import.meta.env.DEV ? lazy(() => import("@/pages/MascotLab")) : null;
 
 function useHash() {
   const [hash, setHash] = useState(() => window.location.hash);
@@ -20,18 +29,27 @@ function useHash() {
   return hash;
 }
 
-type View = { name: "map" } | { name: "session"; trail: Trail } | { name: "family" } | { name: "album" };
+type View = { name: "map" } | { name: "session"; trail: Trail } | { name: "family" } | { name: "album" } | { name: "account" } | { name: "parents" };
 
 function App() {
   const [view, setView] = useState<View>({name: "map"});
   const hash = useHash();
+  const session = useSession();
   const toMap = () => { setView({name: "map"}); window.scrollTo({top: 0}); };
+  const go = (name: "family" | "album" | "account" | "parents") => { setView({name}); window.scrollTo({top: 0}); };
+  const isSchool = session.me?.user.role === "school";
 
   if (SignLabPage && hash === LAB_HASH) return <Suspense fallback={null}><SignLabPage onBack={() => { window.location.hash = ""; }} /></Suspense>;
+  if (MascotLab && hash === "#mascote") return <Suspense fallback={null}><MascotLab /></Suspense>;
+  if (AccountPage && view.name === "account") return <Suspense fallback={null}><AccountPage onBack={toMap} onOpenSchool={toMap} /></Suspense>;
+  // A conta da escola abre direto no painel das famílias.
+  if (SchoolPage && isSchool) return <Suspense fallback={null}><SchoolPage onOpenAccount={() => go("account")} /></Suspense>;
+  if (ParentsPage && view.name === "parents") return <Suspense fallback={null}><ParentsPage onBack={() => go("family")} onOpenAccount={() => go("account")} /></Suspense>;
   if (view.name === "session") return <TrailSession key={view.trail.id} trail={view.trail} onExit={toMap} onOpenAlbum={() => { setView({name: "album"}); window.scrollTo({top: 0}); }} />;
-  if (view.name === "family") return <FamilyPage onBack={toMap} />;
+  if (view.name === "family") return <FamilyPage onBack={toMap} onOpenParents={HAS_SERVER ? () => go("parents") : undefined} onOpenAccount={HAS_SERVER ? () => go("account") : undefined} />;
   if (view.name === "album") return <AlbumPage onBack={toMap} />;
-  return <TrailMap onSelectTrail={trail => setView({name: "session", trail})} onOpenFamily={() => setView({name: "family"})} onOpenAlbum={() => setView({name: "album"})} />;
+  return <TrailMap onSelectTrail={trail => setView({name: "session", trail})} onOpenFamily={() => setView({name: "family"})} onOpenAlbum={() => setView({name: "album"})}
+    onOpenAccount={HAS_SERVER ? () => go("account") : undefined} />;
 }
 
 export default App;

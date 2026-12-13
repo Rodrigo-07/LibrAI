@@ -15,11 +15,36 @@ export interface ModelResult {
   all?: Guess[];            // entre todas as classes do modelo
   target?: { label: string; score: number; rank: number; app_rank: number | null };
 }
+// Feedback do sinal pedido (testeMP/temporal/feedback.py): o que ajustar, a nota de
+// cada parâmetro e os dois esqueletos alinhados no tempo para o replay.
+export type IssueGroup = "hands" | "location" | "movement" | "handshape" | "orientation";
+export interface Issue { code: string; group: IssueGroup; severity: number; text: string; detail: Record<string, string> }
+export type HandPoints = [number, number][] | null;            // 21 pontos, em larguras de ombro a partir do centro dos ombros
+export interface Replay {
+  user: [HandPoints, HandPoints][];
+  reference: [HandPoints, HandPoints][];
+  head: { user: number; reference: number };
+}
+export interface SignCard { hands: 1 | 2; zone: string; movement: string; repeated?: boolean; fingers: string[] }
+export interface Feedback {
+  sign: string;
+  reference: string;
+  mirrored: boolean;
+  distance: number;
+  issues: Issue[];
+  scores: Record<IssueGroup, number>;
+  overall: number;
+  card: SignCard;
+  replay: Replay;
+}
+export type Verdict = "ok" | "quase" | "tentar";
 export interface ClipResult {
   instants: number;
   with_hands: number;
   timeline: number[];       // por instante: 0 sem mão, 1 esquerda, 2 direita, 3 as duas
   models: ModelResult[];
+  feedback?: Feedback | null;
+  verdict?: Verdict | null;
 }
 export interface Live { body: boolean; hands: [boolean, boolean] }
 export interface LabModel { name: string; classes: number }
@@ -34,6 +59,7 @@ export function useSignClip(url: string = SIGN_LAB_WS_URL) {
   const [status, setStatus] = useState<"CONNECTING" | "CONNECTED" | "OFFLINE">("CONNECTING");
   const [models, setModels] = useState<LabModel[]>([]);
   const [labels, setLabels] = useState<Set<string>>(new Set());
+  const [cards, setCards] = useState<Record<string, SignCard>>({});
   const [live, setLive] = useState<Live | null>(null);
   const [attempt, setAttempt] = useState(0);
 
@@ -49,6 +75,7 @@ export function useSignClip(url: string = SIGN_LAB_WS_URL) {
       if (data.type === "ready") {
         setModels(data.models);
         setLabels(new Set<string>(data.labels));
+        setCards(data.feedback && !Array.isArray(data.feedback) ? data.feedback : {});
         setStatus("CONNECTED");
       } else if (data.type === "frame") {
         waitingReply.current = false;
@@ -100,14 +127,15 @@ export function useSignClip(url: string = SIGN_LAB_WS_URL) {
   }, [send]);
 
   // Encerra a gravação e espera os palpites para o sinal pedido.
-  const finish = useCallback((target: string, focus: string[]) => new Promise<ClipResult>((resolve, reject) => {
+  // sign é o id do sinal na plataforma: com ele, a resposta traz o veredito e o feedback.
+  const finish = useCallback((target: string | undefined, focus: string[], sign?: string) => new Promise<ClipResult>((resolve, reject) => {
     recording.current = false;
     if (socket.current?.readyState !== WebSocket.OPEN) return reject(new Error("O servidor de teste desconectou."));
     pending.current = {resolve, reject};
-    send(JSON.stringify({action: "end", target, focus}));
+    send(JSON.stringify({action: "end", target, focus, sign}));
   }), [send]);
 
   const cancel = useCallback(() => { recording.current = false; }, []);
 
-  return { status, models, labels, live, sendFrame, start, finish, cancel };
+  return { status, models, labels, cards, live, sendFrame, start, finish, cancel };
 }

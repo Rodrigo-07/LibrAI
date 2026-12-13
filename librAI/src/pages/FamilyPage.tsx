@@ -4,6 +4,9 @@ import { answerMission, markHome, useProgress } from "@/domain/routine/progress"
 import { SignMedia } from "@/components/flow/SignMedia";
 import { ScenePanel, signFrames } from "@/components/flow/TrailEnd";
 import { ArrowLeftIcon, BarButton } from "@/components/flow/ui";
+import { api, Summary } from "@/services/api";
+import { activeChild, useSession } from "@/domain/account/session";
+import { LearningSummary, useInsights } from "@/components/coach/LearningSummary";
 
 // Área da família, pensada para o adulto que aprende junto com a criança.
 // Ordem de importância: o que fazer nesta semana (missão), o que precisa de
@@ -18,7 +21,7 @@ const addDays = (date: string, days: number) => {
   return d.toLocaleDateString("pt-BR", {weekday: "long", day: "numeric", month: "long"});
 };
 
-export function FamilyPage({ onBack }: { onBack: () => void }) {
+export function FamilyPage({ onBack, onOpenParents, onOpenAccount }: { onBack: () => void; onOpenParents?: () => void; onOpenAccount?: () => void }) {
   const progress = useProgress();
   const [shown, setShown] = useState<Sign | null>(null);
   const [onlyPending, setOnlyPending] = useState(false);
@@ -40,15 +43,31 @@ export function FamilyPage({ onBack }: { onBack: () => void }) {
       <header className="border-b border-[#dadfea] bg-white">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
           <BarButton label="Voltar para as trilhas" onClick={onBack}><ArrowLeftIcon /></BarButton>
-          <div>
+          <div className="flex-1 min-w-0">
             <h1 className="font-head text-2xl md:text-3xl m-0 leading-tight">Para a família</h1>
             <p className="m-0 text-sm text-slate-600">O que a criança aprendeu e como levar os sinais para o dia a dia.</p>
           </div>
+          {onOpenAccount && (
+            <button type="button" onClick={onOpenAccount} className="rounded-full border-2 border-[#9cb1cd] bg-white px-4 py-2 font-head text-brand">Conta</button>
+          )}
         </div>
       </header>
 
       <main className="max-w-6xl mx-auto px-4 py-6 flex flex-col gap-8">
         <WeeklyMission />
+
+        {onOpenParents && (
+          <section aria-labelledby="parents-title" className="rounded-3xl bg-white border-2 border-[#dadfea] p-4 md:p-5 flex flex-wrap items-center gap-4">
+            <span className="text-5xl" aria-hidden="true">🧑‍🏫</span>
+            <div className="flex-1 min-w-[14rem]">
+              <h2 id="parents-title" className="font-head text-xl md:text-2xl m-0">Aprenda os sinais antes de usar em casa</h2>
+              <p className="m-0 text-sm text-slate-600">Consulte qualquer sinal das rotinas, treine com a câmera vendo o que ajustar e tire dúvidas com o tutor.</p>
+            </div>
+            <button type="button" onClick={onOpenParents} className="rounded-full bg-brand text-white font-head text-lg px-6 h-12 shadow-[0_4px_0_#12295a] active:translate-y-0.5">Abrir o espaço do adulto</button>
+          </section>
+        )}
+
+        {onOpenAccount && <ChildLearning onOpenAccount={onOpenAccount} onOpenSign={setShown} />}
 
         <section aria-label="Resumo" className="grid grid-cols-3 gap-3">
           <Stat value={learned.length} label={learned.length === 1 ? "sinal aprendido" : "sinais aprendidos"} />
@@ -259,3 +278,41 @@ function SignDialog({ sign, used, learned, onClose }: { sign: Sign; used: boolea
   );
 }
 
+
+// O que a câmera registrou da criança que está brincando, com a leitura do tutor.
+// Aparece no protótipo com servidor; sem conta, convida a criar uma.
+function ChildLearning({ onOpenAccount, onOpenSign }: { onOpenAccount: () => void; onOpenSign: (sign: Sign) => void }) {
+  const session = useSession();
+  const child = activeChild(session);
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const insights = useInsights(summary && child ? child.id : null, summary?.attempts ?? 0);
+
+  useEffect(() => {
+    setSummary(null);
+    if (!child) return;
+    let alive = true;
+    api.childSummary(child.id).then(reply => { if (alive) setSummary(reply); }).catch(() => {});
+    return () => { alive = false; };
+  }, [child?.id]);
+
+  if (session.status === "loading") return null;
+  if (!child) {
+    return (
+      <section aria-labelledby="learning-title" className="rounded-3xl bg-sky border-2 border-[#c6d7ea] p-4 md:p-5 flex flex-wrap items-center gap-4">
+        <div className="flex-1 min-w-[14rem]">
+          <h2 id="learning-title" className="font-head text-xl md:text-2xl m-0">Guardem o aprendizado da criança</h2>
+          <p className="m-0 text-sm text-slate-700">{session.me
+            ? "Escolham quem está brincando para ver as tentativas com a câmera e a leitura do tutor."
+            : "Com a conta da família, as tentativas com a câmera ficam guardadas, o tutor sugere o que praticar e vocês podem compartilhar os resultados com a escola."}</p>
+        </div>
+        <button type="button" onClick={onOpenAccount} className="rounded-full bg-white border-2 border-[#9cb1cd] text-brand font-head text-lg px-6 h-12">{session.me ? "Escolher criança" : "Criar conta ou entrar"}</button>
+      </section>
+    );
+  }
+  return (
+    <section aria-labelledby="learning-title" className="rounded-3xl bg-white border-2 border-[#dadfea] p-4 md:p-5 flex flex-col gap-3">
+      <h2 id="learning-title" className="font-head text-xl md:text-2xl m-0"><span aria-hidden="true">{child.avatar} </span>Como {child.name} está aprendendo</h2>
+      {summary ? <LearningSummary summary={summary} insights={insights} onOpenSign={onOpenSign} /> : <p className="m-0 text-slate-600" role="status">Carregando…</p>}
+    </section>
+  );
+}
