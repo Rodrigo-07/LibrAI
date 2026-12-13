@@ -1,4 +1,4 @@
-"""Camada de linguagem da LibrAI: dica do sinal, tutor da família e leitura do progresso.
+"""Camada de linguagem da LibrAI: dica do sinal, tutor da família, leitura do progresso e conversa com o robô.
 
 O modelo de linguagem (Gemini) só reescreve e organiza o que a plataforma mediu: a
 lista fechada de ajustes do sinal, o catálogo de sinais e os números do progresso.
@@ -203,6 +203,74 @@ def tutor_reply(llm, messages):
         text = ("Não encontrei esse sinal na plataforma. Para outros sinais, consultem o Dicionário de Libras do INES "
                 "(dicionario.ines.gov.br). Dica: chame a atenção visual da criança antes de sinalizar e espere o olhar dela.")
     return dict(text=text, signs=signs, practice=signs[0] if signs and "trein" in last.lower() else None, source="regras")
+
+
+# ---------- Conversa em Libras com o robô ----------
+
+ROBOT_SIGNS = ROOT.parent / "librAI" / "public" / "robo-sinais" / "index.json"
+
+
+def robot_vocab(path=None):
+    """Sinais que o robô sabe fazer (id -> glosa), gravados por testeMP/temporal/export_robot_signs.py."""
+    try:
+        return {item["id"]: item["label"] for item in json.loads(Path(path or ROBOT_SIGNS).read_text(encoding="utf-8"))}
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
+
+
+CHAT = """\
+Você é o robô da LibrAI e conversa em Libras com uma criança surda pequena, de 3 a 7 anos, que está ao lado de um adulto da família.
+Você só sabe fazer os sinais desta lista (id = glosa):
+{vocab}
+
+Você recebe a conversa até agora, com os ids dos sinais de cada turno, e escreve o seu próximo turno.
+Regras:
+- Use apenas ids da lista. Nunca invente sinais e não soletre palavras.
+- Escreva 1 ou 2 frases curtas, cada uma com 1 a 3 sinais, na ordem da Libras: assunto primeiro, sem artigos nem preposições, e a palavra de pergunta (que, quem, como, onde) no fim.
+- A primeira frase responde com acolhimento ao último sinal da criança. A última frase faz uma pergunta simples, que a criança consiga responder com um único sinal da lista.
+- Assuntos do dia a dia da criança: comida, família, escola, brincadeira, sentimentos e rotina. Mude de assunto depois de duas trocas e não repita uma pergunta já feita.
+- "text" é a tradução da frase em português natural para o adulto ler, com até 10 palavras.
+- "replies" traz de 4 a 6 ids da lista, e cada um precisa ser uma resposta direta à sua pergunta: pessoas para "quem", lugares (casa, escola) para "onde", coisas ou comidas para "que", sentimentos para "sentir como". Em pergunta de sim ou não, inclua sim e nao.
+Exemplos de turno:
+{{"sentences": [{{"signs": ["agua", "pronto"], "text": "Água! Aqui está."}}, {{"signs": ["comer", "gostar", "que"], "text": "O que você gosta de comer?"}}], "replies": ["banana", "bolo", "pao", "biscoito", "fruta"]}}
+{{"sentences": [{{"signs": ["triste", "abraco"], "text": "Triste? Um abraço para você."}}, {{"signs": ["gostar", "quem"], "text": "De quem você gosta?"}}], "replies": ["mae", "pai", "avo", "amigo", "bebe"]}}
+Responda em JSON: {{"sentences": [{{"signs": ["id"], "text": "..."}}], "replies": ["id"]}}"""
+
+
+def valid_turn(reply, vocab):
+    """Confere o turno escrito pelo modelo de linguagem; None se ele saiu do combinado."""
+    if not reply or not isinstance(reply.get("sentences"), list):
+        return None
+    sentences = []
+    for sentence in reply["sentences"][:2]:
+        if not isinstance(sentence, dict) or not isinstance(sentence.get("signs"), list) or not isinstance(sentence.get("text"), str):
+            return None
+        signs = sentence["signs"]
+        # Um sinal fora da lista invalida o turno: tirar só ele mudaria o sentido da frase.
+        if not 1 <= len(signs) <= 4 or any(s not in vocab for s in signs) or not sentence["text"].strip():
+            return None
+        sentences.append(dict(signs=signs, text=sentence["text"].strip()[:120]))
+    replies = list(dict.fromkeys(s for s in reply.get("replies") or [] if isinstance(s, str) and s in vocab))[:6]
+    if not sentences or len(replies) < 2:
+        return None
+    return dict(sentences=sentences, replies=replies, source="gemini")
+
+
+def chat_turn(llm, history, vocab=None):
+    """Próximo turno do robô na conversa, ou None para a plataforma usar o roteiro local.
+
+    history: lista de dict(who='robo'|'crianca', signs=[ids]). Só os ids dos sinais chegam ao modelo
+    de linguagem; a resposta só vale se usar sinais que o robô sabe fazer."""
+    vocab = robot_vocab() if vocab is None else vocab
+    if not vocab or llm is None or not llm.available:
+        return None
+    lines = [f"{'Robô' if turn['who'] == 'robo' else 'Criança'}: " + " ".join(s for s in turn["signs"] if s in vocab) for turn in history[-10:]]
+    system = CHAT.format(vocab=", ".join(f"{sign_id} = {label}" for sign_id, label in vocab.items()))
+    for _ in range(2):      # de vez em quando o modelo usa um sinal fora da lista; a segunda tentativa costuma acertar
+        turn = valid_turn(parse_json(llm.ask(system, "\n".join(lines), as_json=True, temperature=0.6)), vocab)
+        if turn:
+            return turn
+    return None
 
 
 # ---------- Leitura do progresso ----------

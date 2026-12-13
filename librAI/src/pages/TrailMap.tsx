@@ -9,13 +9,14 @@ interface Props {
   onSelectTrail: (trail: Trail) => void;
   onOpenFamily: () => void;
   onOpenAlbum: () => void;
+  onOpenChat: () => void;
   onOpenAccount?: () => void;     // só no protótipo com servidor
 }
 
 // Mapa de trilhas pensado para a criança: figuras grandes, uma bolinha por sinal
 // e um único botão por trilha. As rotinas da casa vêm primeiro; o alfabeto
 // aparece depois, como ponte com o português. O texto é para o adulto.
-export function TrailMap({ onSelectTrail, onOpenFamily, onOpenAlbum, onOpenAccount }: Props) {
+export function TrailMap({ onSelectTrail, onOpenFamily, onOpenAlbum, onOpenChat, onOpenAccount }: Props) {
   const session = useSession();
   const child = activeChild(session);
   const progress = useProgress();
@@ -60,7 +61,7 @@ export function TrailMap({ onSelectTrail, onOpenFamily, onOpenAlbum, onOpenAccou
             <Mascot className="h-12 w-auto" still />
             <img src={`${import.meta.env.BASE_URL}wordmark.png`} alt="" className="h-7 w-auto" />
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
           <button type="button" onClick={onOpenAlbum} aria-label={`Meu álbum: ${stickers} figurinhas`}
             className="relative flex items-center gap-2 rounded-full bg-sun border-2 border-gold pl-2 pr-4 py-1.5 font-head text-deep shadow-[0_4px_0_#c99620] active:translate-y-0.5">
             <svg viewBox="0 0 32 32" className="w-8 h-8" aria-hidden="true">
@@ -72,6 +73,10 @@ export function TrailMap({ onSelectTrail, onOpenFamily, onOpenAlbum, onOpenAccou
             </svg>
             Meu álbum
             <span className="rounded-full bg-white px-2 text-sm">{stickers}</span>
+          </button>
+          <button type="button" onClick={onOpenChat}
+            className="flex items-center gap-2 rounded-full border-2 border-[#9cb1cd] bg-white px-4 py-2 font-head text-brand">
+            <span aria-hidden="true">🤟</span> Conversar
           </button>
           <button type="button" onClick={onOpenFamily}
             className="relative flex items-center gap-2 rounded-full border-2 border-[#9cb1cd] bg-white px-4 py-2 font-head text-brand">

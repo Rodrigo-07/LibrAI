@@ -1,4 +1,5 @@
 """Testes das rotas de contas e resultados, em um app só com o roteador e um banco temporário."""
+import json
 import re
 
 import pytest
@@ -486,3 +487,43 @@ def test_insights_by_rules_name_the_sign_that_needs_practice(store):
     read = client.get(f"/api/children/{child}/insights", headers=auth).json()
     assert read["next_sign"] == "leite" and "LEITE" in read["focus"][0] and "abaixo do lugar" in read["focus"][0]
     assert "ÁGUA" in read["strengths"][1]
+
+
+@pytest.fixture
+def robot_signs(tmp_path, monkeypatch):
+    """Lista curta de sinais do robô, no lugar da exportada para o frontend."""
+    import llm as language
+    path = tmp_path / "index.json"
+    path.write_text(json.dumps([{"id": sign_id, "label": sign_id.upper()} for sign_id in ("oi", "agua", "leite", "quer", "que", "sim", "nao")]))
+    monkeypatch.setattr(language, "ROBOT_SIGNS", path)
+
+
+def test_conversa_sends_only_sign_ids_and_accepts_a_valid_turn(store, robot_signs):
+    turn = {"sentences": [{"signs": ["agua", "sim"], "text": "Água, claro!"}, {"signs": ["quer", "que"], "text": "O que mais você quer?"}],
+            "replies": ["leite", "agua", "girafa", "nao"]}
+    llm = FakeLLM(json.dumps(turn))
+    client = client_with(store, llm)
+    auth = signup(client, "ana@teste.com")
+    history = [{"who": "robo", "signs": ["oi", "quer", "que"]}, {"who": "crianca", "signs": ["agua"]}]
+    reply = client.post("/api/conversa", json={"history": history}, headers=auth).json()
+    assert reply == {"sentences": turn["sentences"], "replies": ["leite", "agua", "nao"], "source": "gemini"}
+    assert llm.calls[0][1] == "Robô: oi quer que\nCriança: agua"
+    assert client.post("/api/conversa", json={"history": history}).status_code == 401
+
+
+@pytest.mark.parametrize("answer", [
+    "não é json",
+    json.dumps({"sentences": [{"signs": ["girafa"], "text": "Girafa!"}], "replies": ["sim", "nao"]}),
+    json.dumps({"sentences": [{"signs": ["oi"], "text": "Oi!"}], "replies": ["sim"]}),
+    json.dumps({"sentences": [], "replies": ["sim", "nao"]}),
+])
+def test_conversa_falls_back_to_the_local_script(store, robot_signs, answer):
+    client = client_with(store, FakeLLM(answer))
+    auth = signup(client, "ana@teste.com")
+    reply = client.post("/api/conversa", json={"history": [{"who": "crianca", "signs": ["oi"]}]}, headers=auth).json()
+    assert reply == {"source": "regras"}
+
+
+def test_conversa_without_llm_uses_the_local_script(client, robot_signs):
+    auth = signup(client, "ana@teste.com")
+    assert client.post("/api/conversa", json={"history": [{"who": "crianca", "signs": ["oi"]}]}, headers=auth).json() == {"source": "regras"}

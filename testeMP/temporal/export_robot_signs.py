@@ -1,9 +1,11 @@
 """Exporta o movimento das mãos dos vídeos de referência para o robô 3D repetir os sinais.
 
 Para cada sinal, rastreia o vídeo que a plataforma mostra (Articulador1 do V-LIBRASIL) na
-taxa do vídeo, até 30 quadros por segundo, e grava os 21 pontos de cada mão e os cotovelos
-em larguras de ombro a partir do centro dos ombros (x para a direita da imagem, y para
-baixo, z do MediaPipe em relação ao pulso). O robô desenha a mão sobre esses pontos.
+taxa do vídeo, até 30 quadros por segundo, e grava a 15 por segundo os 21 pontos de cada
+mão e os cotovelos em larguras de ombro a partir do centro dos ombros (x para a direita da
+imagem, y para baixo, z do MediaPipe em relação ao pulso). O robô desenha a mão sobre esses
+pontos. Além dos sinais das rotinas (app_signs.json), exporta as palavras que o robô usa
+na conversa (robot_vocab.json).
 
     .venv/bin/python export_robot_signs.py --videos ../../../Vlibras/v-librasil/videos
 """
@@ -18,8 +20,8 @@ import numpy as np
 from extract import detect, shoulders
 
 HERE = Path(__file__).resolve().parent
-DEFAULT_SIGNS = ["agua", "mae", "pai", "leite", "obrigado", "banho", "dormir", "amigo", "escola", "livro", "bola", "abraco"]
-MAX_FPS = 30
+MAX_FPS = 30    # taxa do rastreio
+OUT_FPS = 15    # taxa gravada: o robô interpola entre os quadros
 GAP = 0.3       # segundos: falhas de rastreio mais curtas que isso são preenchidas
 PAD = 0.45      # segundos mantidos antes e depois do trecho com as mãos levantadas
 
@@ -120,34 +122,44 @@ def export(sign, videos):
     first, last = max(0, active[0] - pad), min(T - 1, active[-1] + pad)
 
     milli = lambda values: [int(round(v * 1000)) for v in np.asarray(values).ravel()]
-    out = []
-    for t in range(first, last + 1):
+    out, keep = [], max(1, round(fps / OUT_FPS))
+    for t in range(first, last + 1, keep):
         out.append([milli(hands[t, 0]) if seen[t, 0] else None, milli(hands[t, 1]) if seen[t, 1] else None,
                     milli(elbows[t]) if has_elbow[t] else None])
-    return dict(id=sign["id"], label=sign["label"], video=path.name, fps=round(fps, 3), start=round(frames[first]["time"], 3),
-                head=round(float(np.median(noses)), 3) if noses else 0.62, unit=0.001, frames=out)
+    return dict(id=sign["id"], label=sign["label"], video=path.name, fps=round(fps / keep, 3), start=round(frames[first]["time"], 3),
+                head=round(float(np.median(noses)), 3) if noses else 0.62,
+                # segundos de repouso antes e depois do sinal, para a conversa emendar um sinal no outro
+                lead=round(float(active[0] - first) / fps, 3), tail=round(float(last - active[-1]) / fps, 3), unit=0.001, frames=out)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--videos", type=Path, required=True, help="Pasta com os vídeos do V-LIBRASIL")
     parser.add_argument("--out", type=Path, default=HERE.parents[1] / "librAI" / "public" / "robo-sinais")
-    parser.add_argument("--signs", nargs="*", default=DEFAULT_SIGNS, help="Ids dos sinais na plataforma")
+    parser.add_argument("--signs", nargs="*", help="Ids dos sinais; sem a opção, todos os que têm vídeo do V-LIBRASIL")
     args = parser.parse_args()
-    catalog = {sign["id"]: sign for sign in json.loads((HERE / "app_signs.json").read_text())}
+    catalog = {sign["id"]: sign for name in ("app_signs.json", "robot_vocab.json") for sign in json.loads((HERE / name).read_text())}
+    names = args.signs or [name for name, sign in catalog.items() if sign.get("vlibrasil")]
     args.out.mkdir(parents=True, exist_ok=True)
     listing = args.out / "index.json"
     index = json.loads(listing.read_text()) if listing.exists() else []
-    for name in args.signs:
+    for name in names:
         sign = catalog.get(name)
         if not sign or not sign.get("vlibrasil"):
             print(f"{name}: sem vídeo do V-LIBRASIL, ignorado")
             continue
-        data = export(sign, args.videos)
+        try:
+            data = export(sign, args.videos)
+        except ValueError as error:
+            print(f"{name}: {error}, ignorado")
+            continue
         (args.out / f"{name}.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
         both = sum(1 for left, right, _ in data["frames"] if left and right)
         any_ = sum(1 for left, right, _ in data["frames"] if left or right)
-        entry = dict(id=name, label=sign["label"], seconds=round(len(data["frames"]) / data["fps"], 2))
+        # "class" é o rótulo do sinal no reconhecedor; os sinais só da conversa trazem um emoji no lugar da figura.
+        entry = {"id": name, "label": sign["label"], "seconds": round(len(data["frames"]) / data["fps"], 2), "class": sign["vlibrasil"]}
+        if sign.get("emoji"):
+            entry["emoji"] = sign["emoji"]
         index = [entry if item["id"] == name else item for item in index] if any(item["id"] == name for item in index) else index + [entry]
         print(f"{name}: {len(data['frames'])} quadros a {data['fps']} fps, mão em {any_}, duas mãos em {both}")
     listing.write_text(json.dumps(index, ensure_ascii=False, indent=1))

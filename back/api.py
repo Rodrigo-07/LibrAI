@@ -149,6 +149,15 @@ class TutorIn(BaseModel):
     messages: list[MessageIn] = Field(min_length=1, max_length=30)
 
 
+class ChatTurnIn(BaseModel):
+    who: Literal["robo", "crianca"]
+    signs: list[Annotated[str, StringConstraints(min_length=1, max_length=40)]] = Field(min_length=1, max_length=8)
+
+
+class ChatIn(BaseModel):
+    history: list[ChatTurnIn] = Field(min_length=1, max_length=60)
+
+
 def create_router(store, llm=None) -> APIRouter:
     """llm: cliente com .available e .ask (veja llm.Gemini); sem ele, as respostas vêm das regras."""
     router = APIRouter(prefix="/api", route_class=PortugueseRoute)
@@ -307,6 +316,11 @@ def create_router(store, llm=None) -> APIRouter:
     @router.post("/tutor")
     def tutor(body: TutorIn, user: dict = Depends(current_user)):
         return language.tutor_reply(llm, [message.model_dump() for message in body.messages])
+
+    @router.post("/conversa")
+    def conversa(body: ChatIn, user: dict = Depends(current_user)):
+        """Próximo turno do robô na conversa em Libras. Recebe e devolve só ids de sinais e a tradução."""
+        return language.chat_turn(llm, [turn.model_dump() for turn in body.history]) or {"source": "regras"}
 
     @router.get("/children/{child_id}/insights")
     def child_insights(child: dict = Depends(readable_child), user: dict = Depends(current_user)):

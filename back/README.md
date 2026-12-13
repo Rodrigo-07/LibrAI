@@ -33,8 +33,9 @@ A escola só lê dados de famílias que digitaram o código dela. Nenhuma imagem
 | `POST /api/coach` | Reescreve os ajustes medidos pela câmera numa dica curta para o adulto. |
 | `POST /api/tutor` | Conversa com a família e indica sinais que existem na plataforma. |
 | `GET /api/children/{id}/insights` | Lê o resumo da criança e sugere o que praticar. |
+| `POST /api/conversa` | Escolhe a próxima fala do robô na conversa em Libras, só com sinais que ele sabe fazer. |
 
-O modelo recebe o nome do sinal, os ajustes medidos e os números do resumo. Nomes, e-mails e imagens ficam fora do pedido. O tutor só recebe a lista fechada de ajustes do detector e, quando não há ajuste, não é chamado. O modelo padrão é `gemini-flash-lite-latest` (troque com `GEMINI_MODEL`).
+O modelo recebe o nome do sinal, os ajustes medidos e os números do resumo. Nomes, e-mails e imagens ficam fora do pedido. O tutor só recebe a lista fechada de ajustes do detector e, quando não há ajuste, não é chamado. Na conversa com o robô, o modelo recebe só os ids dos sinais de cada turno e a lista de sinais de `librAI/public/robo-sinais/index.json`; uma fala com sinal fora da lista é descartada e a plataforma usa o roteiro local. O modelo padrão é `gemini-flash-lite-latest` (troque com `GEMINI_MODEL`).
 
 ## Dados de demonstração
 

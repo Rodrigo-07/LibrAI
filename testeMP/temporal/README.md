@@ -118,14 +118,14 @@ Com `artifacts/references.npz` presente, `serve.py` aceita o campo `sign` (o id 
 
 ## 7. Exportar o movimento para o robô
 
-`export_robot_signs.py` rastreia o vídeo que a plataforma mostra (o `Articulador1` do V-Librasil) com o MediaPipe Holistic, a até 30 quadros por segundo, e grava um arquivo por sinal em `librAI/public/robo-sinais/`. Cada quadro traz os 21 pontos de cada mão e os cotovelos, em larguras de ombro a partir do centro dos ombros. Falhas de rastreio de até 0,3 s são preenchidas e o clipe é cortado no trecho em que as mãos estão levantadas.
+`export_robot_signs.py` rastreia o vídeo que a plataforma mostra (o `Articulador1` do V-Librasil) com o MediaPipe Holistic, a até 30 quadros por segundo, e grava um arquivo por sinal, a 15 quadros por segundo, em `librAI/public/robo-sinais/`. Sem `--signs`, exporta os sinais das rotinas (`app_signs.json`) e as palavras da conversa com o robô (`robot_vocab.json`); para o robô aprender outra palavra, acrescente nesse arquivo o id, a glosa, o nome do vídeo e um emoji. Cada quadro traz os 21 pontos de cada mão e os cotovelos, em larguras de ombro a partir do centro dos ombros. Falhas de rastreio de até 0,3 s são preenchidas e o clipe é cortado no trecho em que as mãos estão levantadas.
 
 ```sh
 .venv/bin/python export_robot_signs.py --videos ../../../Vlibras/v-librasil/videos
 .venv/bin/python export_robot_signs.py --videos ../../../Vlibras/v-librasil/videos --signs agua mae
 ```
 
-Com `--signs`, só os sinais informados são refeitos e a lista da página mantém os demais. O robô da plataforma desenha a mão diretamente sobre esses pontos (um tubo por osso, uma esfera por articulação e a palma), em vez de girar os ossos de um esqueleto, e posiciona os braços do ombro até o pulso. A página `#robo-sinais` toca o robô no tempo do vídeo. A expressão do rosto fica de fora e a profundidade entre as duas mãos é estimada.
+Com `--signs`, só os sinais informados são refeitos e a lista da página mantém os demais. O robô da plataforma desenha a mão diretamente sobre esses pontos (um tubo por osso, uma esfera por articulação e a palma), em vez de girar os ossos de um esqueleto, e posiciona os braços do ombro até o pulso. A página `#robo-sinais` toca o robô no tempo do vídeo. Na conversa (`#conversa`), os sinais de uma frase são emendados: o arquivo de cada sinal traz quanto repouso há antes e depois (`lead` e `tail`), e a plataforma corta esse repouso e liga um sinal ao outro. A expressão do rosto fica de fora e a profundidade entre as duas mãos é estimada.
 
 ## Limite para uso contínuo
 

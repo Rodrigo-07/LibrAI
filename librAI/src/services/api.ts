@@ -31,6 +31,9 @@ export interface Attempt {
 }
 export interface TutorMessage { role: "user" | "bot"; text: string }
 export interface TutorReply { text: string; signs: string[]; practice: string | null; source: "gemini" | "regras" }
+// Conversa em Libras com o robô: só ids de sinais vão ao servidor. source "regras" pede o roteiro local.
+export interface ChatExchange { who: "robo" | "crianca"; signs: string[] }
+export type ChatReply = { source: "gemini"; sentences: { signs: string[]; text: string }[]; replies: string[] } | { source: "regras" };
 export interface CoachRequest {
   sign_id: string; audience: "family" | "adult"; verdict: "ok" | "quase" | "tentar" | null;
   issues: { code: string; group: string; text: string }[]; scores: Record<string, number>; child_id: number | null;
@@ -81,4 +84,5 @@ export const api = {
   overview: () => call<Overview>("GET", "/school/overview"),
   coach: (body: CoachRequest) => call<{ text: string; source: "gemini" | "regras" }>("POST", "/coach", body),
   tutor: (messages: TutorMessage[]) => call<TutorReply>("POST", "/tutor", {messages}),
+  chat: (history: ChatExchange[]) => call<ChatReply>("POST", "/conversa", {history}),
 };

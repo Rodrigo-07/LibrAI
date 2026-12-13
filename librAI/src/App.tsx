@@ -20,6 +20,9 @@ const SignLabPage = import.meta.env.VITE_RECOGNIZER === "browser" ? null : lazy(
 // Protótipo do robô repetindo sinais, aberto por #robo-sinais. Não depende do servidor.
 const SignRobotLab = lazy(() => import("@/pages/SignRobotLab"));
 
+// Conversa em Libras com o robô. Abre pelo botão Conversar do mapa ou por #conversa.
+const ChatPage = lazy(() => import("@/pages/ChatPage"));
+
 const MascotLab = import.meta.env.DEV ? lazy(() => import("@/pages/MascotLab")) : null;
 
 function useHash() {
@@ -32,18 +35,19 @@ function useHash() {
   return hash;
 }
 
-type View = { name: "map" } | { name: "session"; trail: Trail } | { name: "family" } | { name: "album" } | { name: "account" } | { name: "parents" };
+type View = { name: "map" } | { name: "session"; trail: Trail } | { name: "family" } | { name: "album" } | { name: "account" } | { name: "parents" } | { name: "chat" };
 
 function App() {
   const [view, setView] = useState<View>({name: "map"});
   const hash = useHash();
   const session = useSession();
   const toMap = () => { setView({name: "map"}); window.scrollTo({top: 0}); };
-  const go = (name: "family" | "album" | "account" | "parents") => { setView({name}); window.scrollTo({top: 0}); };
+  const go = (name: "family" | "album" | "account" | "parents" | "chat") => { setView({name}); window.scrollTo({top: 0}); };
   const isSchool = session.me?.user.role === "school";
 
   if (SignLabPage && LAB_HASHES.includes(hash)) return <Suspense fallback={null}><SignLabPage onBack={() => { window.location.hash = ""; }} /></Suspense>;
   if (hash === "#robo-sinais") return <Suspense fallback={null}><SignRobotLab onBack={() => { window.location.hash = ""; }} /></Suspense>;
+  if (hash === "#conversa") return <Suspense fallback={null}><ChatPage onBack={() => { window.location.hash = ""; }} /></Suspense>;
   if (MascotLab && hash === "#mascote") return <Suspense fallback={null}><MascotLab /></Suspense>;
   if (AccountPage && view.name === "account") return <Suspense fallback={null}><AccountPage onBack={toMap} onOpenSchool={toMap} /></Suspense>;
   // A conta da escola abre direto no painel das famílias.
@@ -52,7 +56,8 @@ function App() {
   if (view.name === "session") return <TrailSession key={view.trail.id} trail={view.trail} onExit={toMap} onOpenAlbum={() => { setView({name: "album"}); window.scrollTo({top: 0}); }} />;
   if (view.name === "family") return <FamilyPage onBack={toMap} onOpenParents={HAS_SERVER ? () => go("parents") : undefined} onOpenAccount={HAS_SERVER ? () => go("account") : undefined} />;
   if (view.name === "album") return <AlbumPage onBack={toMap} />;
-  return <TrailMap onSelectTrail={trail => setView({name: "session", trail})} onOpenFamily={() => setView({name: "family"})} onOpenAlbum={() => setView({name: "album"})}
+  if (view.name === "chat") return <Suspense fallback={null}><ChatPage onBack={toMap} /></Suspense>;
+  return <TrailMap onSelectTrail={trail => setView({name: "session", trail})} onOpenFamily={() => setView({name: "family"})} onOpenAlbum={() => setView({name: "album"})} onOpenChat={() => go("chat")}
     onOpenAccount={HAS_SERVER ? () => go("account") : undefined} />;
 }
 
