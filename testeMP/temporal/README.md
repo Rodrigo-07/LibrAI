@@ -1,0 +1,106 @@
+# Reconhecimento temporal com V-Librasil
+
+Este experimento treina um encoder para reconhecer uma palavra ou expressão por vídeo. A coluna `class` já é o alvo: “Abrir a porta” é uma classe inteira. O cache é compartilhado pelo Transformer inspirado em P0 e pela TCN. Ambos recebem as mesmas sequências das duas mãos. O MLP que atende o site é independente.
+
+Os comandos abaixo partem da **raiz do clone da LibrAI**. A pasta irmã esperada é `../Vlibras/v-librasil/`, com `annotations.csv` e `videos/`. Ajuste esse caminho se necessário.
+
+## 1. Preparar o ambiente
+
+```sh
+cd testeMP/temporal
+uv venv --python 3.12 .venv
+uv pip install --python .venv/bin/python -r requirements.txt
+.venv/bin/python -m unittest -v
+```
+
+Execute as próximas etapas desse mesmo diretório. As dependências são exclusivas do experimento. CPU é o padrão. Use `--device mps` no Mac Apple Silicon ou `--device cuda` em um ambiente PyTorch compatível com a GPU.
+
+## 2. Extrair os pontos uma vez
+
+```sh
+.venv/bin/python extract.py ../../../Vlibras/v-librasil artifacts/cache
+```
+
+O extrator lê o FPS do MP4, amostra até 12 instantes por segundo e grava uma sequência compactada por clipe. Em cada instante usa o centro e a distância dos ombros para normalizar XY das duas mãos. Z é relativo ao pulso de cada mão e escalado pela largura dos ombros. Cada mão contribui com 63 coordenadas e um indicador de presença. O timestamp acompanha a sequência. Um instante sem detecção mantém seu lugar no tempo.
+
+`artifacts/cache/manifest.json` associa as sequências aos vídeos, classes e sinalizantes e registra vídeos ausentes, ilegíveis ou sem detecção válida. Confira as exclusões antes de interpretar os resultados. A extração pode ser interrompida e repetida: cada NPZ é gravado atomicamente; arquivos válidos da mesma versão, tamanho e data são reaproveitados. Se o contrato de extração mudar, incremente `SCHEMA` em `data.py` antes de reutilizar um cache.
+
+### Cache de pré-treino com o GISLR
+
+O pacote `asl-signs` do Kaggle (Google Isolated Sign Language Recognition) traz cerca de 94 mil clipes de 250 sinais da língua de sinais americana, já em landmarks do MediaPipe Holistic. Aceite as regras na [página da competição](https://www.kaggle.com/competitions/asl-signs/data) e configure o token da API antes de baixar.
+
+```sh
+uvx kaggle competitions download -c asl-signs -p ../../../Vlibras/asl-signs
+unzip -q ../../../Vlibras/asl-signs/asl-signs.zip -d ../../../Vlibras/asl-signs
+.venv/bin/python convert_gislr.py ../../../Vlibras/asl-signs artifacts/cache-gislr-full --fps 12
+```
+
+Os clipes do GISLR são curtos: a mediana é de 23 quadros. Com `--fps 12`, cada quadro vira um instante e nenhum é descartado; o cache fica com 94.476 clipes de 250 sinais e 21 participantes. Sem essa opção, a amostragem a 12 instantes por segundo deixa uma mediana de 9 instantes por clipe. Em uma amostra de 1.500 clipes, as duas mãos aparecem juntas em 0,4% dos quadros, então esse cache ensina principalmente a forma e o movimento de uma mão.
+
+O conversor lê `train.csv` e os Parquet de `train_landmark_files/`, mantém as mãos e os ombros e grava um cache com o mesmo contrato do extrator: `sign` vira a classe e `participant_id` vira o sinalizante. Depois da conversão, o `.zip` e os Parquet podem ser apagados. Arquivos listados em `train.csv` e ausentes da pasta entram em `skipped`, o que permite converter um download parcial.
+
+O pacote não registra a taxa de quadros nem a proporção dos vídeos originais. O conversor assume 30 quadros por segundo e proporção 1; ajuste com `--fps` e `--aspect` se souber os valores. O pacote também não traz a visibilidade dos ombros, usada pelo extrator de vídeo para descartar instantes. Para treinar, escolha dois `participant_id` de `train.csv` para `--val-signer` e `--test-signer`.
+
+## 3. Treinar e comparar
+
+```sh
+.venv/bin/python train.py artifacts/cache artifacts/p0-fold3 --arch transformer --val-signer Articulador2 --test-signer Articulador3
+.venv/bin/python train.py artifacts/cache artifacts/tcn-fold3 --arch tcn --val-signer Articulador2 --test-signer Articulador3
+```
+
+Use uma pasta de saída nova para cada execução. O encoder processa até 64 instantes distribuídos ao longo do clipe, com máscara de padding e média temporal antes do classificador. O Transformer usa projeção de largura 96, posições senoidais baseadas no tempo, duas camadas e quatro cabeças. A TCN usa convoluções residuais dilatadas. A seleção de checkpoint usa F1 macro na validação; o teste é calculado ao fim com o checkpoint escolhido.
+
+Para comparar arquiteturas, mantenha a mesma semente, o mesmo cache e as mesmas divisões. Para três folds, use (validação, teste) = (2, 3), (3, 1), (1, 2), passando IDs completos como nos comandos. Com três articuladores, isso deixa **uma pessoa no treino em cada fold**. Avalie a variação entre folds. Classes ausentes no treino são excluídas da avaliação de vocabulário fechado e seus vídeos são listados no relatório de divisão.
+
+| Saída | Conteúdo |
+| --- | --- |
+| `split.json` | Vídeos, sinalizantes, classes e arquivos de cache por partição, além dos vídeos de classes desconhecidas |
+| `config.json` + `best.pt` | Configuração, classes na ordem da saída e pesos do melhor encoder/classificador |
+| `history.jsonl` | Perda de treino e métricas de validação por época |
+| `test.json` | Época escolhida, top-1, top-5, F1 macro e F1 por classe com suporte no teste |
+
+## 4. Pré-treinar no GISLR e ajustar no V-Librasil
+
+`transfer.py` usa outro encoder e outras características. De cada mão ele lê a posição do pulso, a forma relativa ao pulso dividida pelo tamanho da mão e a presença; instantes sem mão são descartados e cada clipe é reamostrado para 32 instantes. O encoder repete duas vezes três blocos de convolução separável e um de atenção, com largura 192, no arranjo da solução vencedora do GISLR. O treino aplica espelho, rotação, escala, deslocamento, ruído e corte das pontas.
+
+```sh
+.venv/bin/python transfer.py artifacts/cache-gislr-full artifacts/gislr-pre10 --val-signer 26734 --test-signer 28656 --epochs 10 --batch-size 128 --device mps
+.venv/bin/python transfer.py artifacts/cache artifacts/vl-pre10 --init artifacts/gislr-pre10/encoder.pt --test-signer Articulador3 --trim-rest --focus sinais_do_app.txt --device mps
+```
+
+O primeiro comando grava `encoder.pt`; o segundo o reaproveita com `--init` e cria um classificador para as classes do V-Librasil. Sem `--val-signer`, todos os outros sinalizantes entram no treino e vale a última época. `--trim-rest` corta a posição neutra do início e do fim dos vídeos do V-Librasil. `--epochs 0` só avalia o encoder de `--init` por vizinho mais próximo, com os clipes de treino como referência. `--focus` recebe um rótulo por linha e acrescenta a `test.json` o acerto restrito a esses rótulos; `sinais_do_app.txt` lista os 30 sinais das rotinas da plataforma que têm vídeo no V-Librasil.
+
+Use `--device mps` ou `cuda`: na CPU este encoder levou cerca de 8 segundos por lote de 128 clipes, contra 20 milissegundos na GPU de um Mac Apple Silicon.
+
+Teste no Articulador3, treino com os Articuladores 1 e 2, 120 épocas (dezembro de 2026):
+
+| Configuração | Top-1 em 1.361 classes | Top-5 | Top-1 entre os 30 sinais do app |
+| --- | ---: | ---: | ---: |
+| Encoder do GISLR congelado, vizinho mais próximo | 13,2% | — | — |
+| Do zero, sementes 42 e 43 | 16,0% e 16,3% | 31,2% e 30,7% | 10 e 13 de 30 |
+| Com pré-treino de 10 épocas, sementes 42 e 43 | 20,8% e 20,2% | 38,3% e 37,3% | 18 e 19 de 30 |
+| Com pré-treino de 40 épocas, sementes 42 e 43 | 23,3% e 22,0% | 39,7% e 39,1% | 20 e 23 de 30 |
+
+No GISLR, o pré-treino de 10 épocas chegou a 79,3% de top-1 no participante de validação e 54,6% no de teste; o de 40 épocas, a 81,7% e 57,2%. A linha do encoder congelado usa o pré-treino de 10 épocas; com 40 épocas o valor foi 13,4%. A coluna do app tem 30 clipes, um por sinal, então cada clipe vale 3,3 pontos. Todas as linhas avaliam uma única pessoa em vídeos de estúdio.
+
+Repetindo o ajuste com o pré-treino de 40 épocas e a semente 42 para cada articulador de teste, o top-1 em todas as classes foi 26,7% (Articulador1), 26,4% (Articulador2) e 23,3% (Articulador3). Entre os 30 sinais do app, a soma dos três testes foi 67 de 90 no primeiro palpite e 75 de 90 entre os três primeiros.
+
+## 5. Testar com a webcam na plataforma
+
+`serve.py` carrega uma ou mais execuções de `transfer.py` e atende a tela de teste da plataforma por WebSocket. Para cada quadro da webcam ele usa o mesmo rastreador e a mesma normalização do extrator; ao fim de uma gravação, monta o clipe e devolve os palpites de cada modelo.
+
+```sh
+.venv/bin/python serve.py artifacts/vl-pre10
+```
+
+Passe mais de uma pasta para comparar modelos na mesma gravação.
+
+Em outro terminal, a partir da raiz do repositório, inicie a plataforma com `npm --prefix librAI run dev` e abra `/#teste-sinais` na URL impressa pelo Vite (há um atalho no fim do mapa de trilhas). A tela mostra os sinais das rotinas, o vídeo de referência e a webcam. Escolha um sinal, toque em Gravar sinal e faça o sinal depois da contagem, começando e terminando com as mãos abaixadas. Os dois ombros precisam aparecer: o indicador sobre a câmera mostra o que o rastreador vê.
+
+Para cada modelo, o resultado traz os cinco palpites entre os sinais da plataforma, os cinco entre todas as classes e a posição do sinal pedido. A faixa de instantes mostra quando as mãos foram vistas, e o placar da sessão soma, por modelo, os acertos no primeiro palpite e entre os três primeiros. Sinais das rotinas sem classe no modelo aparecem em cinza.
+
+O servidor escuta em `ws://127.0.0.1:8001` e só aceita páginas abertas no mesmo computador. Use `--port` para trocar a porta e `VITE_SIGN_LAB_WS_URL` para apontar a tela para outro endereço. A CPU basta: em um Mac Apple Silicon, o rastreamento levou cerca de 30 milissegundos por quadro e a classificação de um clipe por três modelos, 150 milissegundos. A tela fica fora da versão publicada no Pages.
+
+## Limite para uso contínuo
+
+Esta etapa aprende **qual expressão está no clipe**. O classificador fechado sempre distribui o escore entre as classes conhecidas. Para usar a webcam continuamente, o próximo experimento precisa de janelas temporais, rejeição de pausas e gestos desconhecidos, e avaliação de inícios, fins e repetições em gravações contínuas de pessoas novas. A primeira execução do Transformer acertou 12 de 1.359 clipes do articulador reservado para teste. [Resultados e histórico das 50 épocas](RESULTADOS.md)

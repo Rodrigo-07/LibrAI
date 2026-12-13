@@ -234,3 +234,7 @@ button:disabled { cursor: default; }
   .walk-in-short, .rattle, .key-in, .lid-off { animation: none; }
   .lock-shut, .lock-open { animation: none; }
 }
+
+/* Tela de teste de sinais: barra que enche durante a gravação */
+.lab-fill { transform-origin: left; animation: lab-fill linear forwards; }
+@keyframes lab-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }

@@ -1,0 +1,9 @@
+# Ambiente de pesquisa, Python 3.12. O site estático não usa estas dependências.
+mediapipe==0.10.21
+numpy==1.26.4
+opencv-contrib-python==4.11.0.86
+# Lê os Parquet do GISLR. A série 19 ainda aceita o NumPy 1.26 exigido pelo MediaPipe.
+pyarrow==19.0.1
+torch==2.14.1
+# Servidor de teste com a webcam (serve.py).
+websockets==15.0.1

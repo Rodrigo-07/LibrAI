@@ -110,6 +110,13 @@ export function TrailMap({ onSelectTrail, onOpenFamily, onOpenAlbum, onOpenRobot
             {alphabet.map(trail => <li key={trail.id}><TrailButton trail={trail} /></li>)}
           </ul>
         </section>
+
+        {/* Só no servidor de desenvolvimento: atalho para a tela de teste dos modelos de sinais. */}
+        {import.meta.env.DEV && (
+          <p className="mt-10 text-sm text-slate-600">
+            Desenvolvimento: <a href="#teste-sinais" className="text-brand underline underline-offset-4">teste do reconhecimento de sinais pela webcam</a>
+          </p>
+        )}
       </main>
     </div>
   );
