@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { HandPoints, IssueGroup, Replay } from "@/hooks/useSignClip";
 import { useReducedMotion } from "@/components/flow/useReducedMotion";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 // Replay do sinal: as mãos de quem gravou (azul) sobre as mãos do vídeo de
 // referência (verde), já alinhadas no tempo. As medidas vêm em larguras de
@@ -123,7 +124,27 @@ function draw(canvas: HTMLCanvasElement, replay: Replay, position: number, highl
   }
 }
 
-export function SkeletonReplay({ replay, highlight, className = "" }: { replay: Replay; highlight?: IssueGroup; className?: string }) {
+interface ReplayProps { replay: Replay; highlight?: IssueGroup; className?: string }
+
+// Se o desenho falhar, some só o replay: a prática e o texto do ajuste continuam.
+export function SkeletonReplay(props: ReplayProps) {
+  if (!props.replay?.user?.length || props.replay.user.length !== props.replay.reference?.length) return <ReplayUnavailable className={props.className} />;
+  return (
+    <ErrorBoundary resetKey={props.replay} fallback={<ReplayUnavailable className={props.className} />}>
+      <ReplayPlayer {...props} />
+    </ErrorBoundary>
+  );
+}
+
+function ReplayUnavailable({ className = "" }: { className?: string }) {
+  return (
+    <div className={`grid place-items-center text-center text-slate-600 ${className}`} role="status">
+      <p className="m-0 px-3"><span className="block text-4xl" aria-hidden="true">🎞️</span>O replay deste sinal não pôde ser desenhado. Vejam o vídeo e gravem de novo.</p>
+    </div>
+  );
+}
+
+function ReplayPlayer({ replay, highlight, className = "" }: ReplayProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const reduced = useReducedMotion();
   const steps = replay.user.length;
