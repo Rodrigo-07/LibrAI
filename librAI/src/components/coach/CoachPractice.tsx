@@ -112,7 +112,9 @@ export function CoachPractice({ sign, clip, audience, onPassed, onMiss, onTip }:
     const first = feedback.issues[0];
     say(verdict === "ok"
       ? `A câmera reconheceu ${sign.label}.${first ? ` Para ficar ainda mais parecido: ${first.text}` : ""}`
-      : first ? first.text : `Quase! Vejam o vídeo de ${sign.label} mais uma vez e gravem de novo.`, "regras");
+      : first ? first.text
+      // Nada medido fora da variação dos vídeos, mas o modelo não reconheceu o sinal.
+      : `A câmera ainda não reconheceu ${sign.label}, mas o lugar, o movimento e a forma da mão ficaram parecidos com o vídeo. Façam de novo devagar, de frente para a câmera, começando e terminando com as mãos abaixadas.`, "regras");
 
     if (verdict === "ok") {
       if (onPassed) setTimeout(() => { if (run.current === id) onPassed(); }, 2200);
