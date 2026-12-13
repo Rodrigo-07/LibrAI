@@ -14,8 +14,9 @@ import torch
 from convert_gislr import main as convert_gislr, read_landmarks, sequence
 from data import FEATURES, read_features, split_by_signer
 from extract import landmarks
+from feedback import References, analyse, mirror
 from model import ClipEncoder
-from serve import Session
+from serve import Session, judge
 from train import collate
 from transfer import SignClassifier, augment, fixed_length, hand_features
 
@@ -186,6 +187,97 @@ class TemporalContracts(unittest.TestCase):
         session.command({"action": "start"})
         self.assertIn("error", session.command({"action": "end"})["models"][0])
         self.assertEqual(session.command({"action": "end"})["type"], "error")
+
+
+def open_hand(wrist, curl=0.0, turn=0.0):
+    """Mão direita com os dedos para cima, no formato do cache; curl dobra os dedos, turn gira a mão."""
+    points = np.zeros((21, 3), dtype=np.float32)
+    for finger, x in enumerate((-0.12, -0.05, 0.0, 0.05, 0.1)):
+        base = np.array([x, -0.06 if finger == 0 else -0.2, 0])
+        step = np.array([-0.05, -0.03, 0]) if finger == 0 else np.array([0, -0.07, 0])
+        # Dedo dobrado: a ponta volta para perto da base.
+        reach = np.array([0, 1, 2, 3]) if finger == 0 else (1 - curl) * np.array([0, 1, 2, 3]) + curl * np.array([0, 1, 0.9, 0.2])
+        for joint in range(4):
+            points[1 + 4 * finger + joint] = base + reach[joint] * step
+    cos, sin = np.cos(turn), np.sin(turn)
+    points[:, 0], points[:, 1] = cos * points[:, 0] - sin * points[:, 1], sin * points[:, 0] + cos * points[:, 1]
+    return np.append((points + [*wrist, 0]).ravel(), 1).astype(np.float32)
+
+
+def sign_clip(height=-0.2, curl=0.0, turn=0.0, two_hands=False, sway=0.15):
+    """Mão sobe do colo até height, balança de um lado para o outro e desce."""
+    rows = []
+    for t in range(40):
+        lift = min(t, 39 - t, 8) / 8
+        wrist = (-0.3 + sway * np.sin(t / 3) * (lift == 1), 1.2 + (height - 1.2) * lift)
+        row = np.zeros((2, 64), dtype=np.float32)
+        row[1] = open_hand(wrist, curl, turn)
+        if two_hands:
+            row[0] = open_hand((0.3 - sway * np.sin(t / 3) * (lift == 1), wrist[1]), curl, -turn)
+        rows.append(row.ravel())
+    return np.stack(rows)
+
+
+class FeedbackContracts(unittest.TestCase):
+    def references(self, **kwargs):
+        clips = [dict(sign="sinal", name=f"ref{i}", x=sign_clip(height=-0.2 + 0.05 * i, **kwargs), anchors=np.tile([0, -0.6, 0, -0.45], (40, 1)))
+                 for i in range(2)]
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        from feedback import save_references
+        path = Path(folder.name) / "references.npz"
+        save_references(path, clips, tolerance={})
+        return References.load(path)
+
+    def codes(self, references, clip):
+        return [issue["code"] for issue in analyse(references, "sinal", clip, np.tile([0, -0.6, 0, -0.45], (40, 1)))["issues"]]
+
+    def test_same_sign_gives_no_issue_even_with_the_other_hand(self):
+        references = self.references()
+        report = analyse(references, "sinal", sign_clip(height=-0.15))
+        self.assertEqual(report["issues"], [])
+        self.assertFalse(report["mirrored"])
+        self.assertEqual(report["card"]["hands"], 1)
+        left_handed = analyse(references, "sinal", mirror(sign_clip(height=-0.15)))
+        self.assertEqual(left_handed["issues"], [])
+        self.assertTrue(left_handed["mirrored"])
+        # O replay devolve a mão ao lado em que a pessoa a usou.
+        self.assertIsNotNone(left_handed["replay"]["user"][5][0])
+        self.assertIsNone(left_handed["replay"]["user"][5][1])
+        self.assertEqual(len(left_handed["replay"]["user"]), len(left_handed["replay"]["reference"]))
+
+    def test_each_changed_parameter_is_named(self):
+        references = self.references()
+        self.assertEqual(self.codes(references, sign_clip(height=0.7))[0], "location.low")
+        self.assertEqual(self.codes(references, sign_clip(height=-1.1))[0], "location.high")
+        self.assertIn("handshape.open", self.codes(references, sign_clip(curl=1.0)))
+        self.assertIn("orientation.fingers", self.codes(references, sign_clip(turn=np.pi / 2)))
+        self.assertTrue(any(code.startswith("movement.") for code in self.codes(self.references(sway=0.6), sign_clip(sway=0.0))))
+        low = analyse(references, "sinal", sign_clip(height=0.7))
+        self.assertLess(low["scores"]["location"], 50)
+        self.assertEqual(low["scores"]["handshape"], 100)
+        self.assertIn("Subam a mão", low["issues"][0]["text"])
+
+    def test_missing_hand_comes_first_and_resting_hand_is_ignored(self):
+        references = self.references(two_hands=True)
+        self.assertEqual(self.codes(references, sign_clip())[0], "hands.missing")
+        resting = sign_clip(two_hands=True)
+        resting.reshape(40, 2, 64)[:, 0] = open_hand((0.3, 1.2))     # a outra mão fica parada no colo
+        self.assertEqual(self.codes(self.references(), resting), [])
+
+    def test_verdict_needs_the_model_and_the_right_place(self):
+        model = dict(app=[dict(label="Água", score=0.6)], target=dict(label="Água", app_rank=1))
+        fine = dict(issues=[], distance=0.3)
+        low = dict(issues=[dict(code="location.low", group="location", severity=2.0)], distance=0.6)
+        self.assertEqual(judge(model, fine), "ok")
+        self.assertEqual(judge(model, low), "quase")
+        unsure = dict(app=[dict(label="Leite", score=0.7), dict(label="Água", score=0.1)], target=dict(label="Água", app_rank=2))
+        self.assertEqual(judge(unsure, fine), "quase")
+        self.assertEqual(judge(dict(app=[], target=dict(label="Água", app_rank=9)), fine), "tentar")
+        # Sinal sem classe no modelo: vale a comparação com o vídeo.
+        self.assertEqual(judge(dict(name="m"), fine), "ok")
+        self.assertEqual(judge(dict(name="m"), low), "quase")
+        self.assertEqual(judge(dict(name="m"), dict(issues=[], distance=1.2)), "tentar")
 
 
 if __name__ == "__main__":

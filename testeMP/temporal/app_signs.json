@@ -1,0 +1,196 @@
+[
+ {
+  "id": "bom-dia",
+  "label": "BOM DIA",
+  "ines": [
+   "bom1",
+   "dia2"
+  ]
+ },
+ {
+  "id": "xixi",
+  "label": "XIXI",
+  "ines": [
+   "xixi"
+  ]
+ },
+ {
+  "id": "lavar-rosto",
+  "label": "LAVAR O ROSTO",
+  "vlibrasil": "Lavar o rosto"
+ },
+ {
+  "id": "escovar-dentes",
+  "label": "ESCOVAR OS DENTES",
+  "vlibrasil": "Escovar os dentes"
+ },
+ {
+  "id": "leite",
+  "label": "LEITE",
+  "vlibrasil": "Leite"
+ },
+ {
+  "id": "sapato",
+  "label": "SAPATO",
+  "vlibrasil": "Sapato"
+ },
+ {
+  "id": "fome",
+  "label": "ESTOU COM FOME",
+  "vlibrasil": "Fome"
+ },
+ {
+  "id": "agua",
+  "label": "ÁGUA",
+  "vlibrasil": "Água"
+ },
+ {
+  "id": "mais",
+  "label": "MAIS",
+  "vlibrasil": "Mais"
+ },
+ {
+  "id": "por-favor",
+  "label": "POR FAVOR",
+  "vlibrasil": "Por favor"
+ },
+ {
+  "id": "obrigado",
+  "label": "OBRIGADO",
+  "vlibrasil": "Obrigado"
+ },
+ {
+  "id": "acabar",
+  "label": "ACABOU",
+  "vlibrasil": "Acabar"
+ },
+ {
+  "id": "dor",
+  "label": "ESTOU COM DOR",
+  "ines": [
+   "dor"
+  ]
+ },
+ {
+  "id": "machucar",
+  "label": "MACHUQUEI",
+  "vlibrasil": "Machucar"
+ },
+ {
+  "id": "frio",
+  "label": "ESTOU COM FRIO",
+  "vlibrasil": "Frio"
+ },
+ {
+  "id": "medo",
+  "label": "ESTOU COM MEDO",
+  "vlibrasil": "Com medo"
+ },
+ {
+  "id": "triste",
+  "label": "ESTOU TRISTE",
+  "vlibrasil": "Triste"
+ },
+ {
+  "id": "ajudar",
+  "label": "ME AJUDA",
+  "vlibrasil": "Ajudar"
+ },
+ {
+  "id": "banho",
+  "label": "BANHO",
+  "vlibrasil": "Banho"
+ },
+ {
+  "id": "sono",
+  "label": "ESTOU COM SONO",
+  "ines": [
+   "sono"
+  ]
+ },
+ {
+  "id": "dormir",
+  "label": "DORMIR",
+  "vlibrasil": "Dormir"
+ },
+ {
+  "id": "beijo",
+  "label": "BEIJO",
+  "vlibrasil": "Beijo"
+ },
+ {
+  "id": "eu-amo-voce",
+  "label": "EU AMO VOCÊ",
+  "vlibrasil": "Eu amo você"
+ },
+ {
+  "id": "boa-noite",
+  "label": "BOA NOITE",
+  "ines": [
+   "boa1",
+   "noite1"
+  ]
+ },
+ {
+  "id": "mae",
+  "label": "MÃE",
+  "vlibrasil": "Mãe"
+ },
+ {
+  "id": "pai",
+  "label": "PAI",
+  "vlibrasil": "Pai"
+ },
+ {
+  "id": "avo",
+  "label": "VOVÓ",
+  "vlibrasil": "Avó"
+ },
+ {
+  "id": "bebe",
+  "label": "BEBÊ",
+  "vlibrasil": "Bebê"
+ },
+ {
+  "id": "abraco",
+  "label": "ABRAÇO",
+  "vlibrasil": "Abraço"
+ },
+ {
+  "id": "brincar",
+  "label": "VAMOS BRINCAR",
+  "ines": [
+   "brincar"
+  ]
+ },
+ {
+  "id": "escola",
+  "label": "ESCOLA",
+  "vlibrasil": "Escola"
+ },
+ {
+  "id": "amigo",
+  "label": "AMIGO",
+  "vlibrasil": "Amigo"
+ },
+ {
+  "id": "mochila",
+  "label": "MOCHILA",
+  "vlibrasil": "Mochila"
+ },
+ {
+  "id": "livro",
+  "label": "LIVRO",
+  "vlibrasil": "Livro"
+ },
+ {
+  "id": "lapis",
+  "label": "LÁPIS",
+  "vlibrasil": "Lápis"
+ },
+ {
+  "id": "bola",
+  "label": "BOLA",
+  "vlibrasil": "Bola"
+ }
+]

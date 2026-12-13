@@ -7,6 +7,9 @@ from collections import deque
 import mediapipe as mp
 mp_holistic = mp.solutions.holistic
 
+from store import Store
+from api import create_router
+
 MODEL_PATH = os.getenv("MODEL_PATH", "alphabet_rf.joblib")
 SEQ_LEN    = int(os.getenv("SEQ_LEN", "5"))
 
@@ -19,6 +22,8 @@ app.add_middleware(
     allow_origins=["*"], allow_credentials=True,
     allow_methods=["*"], allow_headers=["*"],
 )
+# Contas, crianças, vínculo com a escola e resultados salvos em /api
+app.include_router(create_router(Store()))
 
 def preprocess(hand_xyz: np.ndarray) -> np.ndarray:
     """
