@@ -1,12 +1,15 @@
-import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SignRobot, SignMotion } from "@/components/mascot/SignRobot";
+import { SignCamera } from "@/components/camera/SignCamera";
 import { ArrowLeftIcon, BarButton, RestartIcon } from "@/components/flow/ui";
 import { RoundButton } from "@/components/flow/SignMedia";
 import { useReducedMotion } from "@/components/flow/useReducedMotion";
 import { api, BankPhrase, getToken, HAS_SERVER, PhraseBankStatus, PhraseReply, PhraseTurn } from "@/services/api";
-import { REST } from "@/domain/conversa/phrase";
+import { useSignClip } from "@/hooks/useSignClip";
+import { loadVocab, REST, VocabEntry } from "@/domain/conversa/phrase";
 
-// Conversa em que o robô responde com frases inteiras de Libras. A pessoa escreve em português;
+// Conversa em que o robô responde com frases inteiras de Libras. A pessoa escreve em português
+// ou faz sinais para a câmera, um de cada vez, e cada sinal reconhecido vira uma palavra da fala;
 // o servidor procura no banco de frases reais (SignVerse-2M, montado por
 // testeMP/temporal/build_phrase_bank.py) a que melhor responde e o robô repete os pontos das mãos
 // daquele trecho. Com a conta aberta, o modelo de linguagem escolhe a frase; sem conta, vale a mais
@@ -19,6 +22,10 @@ const OPENING = "Oi, tudo bem?";
 const FIRST = ["Oi, tudo bem?", "Qual é o seu nome?", "Eu estou aprendendo Libras.", "Do que você gosta?"];
 const REPLY_TIMEOUT = 25000;
 const SLOW = 0.6;
+const FPS = 12;                 // mesma taxa dos clipes usados no treino do reconhecedor
+const RECORD_SECONDS = 3;
+const MIN_HAND_INSTANTS = 4;
+const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 const timeout = <T,>(promise: Promise<T>, ms: number) =>
   Promise.race([promise, new Promise<never>((_, reject) => setTimeout(() => reject(new Error("tempo esgotado")), ms))]);
 
@@ -160,7 +167,7 @@ export default function PhraseChatPage({ onBack }: { onBack: () => void }) {
           <BarButton label="Voltar" onClick={onBack}><ArrowLeftIcon /></BarButton>
           <div className="min-w-[14rem] flex-1">
             <h1 className="font-head text-2xl md:text-3xl m-0 leading-tight">Conversar com frases reais</h1>
-            <p className="m-0 text-sm text-slate-600">Escrevam em português. O robô responde com uma frase inteira de Libras, sinalizada por uma pessoa em um vídeo público.</p>
+            <p className="m-0 text-sm text-slate-600">Escrevam em português ou façam sinais para a câmera. O robô responde com uma frase inteira de Libras, sinalizada por uma pessoa em um vídeo público.</p>
           </div>
           <BarButton label="Recomeçar a conversa" onClick={() => { if (bank?.available) begin(); }}><RestartIcon /></BarButton>
         </div>
@@ -218,10 +225,11 @@ export default function PhraseChatPage({ onBack }: { onBack: () => void }) {
 
             <section className="rounded-3xl bg-white border-2 border-[#dadfea] p-3 flex flex-col gap-3 min-w-0" aria-labelledby="your-turn">
               <h2 id="your-turn" className="m-0 font-head text-xl">Sua fala</h2>
+              <CameraSpeech enabled={Boolean(bank?.available) && !busy} onWord={word => setText(current => (current.trim() ? `${current.trim()} ${word}` : word).slice(0, 300))} />
               <form onSubmit={submit} className="flex gap-2">
                 <label htmlFor="phrase-chat-text" className="sr-only">Escreva para o robô</label>
                 <input id="phrase-chat-text" value={text} onChange={event => setText(event.target.value)} maxLength={300} autoComplete="off"
-                  placeholder="Escreva para o robô" disabled={!bank?.available}
+                  placeholder="Escreva ou sinalize para o robô" disabled={!bank?.available}
                   className="flex-1 min-w-0 rounded-full border-2 border-[#9cb1cd] bg-white px-4 h-12 focus:border-brand focus:outline-none" />
                 <button type="submit" disabled={busy || !text.trim() || !bank?.available} className="rounded-full bg-brand text-white font-head px-5 h-12 disabled:opacity-50">Enviar</button>
               </form>
@@ -259,6 +267,117 @@ export default function PhraseChatPage({ onBack }: { onBack: () => void }) {
           O robô repete os pontos das mãos em 2D, sem profundidade e sem a expressão do rosto, que também faz parte da Libras. É um experimento para o adulto e ainda precisa da avaliação de pessoas surdas.
         </p>
       </main>
+    </div>
+  );
+}
+
+type RecordPhase = { name: "idle" } | { name: "countdown"; left: number } | { name: "recording" } | { name: "waiting" };
+
+// Fala pela câmera: grava três segundos e pergunta ao servidor de sinais qual dos sinais que o
+// robô conhece mais se parece com o que foi feito. O reconhecedor entende um sinal isolado por
+// vez; a pessoa confirma o sinal entre os três mais prováveis e ele entra como palavra na fala.
+function CameraSpeech({ enabled, onWord }: { enabled: boolean; onWord: (word: string) => void }) {
+  const clip = useSignClip();
+  const connected = clip.status === "CONNECTED";
+  const [cameraOn, setCameraOn] = useState(true);
+  const [phase, setPhase] = useState<RecordPhase>({ name: "idle" });
+  const [vocab, setVocab] = useState<VocabEntry[]>([]);
+  const [guesses, setGuesses] = useState<VocabEntry[]>([]);
+  const [note, setNote] = useState("");
+  const run = useRef(0);
+  const known = useMemo(() => vocab.filter(entry => entry.class && clip.labels.has(entry.class)), [vocab, clip.labels]);
+  const busy = phase.name !== "idle";
+
+  useEffect(() => { loadVocab().then(setVocab).catch(() => undefined); }, []);
+  useEffect(() => () => { run.current++; clip.cancel(); }, [clip.cancel]);
+  // Enquanto o robô procura a resposta, a gravação em andamento é cancelada e os avisos saem.
+  useEffect(() => {
+    if (enabled) return;
+    run.current++;
+    clip.cancel();
+    setPhase({ name: "idle" });
+    setGuesses([]);
+    setNote("");
+  }, [enabled, clip.cancel]);
+
+  async function record() {
+    const id = ++run.current;
+    const stale = () => run.current !== id;
+    setNote("");
+    setGuesses([]);
+    for (let left = 3; left > 0; left--) {
+      setPhase({ name: "countdown", left });
+      await wait(900);
+      if (stale()) return;
+    }
+    clip.start();
+    setPhase({ name: "recording" });
+    await wait(RECORD_SECONDS * 1000);
+    if (stale()) return;
+    setPhase({ name: "waiting" });
+    try {
+      const result = await clip.finish(undefined, known.map(entry => entry.class!));
+      if (stale()) return;
+      const seen = result.with_hands >= MIN_HAND_INSTANTS ? result.models[0]?.app ?? [] : [];
+      const found = seen.slice(0, 3).map(guess => known.find(entry => entry.class === guess.label)).filter((entry): entry is VocabEntry => Boolean(entry));
+      if (found.length) setGuesses(found);
+      else setNote("A câmera não viu as mãos por tempo suficiente. Fiquem de frente, com os ombros e as mãos na imagem, e gravem de novo.");
+    } catch (error) {
+      if (!stale()) setNote(error instanceof Error ? error.message : "Não foi possível analisar a gravação.");
+    } finally {
+      if (!stale()) setPhase({ name: "idle" });
+    }
+  }
+
+  function pick(entry: VocabEntry) {
+    onWord(entry.label.toLowerCase());
+    setGuesses([]);
+    setNote(`${entry.label} entrou na sua fala. Gravem outro sinal ou toquem em Enviar.`);
+  }
+
+  if (!connected) {
+    return <p className="m-0 rounded-2xl bg-[#f5f8fc] border-2 border-dashed border-[#9cb1cd] px-4 py-3 text-sm text-slate-600">
+      A fala pela câmera precisa do servidor de sinais ligado. Por enquanto, escrevam a fala.</p>;
+  }
+  const framing = cameraOn && !busy && clip.live && !clip.live.body;
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="relative w-full aspect-[4/3] rounded-2xl overflow-hidden bg-deep grid place-items-center">
+        {cameraOn ? <SignCamera fps={enabled || busy ? FPS : 0} onFrame={clip.sendFrame} />
+          : <p className="m-0 px-4 text-center text-white font-head">Câmera desligada</p>}
+        {phase.name === "countdown" && (
+          <span key={phase.left} className="pop absolute top-3 right-3 w-20 h-20 rounded-full bg-white/95 grid place-items-center font-head font-bold text-5xl text-brand" role="status">{phase.left}</span>
+        )}
+        {phase.name === "recording" && <span className="absolute top-3 right-3 w-16 h-16 rounded-full bg-[#c8503f] text-3xl grid place-items-center breathe" role="status" aria-label="Gravando">👀</span>}
+        {phase.name === "waiting" && <span className="absolute inset-0 bg-deep/45" role="status" aria-label="Analisando o sinal" />}
+        {framing && <span className="absolute bottom-3 inset-x-0 mx-auto w-fit max-w-[90%] rounded-2xl bg-white/95 px-3 py-1.5 font-head text-deep text-center text-sm" role="status">Afastem-se até os dois ombros aparecerem</span>}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={record} disabled={!enabled || busy || !cameraOn || known.length < 2}
+          className="flex-1 min-w-[12rem] rounded-full bg-brand text-white font-head text-lg h-12 px-5 disabled:opacity-50">
+          {phase.name === "countdown" ? "Preparar…" : phase.name === "recording" ? "Gravando o sinal…" : phase.name === "waiting" ? "O robô está olhando…" : "🤟 Falar em Libras"}
+        </button>
+        <button type="button" onClick={() => setCameraOn(on => !on)} aria-pressed={cameraOn}
+          className="rounded-full border-2 border-[#9cb1cd] bg-white text-brand font-head text-sm h-12 px-4">{cameraOn ? "Desligar câmera" : "Ligar câmera"}</button>
+      </div>
+      {guesses.length > 0 && (
+        <div className="rounded-2xl border-2 border-gold bg-[#fff6dc] p-3 flex flex-col gap-2" role="status">
+          <p className="m-0 font-head text-deep">O robô viu um destes sinais. Toquem no que vocês fizeram:</p>
+          <div className="flex flex-wrap gap-2">
+            {guesses.map(entry => (
+              <button key={entry.id} type="button" onClick={() => pick(entry)} aria-label={`Foi o sinal ${entry.label}`}
+                className="rounded-full bg-brand text-white font-head px-4 h-11">{entry.emoji ? `${entry.emoji} ` : ""}{entry.label}</button>
+            ))}
+            <button type="button" onClick={() => { setGuesses([]); setNote("Gravem de novo ou escrevam a palavra."); }}
+              className="rounded-full border-2 border-[#9cb1cd] bg-white text-brand font-head px-4 h-11">Foi outro sinal</button>
+          </div>
+        </div>
+      )}
+      {note && <p className="m-0 text-slate-700" role="status">{note}</p>}
+      <p className="m-0 text-xs text-slate-500">
+        A câmera reconhece um sinal por vez, entre os {known.length} sinais que o robô conhece. Façam um sinal de cada vez para montar a fala.
+        Os quadros vão só para o servidor de sinais deste computador.
+      </p>
     </div>
   );
 }

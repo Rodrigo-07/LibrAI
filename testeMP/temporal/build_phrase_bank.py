@@ -42,7 +42,9 @@ def fetch(name, target=None):
     command = ["curl", "--silent", "--show-error", "--fail", "--location", "--retry", "3", "--user-agent", "curl", REPO + name]
     if target is None:
         return subprocess.run(command, check=True, capture_output=True, timeout=300).stdout
-    subprocess.run(command + ["--output", str(target)], check=True, timeout=3600)
+    # Conexão parada por um minuto é abandonada; a nova tentativa continua de onde o arquivo parou.
+    subprocess.run(command + ["--output", str(target), "--continue-at", "-", "--speed-limit", "2000", "--speed-time", "60",
+                              "--retry-all-errors", "--retry-delay", "5"], check=True, timeout=3600)
 
 
 def libras_archives():
@@ -87,7 +89,14 @@ def convert_video(video, captions, poses, out, seconds):
 
 def convert_archive(name, videos, out, seconds, scratch):
     path = Path(scratch) / name
-    fetch(f"dataset/{name}", path)
+    try:
+        fetch(f"dataset/{name}", path)
+        return convert_downloaded(name, path, videos, out, seconds)
+    finally:
+        path.unlink(missing_ok=True)
+
+
+def convert_downloaded(name, path, videos, out, seconds):
     rows, found, count = [], {}, 0
     with tarfile.open(path) as tar:
         for member in tar:
@@ -107,7 +116,6 @@ def convert_archive(name, videos, out, seconds, scratch):
                 except Exception as error:      # um vídeo ilegível não derruba o arquivo inteiro
                     print(f"  {parts[0]}: ignorado ({type(error).__name__}: {error})", flush=True)
                 found[parts[0]] = {"captions": b"", "poses": b""}
-    path.unlink()
     with LOCK:
         with open(out / "index.jsonl", "a", encoding="utf-8") as index:
             for row in rows:
