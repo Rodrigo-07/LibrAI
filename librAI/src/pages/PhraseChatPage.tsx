@@ -4,7 +4,7 @@ import { SignCamera } from "@/components/camera/SignCamera";
 import { ArrowLeftIcon, BarButton, RestartIcon } from "@/components/flow/ui";
 import { RoundButton } from "@/components/flow/SignMedia";
 import { useReducedMotion } from "@/components/flow/useReducedMotion";
-import { api, BankPhrase, getToken, HAS_SERVER, PhraseBankStatus, PhraseReply, PhraseTurn } from "@/services/api";
+import { api, BankPhrase, getToken, HAS_SIGN_SERVER as HAS_SERVER, PhraseBankStatus, PhraseReply, PhraseTurn } from "@/services/api";
 import { useSignClip } from "@/hooks/useSignClip";
 import { loadVocab, REST, VocabEntry } from "@/domain/conversa/phrase";
 

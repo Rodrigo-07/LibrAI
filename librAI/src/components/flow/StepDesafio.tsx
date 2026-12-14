@@ -8,7 +8,7 @@ import { SignName } from "./SignBits";
 import { ArrowLeftIcon, BarButton, ScreenTitle, SkipLink } from "./ui";
 import { LockedChest } from "./Rewards";
 import { Mascot } from "./Robot";
-import { HAS_SERVER } from "@/services/api";
+import { HAS_SIGN_SERVER } from "@/services/api";
 import { WordPractice } from "./StepFazerJunto";
 
 const shuffle = <T,>(items: T[]) => {
@@ -110,7 +110,7 @@ export function StepDesafio({ trail, signs, onTip, onCelebrate, onDone }: Props)
           <p className="m-0 font-head text-2xl min-h-[2rem]">{result ? <SignName sign={sign} /> : ""}</p>
         </Panel>
         <Panel>
-          {HAS_SERVER && sign.kind === "word" && cameraOn && !result
+          {HAS_SIGN_SERVER && sign.kind === "word" && cameraOn && !result
             ? <WordPractice key={sign.id} sign={sign} onTip={onTip} onPassed={() => finish("camera")} onMiss={() => {}} onCoached={setCoached} fallback={stage} />
             : stage}
           {judged && <p className="m-0 text-sm text-slate-600">A câmera confere a forma da mão.</p>}

@@ -1,8 +1,13 @@
-// Cliente da API de contas, resultados e tutor (back/api.py). A versão do Pages não
-// tem servidor: lá HAS_SERVER é falso e as telas de conta não aparecem.
+// Cliente da API de contas, resultados e tutor (back/api.py).
+// Duas perguntas diferentes:
+// - HAS_SIGN_SERVER: o servidor de sinais roda neste computador (ws://localhost:8001) e a
+//   câmera confere as palavras. Só no protótipo local; no Pages o reconhecimento é no navegador.
+// - HAS_SERVER: há uma API de contas e tutor. No protótipo local é a de localhost:8000; no
+//   Pages, só quando o build recebe VITE_API_URL com o endereço de uma API publicada.
 import type { SignMotion } from "@/components/mascot/robot3d";
 
-export const HAS_SERVER = import.meta.env.VITE_RECOGNIZER !== "browser";
+export const HAS_SIGN_SERVER = import.meta.env.VITE_RECOGNIZER !== "browser";
+export const HAS_SERVER = HAS_SIGN_SERVER || Boolean(import.meta.env.VITE_API_URL);
 const API_URL: string = (import.meta.env.VITE_API_URL || "http://localhost:8000").replace(/\/$/, "");
 const TOKEN_KEY = "librai.app.token";
 
