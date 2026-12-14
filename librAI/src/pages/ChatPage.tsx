@@ -7,7 +7,7 @@ import { RoundButton } from "@/components/flow/SignMedia";
 import { useReducedMotion } from "@/components/flow/useReducedMotion";
 import { pretty, signById } from "@/components/coach/labels";
 import { useSignClip } from "@/hooks/useSignClip";
-import { api, getToken, HAS_SERVER } from "@/services/api";
+import { api, getToken, HAS_SERVER, HAS_SIGN_SERVER } from "@/services/api";
 import { buildPhrase, loadVocab, Phrase, REST, VocabEntry } from "@/domain/conversa/phrase";
 import { localTurn, opening, toHistory, TOPICS, Turn, usable } from "@/domain/conversa/script";
 
@@ -245,7 +245,7 @@ export default function ChatPage({ onBack, startTopic = "livre" }: { onBack: () 
           <section className="rounded-3xl bg-white border-2 border-[#dadfea] p-3 flex flex-col gap-3 min-w-0" aria-labelledby="your-turn">
             <h2 id="your-turn" className="m-0 font-head text-xl">Sua resposta</h2>
 
-            {HAS_SERVER && vocab && (
+            {HAS_SIGN_SERVER && vocab && (
               <CameraReply options={options} enabled={canAnswer && !guess} onGuess={setGuess} onNote={setNote} />
             )}
 
@@ -301,7 +301,7 @@ export default function ChatPage({ onBack, startTopic = "livre" }: { onBack: () 
 
         <p className="m-0 text-sm text-slate-600 max-w-3xl">
           Protótipo. As frases do robô são sequências curtas de sinais do V-LIBRASIL (UFPE), sem a expressão do rosto, e ainda precisam da revisão de uma pessoa surda fluente em Libras.
-          {HAS_SERVER && " A câmera compara o sinal só com as respostas sugeridas; por isso o robô pergunta se entendeu."}
+          {HAS_SIGN_SERVER && " A câmera compara o sinal só com as respostas sugeridas; por isso o robô pergunta se entendeu."}
           {HAS_SERVER && (withAi
             ? " As falas do robô são escolhidas por um modelo de linguagem (Gemini), que recebe só a lista de sinais da conversa; sem resposta dele, vale o roteiro da plataforma."
             : " Entrem na conta da família para o robô responder com um modelo de linguagem; sem conta, ele segue o roteiro da plataforma.")}

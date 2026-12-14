@@ -6,7 +6,7 @@ import { CameraStage, Panel, PillButton } from "./practice";
 import { hasScene, Scene } from "./scenes/Scenes";
 import { SignName } from "./SignBits";
 import { ScreenTitle, SkipLink } from "./ui";
-import { HAS_SERVER } from "@/services/api";
+import { HAS_SIGN_SERVER } from "@/services/api";
 import { useSignClip } from "@/hooks/useSignClip";
 import { canCoach, CoachPractice } from "@/components/coach/CoachPractice";
 
@@ -65,7 +65,7 @@ export function StepFazerJunto({ sign, onTip, onCelebrate, onDone }: Props) {
           <SignMedia key={replays} sign={sign} size="panel" side />
         </Panel>
         <Panel>
-          {HAS_SERVER && sign.kind === "word" && cameraOn
+          {HAS_SIGN_SERVER && sign.kind === "word" && cameraOn
             ? <WordPractice sign={sign} onTip={onTip} onPassed={() => finish("camera")} onMiss={() => setReplays(n => n + 1)} onCoached={setCoached}
                 fallback={<CameraStage sign={sign} on={cameraOn} onToggle={() => setCameraOn(on => !on)} done={matched}
                   onMatch={match} onTip={onTip} placeholder={placeholder} />} />

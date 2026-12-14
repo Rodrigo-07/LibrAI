@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { HAS_SIGN_SERVER } from "@/services/api";
 
 // Conexão com o servidor de teste dos modelos de sinais (testeMP/temporal/serve.py).
 // A página envia os quadros da webcam; o servidor diz o que viu em cada quadro e,
@@ -56,7 +57,8 @@ export function useSignClip(url: string = SIGN_LAB_WS_URL) {
   const recording = useRef(false);
   const waitingReply = useRef(false);
   const pending = useRef<{ resolve: (result: ClipResult) => void; reject: (error: Error) => void } | null>(null);
-  const [status, setStatus] = useState<"CONNECTING" | "CONNECTED" | "OFFLINE">("CONNECTING");
+  // No Pages não há servidor de sinais: nem tenta conectar.
+  const [status, setStatus] = useState<"CONNECTING" | "CONNECTED" | "OFFLINE">(HAS_SIGN_SERVER ? "CONNECTING" : "OFFLINE");
   const [models, setModels] = useState<LabModel[]>([]);
   const [labels, setLabels] = useState<Set<string>>(new Set());
   const [cards, setCards] = useState<Record<string, SignCard>>({});
@@ -64,6 +66,7 @@ export function useSignClip(url: string = SIGN_LAB_WS_URL) {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    if (!HAS_SIGN_SERVER) return;
     let alive = true;
     let retry: number | undefined;
     const ws = new WebSocket(url);

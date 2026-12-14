@@ -4,7 +4,12 @@ A pasta `pages/` contém a landing (`index.html` e `landing.css`), a primeira de
 
 ## Publicação
 
-Em **Settings → Pages → Build and deployment**, selecione **GitHub Actions**. Envie a pasta `pages/` e o workflow `.github/workflows/pages.yml` para a branch `master`. O workflow gera a plataforma a partir de `librAI/` e publica a pasta quando `pages/` ou `librAI/` mudam e também pode ser iniciado em **Actions → Publicar landing page da LibrAI → Run workflow**. O endereço esperado para este repositório é `https://rodrigo-07.github.io/librAI/`.
+Em **Settings → Pages → Build and deployment**, selecione **GitHub Actions**. Envie a pasta `pages/` e o workflow `.github/workflows/pages.yml` para a branch `master`. O workflow gera a plataforma a partir de `librAI/` e publica a pasta quando `pages/` ou `librAI/` mudam e também pode ser iniciado em **Actions → Publicar landing page da LibrAI → Run workflow**. O endereço esperado para este repositório é `https://rodrigo-07.github.io/LibrAI/`.
+
+
+### Conta da família e tutor no site publicado
+
+O Pages só serve arquivos estáticos; a conta da família, o tutor e as falas da conversa escolhidas pelo Gemini precisam da API de `back/` rodando em outro serviço (por exemplo Render, Railway ou Fly.io), com HTTPS, um disco para o banco (`LIBRAI_DB`) e a chave `GEMINI_API_KEY` guardada nesse serviço. Com a API publicada, crie em **Settings → Secrets and variables → Actions → Variables** a variável `LIBRAI_API_URL` com o endereço dela (por exemplo `https://librai-api.onrender.com`) e rode o workflow de novo. A plataforma publicada passa a mostrar **Entrar**, o tutor e o painel da escola. O reconhecimento continua no navegador: a câmera não envia quadros para essa API, e a prática das palavras segue com o espelho e a confirmação do adulto. Sem a variável, o site fica como está, sem conta. Para testar localmente, gere o build com `VITE_API_URL=<endereço> npm --prefix librAI run build:pages`.
 
 A identidade visual vem de `video/public/brand/`. As animações são as referências do acervo da UFES usadas na trilha Fazenda. As imagens WebP das letras são detalhes de quadros dos GIFs, usados como prévias e quando as animações estão desligadas. Os arquivos `*.lento.gif` são cópias dos GIFs com o triplo da duração de cada quadro, para a câmera lenta. Com movimento reduzido, os sinais começam parados e tocam quando a pessoa pede. As fontes Fredoka e Poppins acompanham suas licenças na pasta de assets.
 
