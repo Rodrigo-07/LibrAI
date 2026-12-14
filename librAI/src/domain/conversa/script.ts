@@ -17,6 +17,19 @@ const QUESTIONS: Question[] = [
   { signs: ["escola", "gostar"], text: "Você gosta da escola?", replies: ["sim", "nao", "amigo", "livro", "lapis"] },
   { signs: ["casa", "quem"], text: "Quem está em casa?", replies: ["mae", "pai", "avo", "bebe", "gato"] },
 ];
+// Assuntos da conversa, ligados às rotinas da plataforma. Cada um começa pelas suas perguntas;
+// depois delas, o robô segue para as outras. Acordar e dormir ainda não têm perguntas próprias
+// porque o robô não sabe fazer BOM DIA nem ESCOVAR.
+export interface Topic { id: string; name: string; questions: number[] }
+export const TOPICS: Topic[] = [
+  { id: "livre", name: "Conversa livre", questions: [] },
+  { id: "jantar", name: "Hora de comer", questions: [3, 0] },
+  { id: "sentir", name: "Como me sinto", questions: [1] },
+  { id: "familia", name: "Família", questions: [2, 5] },
+  { id: "escola", name: "Escola", questions: [4] },
+];
+const topicOf = (id?: string) => TOPICS.find(topic => topic.id === id);
+
 // Respostas que puxam uma pergunta do mesmo assunto.
 const FOLLOW: Record<string, number> = { fome: 3, comer: 3, escola: 4, casa: 5, familia: 5 };
 
@@ -58,19 +71,28 @@ const REACTIONS: Record<string, Sentence> = {
   dormir: { signs: ["noite", "dormir"], text: "De noite, dormir." },
 };
 
-export const opening = (): Turn => ({
-  sentences: [{ signs: ["oi"], text: "Oi!" }, { signs: ["tudo-certo"], text: "Tudo certo?" }],
-  replies: ["oi", "sim", "feliz", "triste", "cansado"], source: "regras",
-});
+// Com um assunto escolhido, o robô cumprimenta e já faz a primeira pergunta dele.
+export function opening(topicId?: string): Turn {
+  const first = topicOf(topicId)?.questions[0];
+  if (first !== undefined) {
+    const question = QUESTIONS[first];
+    return { sentences: [{ signs: ["oi"], text: "Oi!" }, { signs: question.signs, text: question.text }], replies: question.replies, source: "regras" };
+  }
+  return {
+    sentences: [{ signs: ["oi"], text: "Oi!" }, { signs: ["tudo-certo"], text: "Tudo certo?" }],
+    replies: ["oi", "sim", "feliz", "triste", "cansado"], source: "regras",
+  };
+}
 
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((id, i) => id === b[i]);
 const endsWith = (signs: string[], tail: string[]) => signs.length >= tail.length && same(signs.slice(-tail.length), tail);
 
 // Próximo turno do roteiro: uma reação ao último sinal da criança e uma pergunta ainda não feita.
-export function localTurn(history: Exchange[], labels: (id: string) => string): Turn {
+export function localTurn(history: Exchange[], labels: (id: string) => string, topicId?: string): Turn {
   const last = [...history].reverse().find(turn => turn.who === "crianca")?.signs[0];
   const asked = QUESTIONS.map(question => history.some(turn => turn.who === "robo" && endsWith(turn.signs, question.signs)));
-  const order = QUESTIONS.map((_, index) => index);
+  const own = topicOf(topicId)?.questions ?? [];
+  const order = [...own, ...QUESTIONS.map((_, index) => index).filter(index => !own.includes(index))];
   const preferred = last !== undefined ? FOLLOW[last] : undefined;
   if (preferred !== undefined) order.unshift(preferred);
   // Depois de todas as perguntas, recomeça pela que foi feita há mais tempo.

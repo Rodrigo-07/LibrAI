@@ -5,14 +5,14 @@ import { SignThumb } from "@/components/flow/SignBits";
 import { ArrowLeftIcon, BarButton, RestartIcon } from "@/components/flow/ui";
 import { RoundButton } from "@/components/flow/SignMedia";
 import { useReducedMotion } from "@/components/flow/useReducedMotion";
-import { signById } from "@/components/coach/labels";
+import { pretty, signById } from "@/components/coach/labels";
 import { useSignClip } from "@/hooks/useSignClip";
 import { api, getToken, HAS_SERVER } from "@/services/api";
 import { buildPhrase, loadVocab, Phrase, REST, VocabEntry } from "@/domain/conversa/phrase";
-import { localTurn, opening, toHistory, Turn, usable } from "@/domain/conversa/script";
+import { localTurn, opening, toHistory, TOPICS, Turn, usable } from "@/domain/conversa/script";
 
 // Conversa em Libras com o robô. O robô sinaliza uma frase curta e faz uma pergunta; a
-// criança responde com um sinal para a câmera (com o servidor de sinais ligado) ou tocando
+// pessoa adulta responde com um sinal para a câmera (com o servidor de sinais ligado) ou tocando
 // na figura. O próximo turno vem do modelo de linguagem, para quem entrou na conta da
 // família, ou do roteiro local. Só os ids dos sinais saem do navegador.
 
@@ -36,7 +36,8 @@ function Picture({ entry, className }: { entry: VocabEntry; className: string })
   return <span className={`grid place-items-center rounded-full bg-white leading-none ${className}`} aria-hidden="true">{entry.emoji ?? entry.label[0]}</span>;
 }
 
-export default function ChatPage({ onBack }: { onBack: () => void }) {
+export default function ChatPage({ onBack, startTopic = "livre" }: { onBack: () => void; startTopic?: string }) {
+  const [topic, setTopic] = useState(startTopic);
   const reduced = useReducedMotion();
   const [vocab, setVocab] = useState<Vocab | null>(null);
   const [problem, setProblem] = useState("");
@@ -58,7 +59,7 @@ export default function ChatPage({ onBack }: { onBack: () => void }) {
     return last?.who === "robo" ? last.turn : null;
   }, [log]);
   const options = useMemo(() => (turn && vocab ? turn.replies.map(id => vocab.get(id)).filter((entry): entry is VocabEntry => Boolean(entry)) : []), [turn, vocab]);
-  const label = useCallback((id: string) => vocab?.get(id)?.label ?? id.toUpperCase(), [vocab]);
+  const label = useCallback((id: string) => pretty(vocab?.get(id)?.label ?? id), [vocab]);
 
   // O robô lê este relógio a cada quadro; parado no fim, as mãos ficam abaixadas.
   const clock = useCallback(() => {
@@ -94,11 +95,11 @@ export default function ChatPage({ onBack }: { onBack: () => void }) {
     }
   }, [present]);
 
-  const begin = useCallback((known: Vocab) => {
+  const begin = useCallback((known: Vocab, subject: string) => {
     const id = ++run.current;
     setLog([]);
     setProblem("");
-    const first = usable(opening(), sign => known.has(sign));
+    const first = usable(opening(subject), sign => known.has(sign));
     if (first) say(first, id); else setProblem("Os sinais do robô não estão disponíveis nesta versão.");
   }, [say]);
 
@@ -108,14 +109,14 @@ export default function ChatPage({ onBack }: { onBack: () => void }) {
       if (!alive) return;
       const known: Vocab = new Map(list.map(entry => [entry.id, entry]));
       setVocab(known);
-      begin(known);
+      begin(known, topic);
     }).catch(() => { if (alive) setProblem("Não foi possível carregar os sinais do robô."); });
     return () => { alive = false; run.current++; };
     // A conversa começa uma vez, ao abrir a tela.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Acompanha a frase para destacar o sinal da vez e passar a vez à criança no fim.
+  // Acompanha a frase para destacar o sinal da vez e passar a vez a quem conversa no fim.
   useEffect(() => {
     if (!moving || !phrase) return;
     const timer = setInterval(() => {
@@ -148,7 +149,7 @@ export default function ChatPage({ onBack }: { onBack: () => void }) {
       } catch { /* sem servidor ou sem resposta: segue o roteiro local */ }
     }
     if (run.current !== id) return;
-    reply ??= usable(localTurn(history, label), known => vocab.has(known));
+    reply ??= usable(localTurn(history, label, topic), known => vocab.has(known));
     if (reply) say(reply, id); else { setProblem("O robô ficou sem resposta. Recomece a conversa."); setStage("answer"); }
   }
 
@@ -182,12 +183,24 @@ export default function ChatPage({ onBack }: { onBack: () => void }) {
     <div className="min-h-screen bg-paper">
       <header className="border-b border-[#dadfea] bg-white">
         <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center gap-3">
-          <BarButton label="Voltar para as trilhas" onClick={onBack}><ArrowLeftIcon /></BarButton>
+          <BarButton label="Voltar para a família" onClick={onBack}><ArrowLeftIcon /></BarButton>
           <div className="min-w-[14rem] flex-1">
-            <h1 className="font-head text-2xl md:text-3xl m-0 leading-tight">Conversar com o robô</h1>
-            <p className="m-0 text-sm text-slate-600">O robô pergunta em Libras. Respondam com um sinal para a câmera ou tocando na figura.</p>
+            <h1 className="font-head text-2xl md:text-3xl m-0 leading-tight">Conversar em Libras com o robô</h1>
+            <p className="m-0 text-sm text-slate-600">Para o adulto praticar: o robô pergunta em Libras e você responde com um sinal para a câmera.</p>
           </div>
-          <BarButton label="Recomeçar a conversa" onClick={() => vocab && begin(vocab)}><RestartIcon /></BarButton>
+          <BarButton label="Recomeçar a conversa" onClick={() => vocab && begin(vocab, topic)}><RestartIcon /></BarButton>
+        </div>
+        <div className="max-w-6xl mx-auto px-4 pb-3">
+          <div role="group" aria-label="Assunto da conversa" className="flex gap-2 overflow-x-auto pb-1">
+            {TOPICS.map(item => (
+              <button key={item.id} type="button" aria-pressed={topic === item.id}
+                onClick={() => { setTopic(item.id); if (vocab) begin(vocab, item.id); }}
+                className={`shrink-0 rounded-full border-2 px-4 h-10 font-head text-sm flex items-center gap-1.5 transition
+                  ${topic === item.id ? "bg-brand border-brand text-white" : "bg-white border-[#c6d7ea] text-deep hover:border-brand"}`}>
+                {item.name}
+              </button>
+            ))}
+          </div>
         </div>
       </header>
 
@@ -241,27 +254,27 @@ export default function ChatPage({ onBack }: { onBack: () => void }) {
                 <Picture entry={vocab.get(guess)!} className="w-14 h-14 text-3xl border-2 border-gold" />
                 <p className="m-0 flex-1 min-w-[9rem] font-head text-deep">O robô entendeu <strong>{label(guess)}</strong>. É isso?</p>
                 <button type="button" onClick={() => answer(guess, "camera")} className="rounded-full bg-brand text-white font-head px-5 h-11">Isso mesmo</button>
-                <button type="button" onClick={() => { setGuess(null); setNote("Gravem de novo ou toquem no sinal que fizeram."); }}
+                <button type="button" onClick={() => { setGuess(null); setNote("Grave de novo ou toque no sinal que você fez."); }}
                   className="rounded-full border-2 border-[#9cb1cd] bg-white text-brand font-head px-5 h-11">Foi outro sinal</button>
               </div>
             )}
             {note && <p className="m-0 text-slate-700" role="status">{note}</p>}
 
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="m-0 font-head text-slate-600">{peek ? "Toquem em um sinal para o robô mostrar" : "Toquem na figura para responder"}</p>
+              <p className="m-0 font-head text-slate-600">{peek ? "Toque em um sinal para o robô mostrar" : "Sem câmera? Toque na resposta"}</p>
               <button type="button" aria-pressed={peek} onClick={() => setPeek(on => !on)}
                 className={`rounded-full border-2 px-4 h-10 font-head text-sm ${peek ? "bg-sun border-gold text-deep" : "bg-white border-[#9cb1cd] text-brand"}`}>
-                👀 Ver como faz
+                Ver como faz
               </button>
             </div>
             <ul className="grid grid-cols-2 sm:grid-cols-3 gap-2 p-0 m-0 list-none">
               {options.map(entry => (
                 <li key={entry.id}>
                   <button type="button" disabled={!canAnswer} onClick={() => choose(entry)}
-                    aria-label={peek ? `Ver o robô fazer ${entry.label}` : `Responder ${entry.label}`}
+                    aria-label={peek ? `Ver o robô fazer ${pretty(entry.label)}` : `Responder ${pretty(entry.label)}`}
                     className="w-full h-full rounded-2xl border-2 border-[#9cb1cd] bg-[#f5f8fc] p-2 flex flex-col items-center gap-1.5 text-center transition hover:border-brand disabled:opacity-50 disabled:hover:border-[#9cb1cd]">
                     <Picture entry={entry} className="w-16 h-16 text-4xl border-2 border-[#c6d7ea]" />
-                    <span className="font-head text-sm text-deep leading-tight">{entry.label}</span>
+                    <span className="font-head text-sm text-deep leading-tight">{pretty(entry.label)}</span>
                   </button>
                 </li>
               ))}
@@ -274,13 +287,13 @@ export default function ChatPage({ onBack }: { onBack: () => void }) {
             <h2 id="so-far" className="m-0 mb-2 font-head text-lg">A conversa até aqui</h2>
             <ol className="m-0 p-0 list-none flex flex-col gap-1.5">
               {log.slice(-8).map((entry, index) => entry.who === "robo" ? (
-                <li key={index} className="flex gap-2"><span aria-hidden="true">🤖</span>
+                <li key={index} className="flex gap-2">
                   <span><span className="sr-only">Robô: </span><strong className="font-head font-medium text-deep">{entry.turn.sentences.map(sentence => sentence.signs.map(label).join(" ")).join(" · ")}</strong>
                     <span className="text-slate-600"> — {entry.turn.sentences.map(sentence => sentence.text).join(" ")}</span></span></li>
               ) : (
-                <li key={index} className="flex gap-2 justify-end text-right"><span><span className="sr-only">Criança: </span>
+                <li key={index} className="flex gap-2 justify-end text-right"><span><span className="sr-only">Você: </span>
                   <strong className="font-head font-medium text-brand">{label(entry.sign)}</strong>
-                  <span className="text-slate-500 text-sm"> ({entry.via === "camera" ? "pela câmera" : "pelo toque"})</span></span><span aria-hidden="true">🧒</span></li>
+                  <span className="text-slate-500 text-sm"> ({entry.via === "camera" ? "pela câmera" : "pelo toque"})</span></span></li>
               ))}
             </ol>
           </section>
@@ -337,7 +350,7 @@ function CameraReply({ options, enabled, onGuess, onNote }: {
       const best = result.with_hands >= MIN_HAND_INSTANTS ? result.models[0]?.app?.[0]?.label : undefined;
       const match = known.find(entry => entry.class === best);
       if (match) onGuess(match.id);
-      else onNote("A câmera não viu as mãos por tempo suficiente. Fiquem de frente, com os ombros e as mãos na imagem, e gravem de novo.");
+      else onNote("A câmera não viu as mãos por tempo suficiente. Fique de frente, com os ombros e as mãos na imagem, e grave de novo.");
     } catch (error) {
       if (!stale()) onNote(error instanceof Error ? error.message : "Não foi possível analisar a gravação.");
     } finally {
@@ -347,7 +360,7 @@ function CameraReply({ options, enabled, onGuess, onNote }: {
 
   if (!connected) {
     return <p className="m-0 rounded-2xl bg-[#f5f8fc] border-2 border-dashed border-[#9cb1cd] px-4 py-3 text-sm text-slate-600">
-      A resposta pela câmera precisa do servidor de sinais ligado. Por enquanto, respondam tocando na figura.</p>;
+      A resposta pela câmera precisa do servidor de sinais ligado. Por enquanto, responda tocando na figura.</p>;
   }
   const framing = cameraOn && !busy && clip.live && !clip.live.body;
   return (
@@ -358,14 +371,14 @@ function CameraReply({ options, enabled, onGuess, onNote }: {
         {phase.name === "countdown" && (
           <span key={phase.left} className="pop absolute top-3 right-3 w-20 h-20 rounded-full bg-white/95 grid place-items-center font-head font-bold text-5xl text-brand" role="status">{phase.left}</span>
         )}
-        {phase.name === "recording" && <span className="absolute top-3 right-3 w-16 h-16 rounded-full bg-[#c8503f] text-3xl grid place-items-center breathe" role="status" aria-label="Gravando">👀</span>}
+        {phase.name === "recording" && <span className="absolute top-3 right-3 w-16 h-16 rounded-full bg-[#c8503f] grid place-items-center breathe" role="status" aria-label="Gravando"><span className="w-6 h-6 rounded-full bg-white" /></span>}
         {phase.name === "waiting" && <span className="absolute inset-0 bg-deep/45" role="status" aria-label="Analisando o sinal" />}
         {framing && <span className="absolute bottom-3 inset-x-0 mx-auto w-fit max-w-[90%] rounded-2xl bg-white/95 px-3 py-1.5 font-head text-deep text-center text-sm" role="status">Afastem-se até os dois ombros aparecerem</span>}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={record} disabled={!enabled || busy || !cameraOn || known.length < 2}
           className="flex-1 min-w-[12rem] rounded-full bg-brand text-white font-head text-lg h-12 px-5 disabled:opacity-50">
-          {phase.name === "countdown" ? "Preparar…" : phase.name === "recording" ? "Gravando o sinal…" : phase.name === "waiting" ? "O robô está olhando…" : "🤟 Responder em Libras"}
+          {phase.name === "countdown" ? "Preparar…" : phase.name === "recording" ? "Gravando o sinal…" : phase.name === "waiting" ? "O robô está olhando…" : "Responder em Libras"}
         </button>
         <button type="button" onClick={() => setCameraOn(on => !on)} aria-pressed={cameraOn}
           className="rounded-full border-2 border-[#9cb1cd] bg-white text-brand font-head text-sm h-12 px-4">{cameraOn ? "Desligar câmera" : "Ligar câmera"}</button>

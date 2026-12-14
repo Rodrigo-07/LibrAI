@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { MissionText } from "./MissionText";
 import { Sign, Trail, trails } from "@/domain/routine/trails";
 import { familyPractice, markHome, markReviewed, markTogether, ProgressState, useProgress } from "@/domain/routine/progress";
 import { SignMedia } from "@/components/flow/SignMedia";
@@ -124,7 +125,7 @@ function MissionDialog({ trail, onClose, onOpenParents }: { trail: Trail; onClos
           className="absolute top-3 right-3 w-11 h-11 rounded-full border-2 border-[#9cb1cd] bg-white text-lg">✕</button>
         <div className="pr-12">
           <p className="m-0 font-head text-xs tracking-widest text-[#7a5a0c]">MISSÃO · {trail.name.toUpperCase()}</p>
-          <h2 id="mission-dialog-title" className="font-head text-xl md:text-2xl leading-snug m-0 mt-1">{trail.mission}</h2>
+          <h2 id="mission-dialog-title" className="font-head text-xl md:text-2xl leading-snug m-0 mt-1"><MissionText text={trail.mission} /></h2>
         </div>
 
         <label className="flex flex-wrap items-center gap-2 text-sm font-semibold text-deep">

@@ -26,6 +26,8 @@ const GOLD: Vec3 = [0.96, 0.75, 0.23];
 const GLOVE: Vec3 = [0.97, 0.98, 1.0];
 const BACK: Vec3 = [0.8, 0.88, 0.98];
 const PAD: Vec3 = [1.0, 0.78, 0.36];
+const CHEEK: Vec3 = [0.98, 0.6, 0.68];
+const WHITE: Vec3 = [1, 1, 1];
 
 // ---------- Matrizes 4×4 em ordem de coluna ----------
 type Mat = Float32Array;
@@ -143,6 +145,19 @@ function arc(gl: WebGLRenderingContext, radius: number, thickness: number, from:
   return upload(gl, positions, normals, indices);
 }
 
+// Meia-lua chapada, voltada para a frente: a boca aberta de alegria, como a do robô desenhado.
+function halfDisc(gl: WebGLRenderingContext, rx: number, ry: number): Mesh {
+  const positions: number[] = [0, 0, 0], normals: number[] = [0, 0, 1], indices: number[] = [];
+  const steps = 18;
+  for (let i = 0; i <= steps; i++) {
+    const a = Math.PI + Math.PI * i / steps;
+    positions.push(Math.cos(a) * rx, Math.sin(a) * ry, 0);
+    normals.push(0, 0, 1);
+    if (i) indices.push(0, i, i + 1);
+  }
+  return upload(gl, positions, normals, indices);
+}
+
 const VERTEX = `
 attribute vec3 aPos; attribute vec3 aNormal;
 uniform mat4 uView, uModel; uniform float uPush;
@@ -217,6 +232,8 @@ export interface SignMotion {
 }
 export interface Mascot {
   setMood(mood: Mood): void;
+  // Só no modo parado (manual): desenha a pose na hora, sem animação, e devolve a imagem.
+  snapshot(mood: Mood, extra?: Record<string, number>): string;
   // Faz o robô repetir um sinal. clock devolve o instante do vídeo, em segundos, para o robô
   // acompanhar; se devolver null (ou sem clock), o robô repete o sinal no próprio ritmo.
   setSign(motion: SignMotion | null, clock?: () => number | null): void;
@@ -240,7 +257,9 @@ function restHand(side: 1 | -1): Vec3[] {
 }
 
 // Monta o robô no canvas. Devolve null se o navegador não oferecer WebGL.
-export function createMascot(canvas: HTMLCanvasElement, still = false): Mascot | null {
+// manual: sem laço de animação, para tirar retratos do robô com snapshot. size fixa o tamanho
+// do desenho quando o canvas não está na página.
+export function createMascot(canvas: HTMLCanvasElement, still = false, manual?: { size: [number, number] }): Mascot | null {
   const gl = canvas.getContext("webgl", {antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true});
   if (!gl) return null;
   const program = gl.createProgram()!;
@@ -279,20 +298,32 @@ export function createMascot(canvas: HTMLCanvasElement, still = false): Mascot |
 
   // ----- Cabeça -----
   const head = part(undefined, undefined, [0, 2.2, 0]);
-  const eyeMesh = ellipsoid(gl, 0.12, 0.19, 0.05);
-  const eyes = [part(eyeMesh, INK, [-0.38, 1.1, 0.88], flat), part(eyeMesh, INK, [0.38, 1.1, 0.88], flat)];
+  const eyeMesh = ellipsoid(gl, 0.14, 0.21, 0.05), shineMesh = ellipsoid(gl, 0.05, 0.065, 0.02);
+  // Brilho nos olhos e bochechas rosadas deixam o rosto tão simpático quanto o do robô desenhado.
+  const eyes = [-0.38, 0.38].map(x => {
+    const eye = part(eyeMesh, INK, [x, 1.1, 0.88], flat);
+    eye.children.push(part(shineMesh, WHITE, [0.045, 0.08, 0.04], flat));
+    return eye;
+  });
+  const cheekMesh = ellipsoid(gl, 0.17, 0.1, 0.03);
+  const cheeks = [-0.66, 0.66].map(x => part(cheekMesh, CHEEK, [x, 0.8, 0.88], flat));
   const mouths = [
     part(arc(gl, 0.3, 0.045, Math.PI * 1.15, Math.PI * 1.85), INK, [0, 0.95, 0.88], flat),       // sorriso
-    part(ellipsoid(gl, 0.25, 0.17, 0.04), INK, [0, 0.68, 0.88], flat),                         // boca aberta, feliz
+    part(halfDisc(gl, 0.27, 0.24), INK, [0, 0.86, 0.9], flat),                                 // boca aberta, feliz
     part(ellipsoid(gl, 0.1, 0.12, 0.04), INK, [0, 0.68, 0.88], flat),                          // "oh"
+    part(arc(gl, 0.24, 0.045, Math.PI * 0.2, Math.PI * 0.8), INK, [0, 0.5, 0.88], flat),        // triste
   ];
   const lamp = part(ellipsoid(gl, 0.3, 0.3, 0.3), GOLD, [0, 2.38, 0]);
   const ear = roundedBox(gl, 0.34, 0.7, 0.5, 0.14);
+  // Os risquinhos de luz da lâmpada, como no robô desenhado.
+  const ray = capsule(gl, 0.055, 0.1);
+  const rays = [[0, 2.98, 0], [-0.5, 2.82, 0.7], [0.5, 2.82, -0.7]].map(([x, y, z]) =>
+    part(ray, INK, [x, y, 0], {rot: [0, 0, z], outline: false}));
   head.children.push(
     part(roundedBox(gl, 2.5, 1.8, 1.6, 0.65), BODY, [0, 1.0, 0]),
     part(roundedBox(gl, 1.9, 1.25, 0.3, 0.14), SCREEN, [0, 1.0, 0.72], {outline: false}),
     part(ear, LIGHT, [-1.36, 1.0, 0]), part(ear, LIGHT, [1.36, 1.0, 0]),
-    part(capsule(gl, 0.08, 0.25), LIGHT, [0, 2.15, 0]), lamp, ...eyes, ...mouths,
+    part(capsule(gl, 0.08, 0.25), LIGHT, [0, 2.15, 0]), lamp, ...eyes, ...cheeks, ...mouths, ...rays,
   );
   const neck = part(capsule(gl, 0.2, 0.2), LIGHT, [0, 2.3, 0], {outline: false});
 
@@ -363,7 +394,8 @@ export function createMascot(canvas: HTMLCanvasElement, still = false): Mascot |
   let view = new Float32Array(16);
   function resize() {
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
-    const width = Math.max(1, Math.round(canvas.clientWidth * ratio)), height = Math.max(1, Math.round(canvas.clientHeight * ratio));
+    const width = manual ? manual.size[0] : Math.max(1, Math.round(canvas.clientWidth * ratio));
+    const height = manual ? manual.size[1] : Math.max(1, Math.round(canvas.clientHeight * ratio));
     if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
     gl!.viewport(0, 0, width, height);
     // Enquadra o robô inteiro (5,6 de altura por 5,4 de largura) em qualquer proporção.
@@ -410,7 +442,10 @@ export function createMascot(canvas: HTMLCanvasElement, still = false): Mascot |
     });
     mouths.forEach((item, i) => { item.visible = Math.round(pose.mouth) === i; });
     lamp.glow = Math.min(1, Math.max(0, p("lamp")));
+    // Lâmpada apagada (robô dormindo): cinza e sem os risquinhos de luz.
+    rays.forEach(item => { item.visible = p("lamp") > 0.15; });
     lamp.color = [GOLD[0] + 0.04 * lamp.glow, GOLD[1] + 0.15 * lamp.glow, GOLD[2] + 0.35 * Math.max(0, p("lamp") - 0.6)];
+    if (p("lamp") < 0.05) lamp.color = [0.82, 0.85, 0.9];
     for (const [limb, key] of [[right, "r"], [left, "l"]] as const) {
       limb.shoulder.rot = [-p(`${key}Front`), 0, limb.side * p(`${key}Up`)];
       limb.elbow.rot = [-p(`${key}Curl`), 0, limb.side * p(`${key}Bend`)];
@@ -506,6 +541,10 @@ export function createMascot(canvas: HTMLCanvasElement, still = false): Mascot |
     last = now;
     const target = {...REST, ...POSES[mood]};
     for (const key in target) pose[key] += (target[key] - pose[key]) * (key === "mouth" ? 1 : ease);
+    render(now, seconds);
+  }
+
+  function render(now: number, seconds: number) {
     resize();
     apply(now);
     applySign(seconds);
@@ -520,10 +559,15 @@ export function createMascot(canvas: HTMLCanvasElement, still = false): Mascot |
     gl!.disable(gl!.CULL_FACE);
     draw(root, identity, false);
   }
-  frame = requestAnimationFrame(tick);
+  if (!manual) frame = requestAnimationFrame(tick);
 
   return {
     setMood(next) { mood = next; },
+    snapshot(next, extra = {}) {
+      Object.assign(pose, REST, POSES[next], extra);
+      render(start, 0);
+      return canvas.toDataURL("image/png");
+    },
     setSign(motion, clock) {
       signing = motion && motion.frames.length ? {motion, clock, time: 0} : null;
       // De perto no modo de sinais: da cintura ao alto da cabeça, com espaço para os braços.
