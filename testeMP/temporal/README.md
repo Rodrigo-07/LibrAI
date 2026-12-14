@@ -146,7 +146,9 @@ As frases vão para `librAI/public/robo-frases/`, que fica fora do Git por serem
 .venv/bin/python build_phrase_bank.py --jobs 4
 ```
 
-O resultado vai para `back/frases/`, fora do Git: um `.npy` por vídeo, com os pontos 2D das duas mãos a 12 quadros por segundo, e `index.jsonl`, com uma linha por frase (legenda, duração, se a legenda acompanha os sinais e onde a frase está no `.npy`). Ficam os trechos de 1,5 a 10 segundos em que o corpo e as mãos aparecem. O comando pode ser interrompido e retomado: `done.txt` guarda os arquivos já convertidos. Com `--limit 2`, baixa só dois arquivos para um teste rápido. O download usa o `curl` do sistema.
+O resultado vai para `back/frases/`, fora do Git: um `.npy` por vídeo, com os pontos 2D das duas mãos a 12 quadros por segundo, e `index.jsonl`, com uma linha por frase (legenda, duração, se a legenda acompanha os sinais e onde a frase está no `.npy`). Ficam os trechos de 1,5 a 10 segundos em que o corpo e as mãos aparecem. O comando pode ser interrompido e retomado: `done.txt` guarda os arquivos já convertidos. Com `--limit 2`, baixa só dois arquivos para um teste rápido. O download usa o `curl` do sistema; uma conexão parada por um minuto é abandonada e retomada de onde o arquivo parou.
+
+Na execução de 13 de dezembro de 2026, os 98 arquivos renderam 42.330 frases de 797 vídeos, cerca de 56 horas de sinalização, em 398 MB. Os outros 42 vídeos não tinham trechos aproveitáveis. Em 336 frases a legenda foi dividida por igual (`uniforme`); a conversa só as usa quando não há outra.
 
 A API lê esse banco e serve a busca e a conversa de `#conversa-frases` ([rotas](../../back/README.md)). `test_signverse.py` confere que um banco escrito pelo conversor é lido pela API.
 
