@@ -1,0 +1,490 @@
+[
+ {
+  "id": "agua",
+  "label": "ÁGUA",
+  "seconds": 5.47,
+  "class": "Água"
+ },
+ {
+  "id": "mae",
+  "label": "MÃE",
+  "seconds": 5.01,
+  "class": "Mãe"
+ },
+ {
+  "id": "pai",
+  "label": "PAI",
+  "seconds": 4.87,
+  "class": "Pai"
+ },
+ {
+  "id": "leite",
+  "label": "LEITE",
+  "seconds": 3.74,
+  "class": "Leite"
+ },
+ {
+  "id": "obrigado",
+  "label": "OBRIGADO",
+  "seconds": 3.53,
+  "class": "Obrigado"
+ },
+ {
+  "id": "banho",
+  "label": "BANHO",
+  "seconds": 4.34,
+  "class": "Banho"
+ },
+ {
+  "id": "dormir",
+  "label": "DORMIR",
+  "seconds": 4.54,
+  "class": "Dormir"
+ },
+ {
+  "id": "amigo",
+  "label": "AMIGO",
+  "seconds": 3.67,
+  "class": "Amigo"
+ },
+ {
+  "id": "escola",
+  "label": "ESCOLA",
+  "seconds": 4.2,
+  "class": "Escola"
+ },
+ {
+  "id": "livro",
+  "label": "LIVRO",
+  "seconds": 5.2,
+  "class": "Livro"
+ },
+ {
+  "id": "bola",
+  "label": "BOLA",
+  "seconds": 4.2,
+  "class": "Bola"
+ },
+ {
+  "id": "abraco",
+  "label": "ABRAÇO",
+  "seconds": 5.54,
+  "class": "Abraço"
+ },
+ {
+  "id": "lavar-rosto",
+  "label": "LAVAR O ROSTO",
+  "seconds": 5.27,
+  "class": "Lavar o rosto"
+ },
+ {
+  "id": "escovar-dentes",
+  "label": "ESCOVAR OS DENTES",
+  "seconds": 5.21,
+  "class": "Escovar os dentes"
+ },
+ {
+  "id": "sapato",
+  "label": "SAPATO",
+  "seconds": 5.47,
+  "class": "Sapato"
+ },
+ {
+  "id": "fome",
+  "label": "ESTOU COM FOME",
+  "seconds": 5.21,
+  "class": "Fome"
+ },
+ {
+  "id": "mais",
+  "label": "MAIS",
+  "seconds": 4.0,
+  "class": "Mais"
+ },
+ {
+  "id": "por-favor",
+  "label": "POR FAVOR",
+  "seconds": 4.67,
+  "class": "Por favor"
+ },
+ {
+  "id": "acabar",
+  "label": "ACABOU",
+  "seconds": 3.2,
+  "class": "Acabar"
+ },
+ {
+  "id": "machucar",
+  "label": "MACHUQUEI",
+  "seconds": 4.2,
+  "class": "Machucar"
+ },
+ {
+  "id": "frio",
+  "label": "ESTOU COM FRIO",
+  "seconds": 5.34,
+  "class": "Frio"
+ },
+ {
+  "id": "medo",
+  "label": "ESTOU COM MEDO",
+  "seconds": 5.14,
+  "class": "Com medo"
+ },
+ {
+  "id": "triste",
+  "label": "ESTOU TRISTE",
+  "seconds": 4.67,
+  "class": "Triste"
+ },
+ {
+  "id": "ajudar",
+  "label": "ME AJUDA",
+  "seconds": 4.47,
+  "class": "Ajudar"
+ },
+ {
+  "id": "beijo",
+  "label": "BEIJO",
+  "seconds": 4.34,
+  "class": "Beijo"
+ },
+ {
+  "id": "eu-amo-voce",
+  "label": "EU AMO VOCÊ",
+  "seconds": 5.01,
+  "class": "Eu amo você"
+ },
+ {
+  "id": "avo",
+  "label": "VOVÓ",
+  "seconds": 5.54,
+  "class": "Avó"
+ },
+ {
+  "id": "bebe",
+  "label": "BEBÊ",
+  "seconds": 6.47,
+  "class": "Bebê"
+ },
+ {
+  "id": "mochila",
+  "label": "MOCHILA",
+  "seconds": 4.54,
+  "class": "Mochila"
+ },
+ {
+  "id": "lapis",
+  "label": "LÁPIS",
+  "seconds": 3.67,
+  "class": "Lápis"
+ },
+ {
+  "id": "oi",
+  "label": "OI",
+  "seconds": 4.0,
+  "class": "Oi",
+  "emoji": "👋"
+ },
+ {
+  "id": "tudo-certo",
+  "label": "TUDO CERTO",
+  "seconds": 3.67,
+  "class": "Tudo certo",
+  "emoji": "👌"
+ },
+ {
+  "id": "bem",
+  "label": "BEM",
+  "seconds": 3.94,
+  "class": "Bem",
+  "emoji": "🙂"
+ },
+ {
+  "id": "sim",
+  "label": "SIM",
+  "seconds": 3.33,
+  "class": "Sim",
+  "emoji": "✅"
+ },
+ {
+  "id": "nao",
+  "label": "NÃO",
+  "seconds": 3.27,
+  "class": "Não",
+  "emoji": "❌"
+ },
+ {
+  "id": "quer",
+  "label": "QUERER",
+  "seconds": 3.53,
+  "class": "Quer",
+  "emoji": "🤲"
+ },
+ {
+  "id": "que",
+  "label": "O QUÊ",
+  "seconds": 3.67,
+  "class": "Que",
+  "emoji": "❓"
+ },
+ {
+  "id": "quem",
+  "label": "QUEM",
+  "seconds": 4.4,
+  "class": "Quem",
+  "emoji": "❓"
+ },
+ {
+  "id": "como",
+  "label": "COMO",
+  "seconds": 4.4,
+  "class": "Como",
+  "emoji": "❓"
+ },
+ {
+  "id": "onde",
+  "label": "ONDE",
+  "seconds": 2.2,
+  "class": "Onde",
+  "emoji": "❓"
+ },
+ {
+  "id": "gostar",
+  "label": "GOSTAR",
+  "seconds": 4.67,
+  "class": "Gostar",
+  "emoji": "💛"
+ },
+ {
+  "id": "comer",
+  "label": "COMER",
+  "seconds": 5.21,
+  "class": "Comer",
+  "emoji": "🍽️"
+ },
+ {
+  "id": "feliz",
+  "label": "FELIZ",
+  "seconds": 4.74,
+  "class": "Feliz",
+  "emoji": "😀"
+ },
+ {
+  "id": "sentir",
+  "label": "SENTIR",
+  "seconds": 4.87,
+  "class": "Sentir",
+  "emoji": "💭"
+ },
+ {
+  "id": "tambem",
+  "label": "TAMBÉM",
+  "seconds": 3.8,
+  "class": "Também",
+  "emoji": "➕"
+ },
+ {
+  "id": "muito",
+  "label": "MUITO",
+  "seconds": 4.8,
+  "class": "Muito",
+  "emoji": "💯"
+ },
+ {
+  "id": "parabens",
+  "label": "PARABÉNS",
+  "seconds": 5.27,
+  "class": "Parabéns",
+  "emoji": "🎉"
+ },
+ {
+  "id": "vamos",
+  "label": "VAMOS",
+  "seconds": 3.94,
+  "class": "Vamos",
+  "emoji": "👉"
+ },
+ {
+  "id": "juntos",
+  "label": "JUNTOS",
+  "seconds": 5.61,
+  "class": "Juntos",
+  "emoji": "🤝"
+ },
+ {
+  "id": "casa",
+  "label": "CASA",
+  "seconds": 4.94,
+  "class": "Casa",
+  "emoji": "🏠"
+ },
+ {
+  "id": "familia",
+  "label": "FAMÍLIA",
+  "seconds": 5.47,
+  "class": "Família",
+  "emoji": "👪"
+ },
+ {
+  "id": "dia",
+  "label": "DIA",
+  "seconds": 3.67,
+  "class": "Dia",
+  "emoji": "☀️"
+ },
+ {
+  "id": "noite",
+  "label": "NOITE",
+  "seconds": 4.6,
+  "class": "Noite",
+  "emoji": "🌙"
+ },
+ {
+  "id": "de-novo",
+  "label": "DE NOVO",
+  "seconds": 3.2,
+  "class": "De novo",
+  "emoji": "🔁"
+ },
+ {
+  "id": "banana",
+  "label": "BANANA",
+  "seconds": 5.41,
+  "class": "Banana",
+  "emoji": "🍌"
+ },
+ {
+  "id": "bolo",
+  "label": "BOLO",
+  "seconds": 5.67,
+  "class": "Bolo",
+  "emoji": "🍰"
+ },
+ {
+  "id": "biscoito",
+  "label": "BISCOITO",
+  "seconds": 5.34,
+  "class": "Biscoito",
+  "emoji": "🍪"
+ },
+ {
+  "id": "pao",
+  "label": "PÃO",
+  "seconds": 4.87,
+  "class": "Pão",
+  "emoji": "🍞"
+ },
+ {
+  "id": "chocolate",
+  "label": "CHOCOLATE",
+  "seconds": 6.61,
+  "class": "Chocolate",
+  "emoji": "🍫"
+ },
+ {
+  "id": "fruta",
+  "label": "FRUTA",
+  "seconds": 5.27,
+  "class": "Fruta",
+  "emoji": "🍎"
+ },
+ {
+  "id": "delicioso",
+  "label": "DELICIOSO",
+  "seconds": 4.74,
+  "class": "Delicioso",
+  "emoji": "😋"
+ },
+ {
+  "id": "cansado",
+  "label": "CANSADO",
+  "seconds": 5.67,
+  "class": "Cansado",
+  "emoji": "😮‍💨"
+ },
+ {
+  "id": "doente",
+  "label": "DOENTE",
+  "seconds": 4.94,
+  "class": "Doente",
+  "emoji": "🤒"
+ },
+ {
+  "id": "sede",
+  "label": "COM SEDE",
+  "seconds": 2.94,
+  "class": "Com sede",
+  "emoji": "🥤"
+ },
+ {
+  "id": "agora",
+  "label": "AGORA",
+  "seconds": 3.94,
+  "class": "Agora",
+  "emoji": "⏱️"
+ },
+ {
+  "id": "depois",
+  "label": "DEPOIS",
+  "seconds": 4.34,
+  "class": "Depois (mais tarde)",
+  "emoji": "⏭️"
+ },
+ {
+  "id": "pronto",
+  "label": "PRONTO",
+  "seconds": 4.14,
+  "class": "Pronto",
+  "emoji": "✔️"
+ },
+ {
+  "id": "esperar",
+  "label": "ESPERAR",
+  "seconds": 5.0,
+  "class": "Esperar",
+  "emoji": "✋"
+ },
+ {
+  "id": "ver",
+  "label": "VER",
+  "seconds": 3.87,
+  "class": "Ver",
+  "emoji": "👀"
+ },
+ {
+  "id": "bonito",
+  "label": "BONITO",
+  "seconds": 4.14,
+  "class": "Bonito",
+  "emoji": "✨"
+ },
+ {
+  "id": "gato",
+  "label": "GATO",
+  "seconds": 4.8,
+  "class": "Gato",
+  "emoji": "🐱"
+ },
+ {
+  "id": "desculpa",
+  "label": "DESCULPA",
+  "seconds": 4.47,
+  "class": "Desculpa",
+  "emoji": "🙏"
+ },
+ {
+  "id": "pegar",
+  "label": "PEGAR",
+  "seconds": 4.4,
+  "class": "Pegar",
+  "emoji": "🫳"
+ },
+ {
+  "id": "aprender",
+  "label": "APRENDER",
+  "seconds": 4.14,
+  "class": "Aprender",
+  "emoji": "🧠"
+ }
+]

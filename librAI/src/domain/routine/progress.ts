@@ -32,32 +32,64 @@ export interface Rewards {
   themesSeen?: number;       // fundos liberados que a criança já viu aparecer
 }
 
+// Parte do adulto na missão de cada rotina: o que ele já reviu e se praticaram juntos.
+// Os sinais usados em casa continuam em signs[id].casa.
+export interface FamilyPractice {
+  reviewed: string[];    // sinais que o adulto reviu ou treinou com a câmera
+  together: boolean;     // adulto e criança praticaram juntos fora da trilha
+}
+
 interface State {
   signs: Record<string, SignProgress>;
   mission: Mission | null;
   rewards: Rewards;
+  family: Record<string, FamilyPractice>;   // por trilha
 }
 
+// Sem conta, o progresso fica numa chave única. Com conta, cada criança tem a sua
+// e a conta copia cada mudança para o servidor (veja domain/account/session.ts).
+const BASE_KEY = "librai.app.progress.v1";
+let key = BASE_KEY;
 const NO_REWARDS: Rewards = {boxes: [], earned: [], finished: [], accessory: null, theme: null};
-
-const KEY = "librai.app.progress.v1";
 const listeners = new Set<() => void>();
+let onWrite: ((state: State) => void) | null = null;
+
+// Vale para o que vem do navegador e do servidor: progresso antigo não tem as caixas do robô.
+const clean = (parsed: unknown): State => {
+  const value = parsed && typeof parsed === "object" ? parsed as Partial<State> : {};
+  return {signs: value.signs || {}, mission: value.mission || null, rewards: {...NO_REWARDS, ...value.rewards}, family: value.family || {}};
+};
 
 function read(): State {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (parsed && typeof parsed === "object") return {signs: parsed.signs || {}, mission: parsed.mission || null, rewards: {...NO_REWARDS, ...parsed.rewards}};
-  } catch { /* ignora dados corrompidos */ }
-  return {signs: {}, mission: null, rewards: NO_REWARDS};
+  try { return clean(JSON.parse(localStorage.getItem(key) || "null")); } catch { /* ignora dados corrompidos */ }
+  return clean(null);
 }
 
 let state: State = read();
 
-function write(next: State) {
+function store(next: State) {
   state = next;
-  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* modo privado: vale só nesta visita */ }
+  try { localStorage.setItem(key, JSON.stringify(state)); } catch { /* modo privado: vale só nesta visita */ }
   listeners.forEach(listener => listener());
 }
+
+function write(next: State) {
+  store(next);
+  onWrite?.(state);
+}
+
+// Troca o perfil em uso: null volta ao progresso sem conta.
+export function switchProfile(childId: number | null) {
+  key = childId == null ? BASE_KEY : `${BASE_KEY}.child.${childId}`;
+  state = read();
+  listeners.forEach(listener => listener());
+}
+
+// Progresso que veio do servidor para o perfil em uso.
+export function hydrate(saved: unknown) { store(clean(saved)); }
+export const currentProgress = () => state;
+export function onProgressWrite(listener: ((state: State) => void) | null) { onWrite = listener; }
+export type ProgressState = State;
 
 export function markStep(signId: string, step: "ver" | "reconhecer"): void;
 export function markStep(signId: string, step: "fazer", value: FazerResult): void;
@@ -74,6 +106,22 @@ export function markHome(signId: string, used: boolean) {
 export function markAlbumSeen(signId: string) {
   if (state.signs[signId]?.album) return;
   write({...state, signs: {...state.signs, [signId]: {...state.signs[signId], album: true}}});
+}
+
+const NO_PRACTICE: FamilyPractice = {reviewed: [], together: false};
+export const familyPractice = (progress: State, trailId: string): FamilyPractice => ({...NO_PRACTICE, ...progress.family[trailId]});
+
+// Painel da família: o adulto marca o sinal que reviu. O treino com a câmera no
+// espaço do adulto marca sozinho quando o modelo reconhece o sinal.
+export function markReviewed(trailId: string, signId: string, reviewed = true) {
+  const current = familyPractice(state, trailId);
+  if (current.reviewed.includes(signId) === reviewed) return;
+  const list = reviewed ? [...current.reviewed, signId] : current.reviewed.filter(id => id !== signId);
+  write({...state, family: {...state.family, [trailId]: {...current, reviewed: list}}});
+}
+
+export function markTogether(trailId: string, together: boolean) {
+  write({...state, family: {...state.family, [trailId]: {...familyPractice(state, trailId), together}}});
 }
 
 export function giveMission(trailId: string) {
@@ -95,7 +143,7 @@ export function resetTrail(trail: Trail) {
 }
 
 export function resetProgress() {
-  write({signs: {}, mission: null, rewards: NO_REWARDS});
+  write({signs: {}, mission: null, rewards: NO_REWARDS, family: {}});
 }
 
 // Abrir a caixa já veste o enfeite no robô: a mudança aparece na hora.

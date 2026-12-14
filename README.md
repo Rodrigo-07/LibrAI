@@ -4,6 +4,36 @@ A LibrAI nasceu de uma iniciação científica no Inteli sobre como crianças su
 
 A próxima etapa da pesquisa leva a Libras para as rotinas da família. No exemplo do jantar, a criança vê o sinal de ÁGUA, reconhece a figura do copo, pratica com o adulto e, mais tarde, usa o sinal à mesa. A proposta adapta quatro níveis de Bloom a essa sequência. As missões, o álbum e a área Para a família já podem ser testados e ficam salvos no navegador. A demo reconhece letras estáticas; as palavras são confirmadas pelo adulto.
 
+## Experimentar o robô que mostra o que ajustar, as contas e o painel da escola
+
+Na branch `new-feat`, a prática das palavras das rotinas ganha um robô em 3D. Ele acena, conta 3, 2, 1 nos dedos, olha a criança fazer o sinal e mostra o resultado com figuras: uma estrela quando a câmera reconhece o sinal ou a figura do ajuste com uma legenda curta (Mais para cima, Mais devagar, Feche mais a mão). Fazer com uma mão um sinal de duas não tira o acerto. Ao lado, um replay desenha as mãos de quem gravou sobre as mãos do vídeo de referência. O adulto lê a dica em texto, reescrita pelo Gemini quando há chave configurada, e pode abrir ou fechar **Para o adulto: o que a câmera mediu**, com a nota de lugar, movimento, forma e direção da mão. No mini-desafio que abre a caixa do robô a cada três sinais, o mesmo robô confere as palavras; se a câmera não reconhecer, o adulto confirma.
+
+Em **Para a família → Abrir o espaço do adulto**, o responsável consulta qualquer sinal das rotinas, vê a ficha medida no vídeo (mãos, lugar, movimento e dedos), treina com a câmera recebendo uma nota por parâmetro e conversa com o tutor sobre situações do dia a dia. A página Para a família traz também **Sua parte nas missões**: em cada rotina que a criança começou, o adulto revê os sinais, marca quando praticaram juntos e quais sinais usaram em casa. O botão Treinar abre o sinal no espaço do adulto, e ele fica marcado como revisto quando a câmera reconhece. A página mostra ainda as etapas de cada sinal (viu, reconheceu, fez, usou em casa) e os sinais para relembrar. Com a **conta da família**, cada criança tem o próprio progresso, as tentativas ficam guardadas e a página Para a família mostra uma leitura do aprendizado. A família pode digitar o código de uma **escola** para compartilhar os resultados; a escola vê as crianças vinculadas, os sinais que pedem mais prática e os ajustes mais frequentes.
+
+Use três terminais a partir da raiz, com os ambientes de `back/` e de `testeMP/temporal/` preparados:
+
+```sh
+cd back && uv run --locked uvicorn main:app --host 127.0.0.1 --port 8000
+```
+
+```sh
+cd testeMP/temporal && .venv/bin/python serve.py artifacts/app-test-extras
+```
+
+```sh
+npm --prefix librAI run dev
+```
+
+Para comparar os modelos na mesma gravação, passe ao `serve.py` as pastas `artifacts/app-test-extras`, `artifacts/vl-pre40` e `artifacts/vl-scratch`, nessa ordem, e acrescente `#testar-processamento` ao endereço do Vite. Cada gravação mostra o que ajustar no sinal, com o replay, e um cartão de palpites por modelo. O veredito usa o primeiro modelo da lista.
+
+No botão **Conversar** do mapa (ou em `#conversa`), o robô conversa em Libras: sinaliza uma frase curta, faz uma pergunta e espera a resposta. A criança responde com um sinal para a câmera, quando o servidor de sinais está ligado, ou tocando na figura. A câmera compara o sinal com as respostas sugeridas e o robô pergunta se entendeu. Em **Ver como faz**, o robô mostra o sinal de cada resposta. Com a conta da família, a fala seguinte é escolhida pelo Gemini entre os 74 sinais que o robô sabe fazer, e só os ids dos sinais da conversa saem do navegador. Sem conta, sem chave ou no Pages, vale um roteiro local de seis perguntas. As frases são sequências curtas de sinais do V-LIBRASIL, sem a expressão do rosto, e ainda precisam da revisão de uma pessoa surda fluente em Libras.
+
+Em `#robo-sinais`, o robô faz cada um desses 74 sinais; nos sinais das rotinas, ao lado do vídeo da pessoa e no mesmo tempo do vídeo. As mãos do robô têm cinco dedos e seguem os pontos da mão medidos no vídeo; a palma e as pontas dos dedos são laranja para mostrar para onde a mão está virada. O robô ainda não reproduz a expressão do rosto e estima a profundidade das mãos, por isso o vídeo com a pessoa continua sendo a referência. Funciona sem servidor, também no build do Pages. [Exportar outros sinais](testeMP/temporal/README.md#7-exportar-o-movimento-para-o-robô)
+
+Em `#conversa-frases` há uma segunda conversa, para o adulto experimentar: a pessoa escreve em português, ou faz sinais para a câmera, e o robô responde com uma frase inteira de Libras, tirada de um banco de trechos reais do [SignVerse-2M](https://huggingface.co/datasets/SignerX/SignVerse-2M) (vídeos públicos sinalizados por pessoas, com a legenda em português). A tela mostra a legenda do trecho, o que o robô queria dizer e avisa quando a frase é só a mais próxima que o banco tem. Com a conta da família, o Gemini propõe a resposta e escolhe a frase entre as encontradas no banco; nesse caso o texto escrito é enviado ao modelo. Sem conta, o robô mostra a frase mais parecida com o que foi escrito. Com o servidor de sinais ligado, **Falar em Libras** grava três segundos, mostra os três sinais mais prováveis entre os 74 que o robô conhece e o sinal confirmado entra como palavra na fala; o reconhecedor entende um sinal isolado por vez, não frases. Em `#robo-sinais`, a mesma busca permite ver o robô repetir qualquer frase do banco. O banco fica só no computador, fora do Git, e é montado por um comando que baixa os 839 vídeos de Libras do conjunto (cerca de 49 GB de download, apagados depois da conversão). As frases vêm de aulas, palestras e vlogs para adultos, os pontos são 2D e a expressão do rosto fica de fora; a avaliação por pessoas surdas ainda não foi feita. [Montar o banco de frases](testeMP/temporal/README.md#9-montar-o-banco-de-frases-para-a-conversa)
+
+Para ter um painel de escola já preenchido, rode `uv run --locked python seed_demo.py` em `back/`. O feedback do sinal depende do arquivo de referências criado por `build_references.py`. Na versão do Pages, sem servidor, a prática continua com o espelho e a confirmação do adulto. [API de contas e tutor](back/README.md) · [Feedback do sinal](testeMP/temporal/README.md#6-dizer-o-que-ajustar-no-sinal) · [Relatório desta etapa](RELATORIO-TUTOR-IA.md)
+
 ## Rodar a demo localmente
 
 A plataforma é gerada a partir de `librAI/` em `pages/plataforma/` (a pasta fica fora do Git e o GitHub Actions a gera na publicação). A partir da raiz do repositório, com Node.js e Python 3 instalados:

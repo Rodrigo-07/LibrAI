@@ -5,11 +5,15 @@ import { SignCamera } from "@/components/camera/SignCamera";
 import { SignMedia } from "@/components/flow/SignMedia";
 import { SignThumb } from "@/components/flow/SignBits";
 import { ArrowLeftIcon, BarButton } from "@/components/flow/ui";
+import { AdultReport } from "@/components/coach/CoachPractice";
+import { SkeletonReplay } from "@/components/coach/SkeletonReplay";
 
 // Tela de teste dos modelos de sinais em estudo (testeMP/temporal). Mostra os
 // sinais das rotinas, o vídeo de referência e a webcam. A pessoa grava um sinal
-// e vê os palpites de cada modelo carregado no servidor de teste. É uma tela de
-// desenvolvimento: abre em #teste-sinais e não aparece no fluxo da criança.
+// e vê os palpites de cada modelo carregado no servidor de teste e, quando o
+// servidor tem as referências, o feedback do que ajustar. É uma tela de
+// desenvolvimento: abre em #teste-sinais ou #testar-processamento e não aparece
+// no fluxo da criança.
 
 const FPS = 12;          // mesma taxa dos clipes usados no treino
 const COUNTDOWN = 3;
@@ -81,7 +85,7 @@ export default function SignLabPage({ onBack }: { onBack: () => void }) {
     if (stale()) return;
     setPhase({name: "waiting"});
     try {
-      const result = await clip.finish(classOf(sign)!, focus);
+      const result = await clip.finish(classOf(sign)!, focus, sign.id);
       if (stale()) return;
       const attempt = {sign, result};
       setAttempts(list => [attempt, ...list]);
@@ -197,7 +201,7 @@ export default function SignLabPage({ onBack }: { onBack: () => void }) {
 
           {problem && <p role="alert" className="m-0 rounded-2xl border-2 border-[#d9857a] bg-[#fde8e4] text-[#8f2a1c] px-4 py-3">{problem}</p>}
           {clip.status === "OFFLINE" && <OfflineHelp />}
-          {shown && <ResultView attempt={shown} models={clip.models} focusCount={focus.length} />}
+          {shown && <ResultView attempt={shown} models={clip.models} focusCount={focus.length} hasReference={Boolean(clip.cards[shown.sign.id])} />}
           {attempts.length > 0 && <Tally attempts={attempts} />}
         </div>
       </main>
@@ -301,17 +305,50 @@ function OfflineHelp() {
   );
 }
 
-function ResultView({ attempt, models, focusCount }: { attempt: Attempt; models: LabModel[]; focusCount: number }) {
+function ResultView({ attempt, models, focusCount, hasReference }: { attempt: Attempt; models: LabModel[]; focusCount: number; hasReference: boolean }) {
   const { sign, result } = attempt;
   return (
     <section aria-labelledby="result-title" aria-live="polite" className="flex flex-col gap-3">
       <h2 id="result-title" className="font-head text-xl m-0">Resultado para {sign.label}</h2>
       <ClipStrip result={result} />
+      <FeedbackCard result={result} hasReference={hasReference} />
       {result.models.map(model => (
         <ModelCard key={model.name} model={model} sign={sign} focusCount={focusCount}
           classes={models.find(item => item.name === model.name)?.classes} />
       ))}
     </section>
+  );
+}
+
+// O que ajustar no sinal: a comparação do clipe com os vídeos de referência
+// (testeMP/temporal/feedback.py). O veredito junta essa comparação com o palpite
+// do primeiro modelo da lista.
+function FeedbackCard({ result, hasReference }: { result: ClipResult; hasReference: boolean }) {
+  const feedback = result.feedback ?? null;
+  const judge = result.models[0]?.name;
+  return (
+    <article className="rounded-3xl bg-white border-2 border-brand p-4 flex flex-col gap-3">
+      <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h3 className="m-0 font-head text-lg">O que ajustar no sinal</h3>
+        <span className="text-sm text-slate-600">
+          comparação com os vídeos de referência{judge ? <>; o veredito usa o palpite de <span className="font-mono">{judge}</span></> : null}
+        </span>
+      </header>
+      {!hasReference ? (
+        <p className="m-0 text-slate-600">
+          O servidor não tem referência para este sinal. Gere o arquivo com <code>build_references.py</code> e reinicie o servidor de teste.
+        </p>
+      ) : !feedback ? (
+        <p className="m-0 text-slate-600">A mão apareceu em poucos instantes e a comparação com o vídeo não foi feita. Grave de novo com as mãos dentro da imagem.</p>
+      ) : (
+        <div className="flex flex-col gap-4">
+          <div className="h-72 w-full max-w-md mx-auto">
+            <SkeletonReplay replay={feedback.replay} highlight={result.verdict === "ok" ? undefined : feedback.issues[0]?.group} className="w-full h-full" />
+          </div>
+          <AdultReport feedback={feedback} verdict={result.verdict ?? null} tip="" tipSource={null} />
+        </div>
+      )}
+    </article>
   );
 }
 

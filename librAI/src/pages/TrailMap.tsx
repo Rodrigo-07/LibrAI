@@ -1,3 +1,4 @@
+import { activeChild, useSession } from "@/domain/account/session";
 import { trails, Trail } from "@/domain/routine/trails";
 import { doneCount, isLearned, today, useProgress } from "@/domain/routine/progress";
 import { Mascot } from "@/components/flow/ui";
@@ -9,12 +10,16 @@ interface Props {
   onOpenFamily: () => void;
   onOpenAlbum: () => void;
   onOpenRobot: () => void;
+  onOpenChat: () => void;
+  onOpenAccount?: () => void;     // só no protótipo com servidor
 }
 
 // Mapa de trilhas pensado para a criança: figuras grandes, uma bolinha por sinal
 // e um único botão por trilha. As rotinas da casa vêm primeiro; o alfabeto
 // aparece depois, como ponte com o português. O texto é para o adulto.
-export function TrailMap({ onSelectTrail, onOpenFamily, onOpenAlbum, onOpenRobot }: Props) {
+export function TrailMap({ onSelectTrail, onOpenFamily, onOpenAlbum, onOpenRobot, onOpenChat, onOpenAccount }: Props) {
+  const session = useSession();
+  const child = activeChild(session);
   const progress = useProgress();
   const missionPending = progress.mission && progress.mission.used == null && progress.mission.date !== today();
   // Hora de acordar e Hora de dormir ficam lado a lado, abrindo e fechando o dia.
@@ -75,11 +80,23 @@ export function TrailMap({ onSelectTrail, onOpenFamily, onOpenAlbum, onOpenRobot
             Meu álbum
             <span className="rounded-full bg-white px-2 text-sm">{stickers}</span>
           </button>
+          <button type="button" onClick={onOpenChat}
+            className="flex items-center gap-2 rounded-full border-2 border-[#9cb1cd] bg-white px-4 py-2 font-head text-brand">
+            <span aria-hidden="true">🤟</span> Conversar
+          </button>
           <button type="button" onClick={onOpenFamily}
             className="relative flex items-center gap-2 rounded-full border-2 border-[#9cb1cd] bg-white px-4 py-2 font-head text-brand">
             Para a família
             {missionPending && <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#c75608]" aria-label="Missão esperando resposta" />}
           </button>
+          {onOpenAccount && (
+            <button type="button" onClick={onOpenAccount}
+              aria-label={child ? `Conta: ${child.name} está brincando` : session.me ? "Conta: escolher quem vai brincar" : "Entrar ou criar conta"}
+              className="flex items-center gap-2 rounded-full border-2 border-[#9cb1cd] bg-white pl-1.5 pr-4 py-1 font-head text-brand">
+              <span className="w-9 h-9 rounded-full bg-sky grid place-items-center text-xl" aria-hidden="true">{child?.avatar || "👤"}</span>
+              {child ? child.name : session.me ? "Quem brinca?" : "Entrar"}
+            </button>
+          )}
           </div>
         </div>
       </header>

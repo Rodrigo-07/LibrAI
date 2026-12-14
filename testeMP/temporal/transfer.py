@@ -20,8 +20,8 @@ HAND = 66  # pulso (2) + forma (21 × 3) + presença (1)
 STEPS = 32
 
 
-def active_span(x, threshold=0.25):
-    """Corta o repouso: mantém o trecho em que algum pulso se afastou de onde começou e terminou."""
+def active_range(x, threshold=0.25):
+    """Início e fim do trecho em que algum pulso se afastou de onde começou e terminou."""
     moved = np.zeros(len(x), dtype=bool)
     for offset in (0, 64):
         seen = x[:, offset + 63] > 0
@@ -32,7 +32,13 @@ def active_span(x, threshold=0.25):
         away = np.minimum(np.linalg.norm(wrist - first, axis=1), np.linalg.norm(wrist - last, axis=1))
         moved |= seen & (away > threshold)
     index = np.flatnonzero(moved)
-    return x if len(index) < 4 else x[max(index[0] - 2, 0):index[-1] + 3]
+    return (0, len(x)) if len(index) < 4 else (max(index[0] - 2, 0), index[-1] + 3)
+
+
+def active_span(x, threshold=0.25):
+    """Corta o repouso do começo e do fim do clipe."""
+    start, stop = active_range(x, threshold)
+    return x[start:stop]
 
 
 def hand_features(x, trim_rest=False):

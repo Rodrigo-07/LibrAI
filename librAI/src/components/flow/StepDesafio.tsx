@@ -8,6 +8,8 @@ import { SignName } from "./SignBits";
 import { ArrowLeftIcon, BarButton, ScreenTitle, SkipLink } from "./ui";
 import { LockedChest } from "./Rewards";
 import { Mascot } from "./Robot";
+import { HAS_SERVER } from "@/services/api";
+import { WordPractice } from "./StepFazerJunto";
 
 const shuffle = <T,>(items: T[]) => {
   const result = [...items];
@@ -34,8 +36,9 @@ interface Props {
 // Mini-desafio a cada 3 sinais: "o robô esqueceu!". As cenas da caixa voltam
 // sem o vídeo, o robô fica com cara de dúvida e a criança ensina o sinal para
 // ele. Cada cena gira uma chave num cadeado da caixa; a caixa abre sempre no
-// fim. Letras estáticas são conferidas pelo
-// modelo; nos outros sinais, o adulto confere. O robô de ajuda mostra o vídeo.
+// fim. Letras estáticas são conferidas pelo modelo. Com o servidor de sinais
+// ligado, as palavras das rotinas também: o robô olha o clipe e confere. Nos
+// outros casos, o adulto confere. O robô de ajuda mostra o vídeo.
 export function StepDesafio({ trail, signs, onTip, onCelebrate, onDone }: Props) {
   const order = useMemo(() => shuffle(signs), [signs]);
   const [round, setRound] = useState(0);
@@ -43,6 +46,7 @@ export function StepDesafio({ trail, signs, onTip, onCelebrate, onDone }: Props)
   const [helped, setHelped] = useState<Record<string, boolean>>({});
   const [cameraOn, setCameraOn] = useState(true);
   const [help, setHelp] = useState<Sign | null>(null);
+  const [coached, setCoached] = useState(false);
   const finished = round >= order.length;
   const sign = order[Math.min(round, order.length - 1)];
   const result = results[sign.id];
@@ -51,8 +55,10 @@ export function StepDesafio({ trail, signs, onTip, onCelebrate, onDone }: Props)
 
   useEffect(() => {
     if (finished || result) return;
-    onTip(`O robô esqueceu o sinal desta cena! A criança ensina: faz o sinal ${judged ? "para a câmera (o ✅ aparece quando ela reconhece)" : "para você, que confere e toca em ✅"}. Se ela não lembrar, o robô de ajuda mostra o vídeo. Cada cena abre um cadeado da caixa.`);
-  }, [finished, result, judged, onTip]);
+    onTip(`O robô esqueceu o sinal desta cena! A criança ensina: ${coached
+      ? "toquem em 🎬, o robô conta 3, 2, 1 e olha o sinal; se a câmera não reconhecer, você confere e toca em ✅"
+      : `faz o sinal ${judged ? "para a câmera (o ✅ aparece quando ela reconhece)" : "para você, que confere e toca em ✅"}`}. Se ela não lembrar, o robô de ajuda mostra o vídeo. Cada cena abre um cadeado da caixa.`);
+  }, [finished, result, judged, coached, onTip]);
 
   // Cada cena: a chave gira no cadeado e a próxima cena entra sozinha.
   useEffect(() => {
@@ -76,6 +82,12 @@ export function StepDesafio({ trail, signs, onTip, onCelebrate, onDone }: Props)
   }
 
 
+  const stage = (
+    <CameraStage sign={sign} on={cameraOn} onToggle={() => setCameraOn(on => !on)} done={!!result && result !== "pulou"}
+      onMatch={() => { if (!result) finish("camera"); }} onTip={onTip} robot
+      placeholder={<span className="h-full grid place-items-center text-[8rem]" aria-hidden="true">🙋</span>} />
+  );
+
   return (
     <>
       <ScreenTitle>Desafio: o robô esqueceu o sinal desta cena. {Math.min(round + 1, order.length)} de {order.length}</ScreenTitle>
@@ -98,9 +110,9 @@ export function StepDesafio({ trail, signs, onTip, onCelebrate, onDone }: Props)
           <p className="m-0 font-head text-2xl min-h-[2rem]">{result ? <SignName sign={sign} /> : ""}</p>
         </Panel>
         <Panel>
-          <CameraStage sign={sign} on={cameraOn} onToggle={() => setCameraOn(on => !on)} done={!!result && result !== "pulou"}
-            onMatch={() => { if (!result) finish("camera"); }} onTip={onTip} robot
-            placeholder={<span className="h-full grid place-items-center text-[8rem]" aria-hidden="true">🙋</span>} />
+          {HAS_SERVER && sign.kind === "word" && cameraOn && !result
+            ? <WordPractice key={sign.id} sign={sign} onTip={onTip} onPassed={() => finish("camera")} onMiss={() => {}} onCoached={setCoached} fallback={stage} />
+            : stage}
           {judged && <p className="m-0 text-sm text-slate-600">A câmera confere a forma da mão.</p>}
         </Panel>
       </div>

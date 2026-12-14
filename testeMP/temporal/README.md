@@ -101,6 +101,57 @@ Para cada modelo, o resultado traz os cinco palpites entre os sinais da platafor
 
 O servidor escuta em `ws://127.0.0.1:8001` e só aceita páginas abertas no mesmo computador. Use `--port` para trocar a porta e `VITE_SIGN_LAB_WS_URL` para apontar a tela para outro endereço. A CPU basta: em um Mac Apple Silicon, o rastreamento levou cerca de 30 milissegundos por quadro e a classificação de um clipe por três modelos, 150 milissegundos. A tela fica fora da versão publicada no Pages.
 
+## 6. Dizer o que ajustar no sinal
+
+`feedback.py` compara o clipe gravado com os vídeos de referência do sinal pedido e devolve o que ajustar, separado pelos parâmetros da Libras: mãos usadas, lugar do sinal, movimento, forma da mão e direção da mão. Ele corta o repouso, alinha os dois clipes no tempo, também testa o clipe espelhado (para quem sinaliza com a mão esquerda) e só aponta um desvio quando ele passa da variação medida entre os três articuladores de referência. A resposta traz no máximo três ajustes, uma nota de 0 a 100 por parâmetro e os dois esqueletos alinhados, que a plataforma desenha como replay.
+
+Prepare as referências uma vez. O primeiro caminho é a pasta de vídeos do V-Librasil; o segundo, opcional, é a pasta com os vídeos do INES usados nos seis sinais sem classe no V-Librasil.
+
+```sh
+.venv/bin/python build_references.py ../../../Vlibras/v-librasil/videos ../../../Vlibras/ines-app/videos
+.venv/bin/python serve.py artifacts/app-test-extras
+```
+
+Com `artifacts/references.npz` presente, `serve.py` aceita o campo `sign` (o id do sinal na plataforma) na mensagem `end` e acrescenta à resposta o `verdict` (`ok`, `quase` ou `tentar`) e o `feedback`. O veredito usa o classificador e um veto da comparação: a mão longe do lugar do sinal impede o acerto, porque o classificador quase não reage ao lugar. As mãos usadas ficam fora do veredito: quem faz com uma mão um sinal de duas ainda acerta. `send_video.py` envia um vídeo ao servidor como se fosse a webcam, para testar sem câmera.
+
+`evaluate_feedback.py` mede três coisas: quantos clipes corretos recebem algum aviso, quantos erros injetados (mão deslocada, movimento encolhido, mão aberta ou girada, mão removida) são apontados e quão bem o conjunto separa o sinal pedido dos outros 29. [Resultados medidos](RESULTADOS.md#feedback-do-sinal)
+
+## 7. Exportar o movimento para o robô
+
+`export_robot_signs.py` rastreia o vídeo que a plataforma mostra (o `Articulador1` do V-Librasil) com o MediaPipe Holistic, a até 30 quadros por segundo, e grava um arquivo por sinal, a 15 quadros por segundo, em `librAI/public/robo-sinais/`. Sem `--signs`, exporta os sinais das rotinas (`app_signs.json`) e as palavras da conversa com o robô (`robot_vocab.json`); para o robô aprender outra palavra, acrescente nesse arquivo o id, a glosa, o nome do vídeo e um emoji. Cada quadro traz os 21 pontos de cada mão e os cotovelos, em larguras de ombro a partir do centro dos ombros. Falhas de rastreio de até 0,3 s são preenchidas e o clipe é cortado no trecho em que as mãos estão levantadas.
+
+```sh
+.venv/bin/python export_robot_signs.py --videos ../../../Vlibras/v-librasil/videos
+.venv/bin/python export_robot_signs.py --videos ../../../Vlibras/v-librasil/videos --signs agua mae
+```
+
+Com `--signs`, só os sinais informados são refeitos e a lista da página mantém os demais. O robô da plataforma desenha a mão diretamente sobre esses pontos (um tubo por osso, uma esfera por articulação e a palma), em vez de girar os ossos de um esqueleto, e posiciona os braços do ombro até o pulso. A página `#robo-sinais` toca o robô no tempo do vídeo. Na conversa (`#conversa`), os sinais de uma frase são emendados: o arquivo de cada sinal traz quanto repouso há antes e depois (`lead` e `tail`), e a plataforma corta esse repouso e liga um sinal ao outro. A expressão do rosto fica de fora e a profundidade entre as duas mãos é estimada.
+
+## 8. Testar frases contínuas do SignVerse-2M
+
+O [SignVerse-2M](https://huggingface.co/datasets/SignerX/SignVerse-2M) reúne pontos do DWPose e legendas de vídeos públicos em mais de 55 línguas de sinais, com licença CC BY-NC 4.0. Para Libras (`bzs`) há 839 vídeos, cerca de 101 horas segundo o YouTube-SL-25, de onde vêm os vídeos. `convert_signverse.py` transforma cada trecho de legenda de uma amostra em uma frase para o robô:
+
+```sh
+mkdir amostra && tar -xf Sign_DWPose_NPZ_000489.tar -C amostra
+.venv/bin/python convert_signverse.py amostra
+```
+
+As frases vão para `librAI/public/robo-frases/`, que fica fora do Git por serem pontos de pessoas reais, e aparecem na página `#robo-sinais` com a legenda em português. Os pontos do conjunto são 2D, então a mão do robô fica sem profundidade. O arquivo de quadros usa pickle; o conversor só aceita arrays do numpy ao abri-lo. Legendas com todos os trechos do mesmo tamanho são marcadas como `uniforme`: foram divididas por igual e não acompanham os sinais.
+
+## 9. Montar o banco de frases para a conversa
+
+`build_phrase_bank.py` baixa, um a um, os 98 arquivos `.tar` do SignVerse-2M que têm vídeos de Libras (cerca de 49 GB no total), converte as frases de cada vídeo e apaga o arquivo baixado:
+
+```sh
+.venv/bin/python build_phrase_bank.py --jobs 4
+```
+
+O resultado vai para `back/frases/`, fora do Git: um `.npy` por vídeo, com os pontos 2D das duas mãos a 12 quadros por segundo, e `index.jsonl`, com uma linha por frase (legenda, duração, se a legenda acompanha os sinais e onde a frase está no `.npy`). Ficam os trechos de 1,5 a 10 segundos em que o corpo e as mãos aparecem. O comando pode ser interrompido e retomado: `done.txt` guarda os arquivos já convertidos. Com `--limit 2`, baixa só dois arquivos para um teste rápido. O download usa o `curl` do sistema; uma conexão parada por um minuto é abandonada e retomada de onde o arquivo parou.
+
+Na execução de 13 de dezembro de 2026, os 98 arquivos renderam 42.330 frases de 797 vídeos, cerca de 56 horas de sinalização, em 398 MB. Os outros 42 vídeos não tinham trechos aproveitáveis. Em 336 frases a legenda foi dividida por igual (`uniforme`); a conversa só as usa quando não há outra.
+
+A API lê esse banco e serve a busca e a conversa de `#conversa-frases` ([rotas](../../back/README.md)). `test_signverse.py` confere que um banco escrito pelo conversor é lido pela API.
+
 ## Limite para uso contínuo
 
 Esta etapa aprende **qual expressão está no clipe**. O classificador fechado sempre distribui o escore entre as classes conhecidas. Para usar a webcam continuamente, o próximo experimento precisa de janelas temporais, rejeição de pausas e gestos desconhecidos, e avaliação de inícios, fins e repetições em gravações contínuas de pessoas novas. A primeira execução do Transformer acertou 12 de 1.359 clipes do articulador reservado para teste. [Resultados e histórico das 50 épocas](RESULTADOS.md)

@@ -6,11 +6,27 @@ import { AlbumPage } from "@/pages/AlbumPage";
 import { RobotPage } from "@/pages/RobotPage";
 import { useProgress } from "@/domain/routine/progress";
 import { Trail } from "@/domain/routine/trails";
+import { HAS_SERVER } from "@/services/api";
+import { useSession } from "@/domain/account/session";
+
+// Conta, espaço do adulto e painel da escola dependem do servidor; ficam fora do Pages.
+const AccountPage = HAS_SERVER ? lazy(() => import("@/pages/AccountPage").then(module => ({default: module.AccountPage}))) : null;
+const ParentsPage = HAS_SERVER ? lazy(() => import("@/pages/ParentsPage").then(module => ({default: module.ParentsPage}))) : null;
+const SchoolPage = HAS_SERVER ? lazy(() => import("@/pages/SchoolPage").then(module => ({default: module.SchoolPage}))) : null;
 
 // Tela de teste dos modelos de sinais em estudo, aberta por #teste-sinais. Ela depende
 // do servidor local de testeMP/temporal, então fica fora da versão do Pages.
-const LAB_HASH = "#teste-sinais";
+const LAB_HASHES = ["#teste-sinais", "#testar-processamento"];
 const SignLabPage = import.meta.env.VITE_RECOGNIZER === "browser" ? null : lazy(() => import("@/pages/SignLabPage"));
+
+// Protótipo do robô repetindo sinais, aberto por #robo-sinais. Não depende do servidor.
+const SignRobotLab = lazy(() => import("@/pages/SignRobotLab"));
+
+// Conversa em Libras com o robô. Abre pelo botão Conversar do mapa ou por #conversa.
+const ChatPage = lazy(() => import("@/pages/ChatPage"));
+const PhraseChatPage = lazy(() => import("@/pages/PhraseChatPage"));
+
+const MascotLab = import.meta.env.DEV ? lazy(() => import("@/pages/MascotLab")) : null;
 
 function useHash() {
   const [hash, setHash] = useState(() => window.location.hash);
@@ -22,12 +38,17 @@ function useHash() {
   return hash;
 }
 
-type View = { name: "map" } | { name: "session"; trail: Trail } | { name: "family" } | { name: "album" } | { name: "robot" };
+type View = { name: "map" } | { name: "session"; trail: Trail } | { name: "family" } | { name: "album" } | { name: "robot" } | { name: "account" } | { name: "parents" } | { name: "chat" };
 
 function App() {
   const [view, setView] = useState<View>({name: "map"});
+  // Sinal que a missão da família pediu para treinar no espaço do adulto.
+  const [parentSign, setParentSign] = useState<string | undefined>();
   const hash = useHash();
+  const session = useSession();
   const toMap = () => { setView({name: "map"}); window.scrollTo({top: 0}); };
+  const go = (name: "family" | "album" | "robot" | "account" | "parents" | "chat") => { setView({name} as View); window.scrollTo({top: 0}); };
+  const isSchool = session.me?.user.role === "school";
   // O tema ganho na caixa surpresa vale para todas as telas com .theme-bg.
   const theme = useProgress().rewards.theme;
   useEffect(() => {
@@ -35,13 +56,22 @@ function App() {
     else delete document.documentElement.dataset.theme;
   }, [theme]);
 
-  if (SignLabPage && hash === LAB_HASH) return <Suspense fallback={null}><SignLabPage onBack={() => { window.location.hash = ""; }} /></Suspense>;
+  if (SignLabPage && LAB_HASHES.includes(hash)) return <Suspense fallback={null}><SignLabPage onBack={() => { window.location.hash = ""; }} /></Suspense>;
+  if (hash === "#robo-sinais") return <Suspense fallback={null}><SignRobotLab onBack={() => { window.location.hash = ""; }} /></Suspense>;
+  if (hash === "#conversa-frases") return <Suspense fallback={null}><PhraseChatPage onBack={() => { window.location.hash = "#robo-sinais"; }} /></Suspense>;
+  if (hash === "#conversa") return <Suspense fallback={null}><ChatPage onBack={() => { window.location.hash = ""; }} /></Suspense>;
+  if (MascotLab && hash === "#mascote") return <Suspense fallback={null}><MascotLab /></Suspense>;
+  if (AccountPage && view.name === "account") return <Suspense fallback={null}><AccountPage onBack={toMap} onOpenSchool={toMap} /></Suspense>;
+  // A conta da escola abre direto no painel das famílias.
+  if (SchoolPage && isSchool) return <Suspense fallback={null}><SchoolPage onOpenAccount={() => go("account")} /></Suspense>;
+  if (ParentsPage && view.name === "parents") return <Suspense fallback={null}><ParentsPage key={parentSign ?? ""} startSign={parentSign} onBack={() => go("family")} onOpenAccount={() => go("account")} /></Suspense>;
   if (view.name === "session") return <TrailSession key={view.trail.id} trail={view.trail} onExit={toMap} onOpenAlbum={() => { setView({name: "album"}); window.scrollTo({top: 0}); }} />;
-  if (view.name === "family") return <FamilyPage onBack={toMap} />;
+  if (view.name === "family") return <FamilyPage onBack={toMap} onOpenParents={HAS_SERVER ? signId => { setParentSign(signId); go("parents"); } : undefined} onOpenAccount={HAS_SERVER ? () => go("account") : undefined} />;
   if (view.name === "album") return <AlbumPage onBack={toMap} />;
   if (view.name === "robot") return <RobotPage onBack={toMap} />;
-  return <TrailMap onSelectTrail={trail => setView({name: "session", trail})} onOpenFamily={() => setView({name: "family"})}
-    onOpenAlbum={() => setView({name: "album"})} onOpenRobot={() => { setView({name: "robot"}); window.scrollTo({top: 0}); }} />;
+  if (view.name === "chat") return <Suspense fallback={null}><ChatPage onBack={toMap} /></Suspense>;
+  return <TrailMap onSelectTrail={trail => setView({name: "session", trail})} onOpenFamily={() => go("family")} onOpenAlbum={() => go("album")}
+    onOpenRobot={() => go("robot")} onOpenChat={() => go("chat")} onOpenAccount={HAS_SERVER ? () => go("account") : undefined} />;
 }
 
 export default App;
