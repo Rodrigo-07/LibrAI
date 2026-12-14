@@ -10,14 +10,13 @@ interface Props {
   onOpenFamily: () => void;
   onOpenAlbum: () => void;
   onOpenRobot: () => void;
-  onOpenChat: () => void;
   onOpenAccount?: () => void;     // só no protótipo com servidor
 }
 
 // Mapa de trilhas pensado para a criança: figuras grandes, uma bolinha por sinal
 // e um único botão por trilha. As rotinas da casa vêm primeiro; o alfabeto
 // aparece depois, como ponte com o português. O texto é para o adulto.
-export function TrailMap({ onSelectTrail, onOpenFamily, onOpenAlbum, onOpenRobot, onOpenChat, onOpenAccount }: Props) {
+export function TrailMap({ onSelectTrail, onOpenFamily, onOpenAlbum, onOpenRobot, onOpenAccount }: Props) {
   const session = useSession();
   const child = activeChild(session);
   const progress = useProgress();
@@ -69,7 +68,7 @@ export function TrailMap({ onSelectTrail, onOpenFamily, onOpenAlbum, onOpenRobot
             <span className="hidden sm:inline">Meu robô</span>
           </button>
           <button type="button" onClick={onOpenAlbum} aria-label={`Meu álbum: ${stickers} figurinhas`}
-            className="relative flex items-center gap-2 rounded-full bg-sun border-2 border-gold pl-2 pr-4 py-1.5 font-head text-deep shadow-[0_4px_0_#c99620] active:translate-y-0.5">
+            className="relative flex items-center gap-2 rounded-full bg-white border-2 border-[#9cb1cd] pl-2 pr-3 py-1 font-head text-brand">
             <svg viewBox="0 0 32 32" className="w-8 h-8" aria-hidden="true">
               <rect x="4" y="5" width="22" height="24" rx="3" fill="#1d458d" />
               <rect x="7" y="3" width="21" height="24" rx="3" fill="#fff" stroke="#12295a" strokeWidth="2" />
@@ -78,11 +77,7 @@ export function TrailMap({ onSelectTrail, onOpenFamily, onOpenAlbum, onOpenRobot
               <rect x="10" y="18" width="7" height="6" rx="1.5" fill="none" stroke="#c6d7ea" strokeDasharray="2 1.5" />
             </svg>
             Meu álbum
-            <span className="rounded-full bg-white px-2 text-sm">{stickers}</span>
-          </button>
-          <button type="button" onClick={onOpenChat}
-            className="flex items-center gap-2 rounded-full border-2 border-[#9cb1cd] bg-white px-4 py-2 font-head text-brand">
-            <span aria-hidden="true">🤟</span> Conversar
+            <span className="rounded-full bg-sky text-deep px-2 text-sm">{stickers}</span>
           </button>
           <button type="button" onClick={onOpenFamily}
             className="relative flex items-center gap-2 rounded-full border-2 border-[#9cb1cd] bg-white px-4 py-2 font-head text-brand">
