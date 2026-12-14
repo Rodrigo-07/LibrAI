@@ -21,26 +21,40 @@ export interface Mission {
   used: boolean | null;  // resposta da família no dia seguinte
 }
 
+// Caixas surpresa: quantas a criança já abriu e o que está usando agora.
+export interface Rewards {
+  boxes?: string[];          // caixas do robô já abertas, como "acordar:0"
+  earned?: string[];         // enfeites que o robô já ganhou (ficam mesmo se a trilha recomeçar)
+  finished?: string[];       // trilhas que a criança levou até o fim
+  themes?: string[];         // fundos que a criança escolheu nas caixas
+  accessory: string | null;  // enfeite do mascote
+  theme: string | null;      // fundo das telas da criança
+  themesSeen?: number;       // fundos liberados que a criança já viu aparecer
+}
+
 interface State {
   signs: Record<string, SignProgress>;
   mission: Mission | null;
+  rewards: Rewards;
 }
 
 // Sem conta, o progresso fica numa chave única. Com conta, cada criança tem a sua
 // e a conta copia cada mudança para o servidor (veja domain/account/session.ts).
 const BASE_KEY = "librai.app.progress.v1";
 let key = BASE_KEY;
+const NO_REWARDS: Rewards = {boxes: [], earned: [], finished: [], accessory: null, theme: null};
 const listeners = new Set<() => void>();
 let onWrite: ((state: State) => void) | null = null;
 
+// Vale para o que vem do navegador e do servidor: progresso antigo não tem as caixas do robô.
 const clean = (parsed: unknown): State => {
   const value = parsed && typeof parsed === "object" ? parsed as Partial<State> : {};
-  return {signs: value.signs || {}, mission: value.mission || null};
+  return {signs: value.signs || {}, mission: value.mission || null, rewards: {...NO_REWARDS, ...value.rewards}};
 };
 
 function read(): State {
   try { return clean(JSON.parse(localStorage.getItem(key) || "null")); } catch { /* ignora dados corrompidos */ }
-  return {signs: {}, mission: null};
+  return clean(null);
 }
 
 let state: State = read();
@@ -99,11 +113,46 @@ export function answerMission(used: boolean | null) {
 export function resetTrail(trail: Trail) {
   const signs = {...state.signs};
   for (const sign of trail.signs) delete signs[sign.id];
-  write({...state, signs});
+  // As caixas da trilha voltam a ficar trancadas; os enfeites ganhos continuam.
+  const boxes = (state.rewards.boxes ?? []).filter(key => !key.startsWith(`${trail.id}:`));
+  write({...state, signs, rewards: {...state.rewards, boxes}});
 }
 
 export function resetProgress() {
-  write({signs: {}, mission: null});
+  write({signs: {}, mission: null, rewards: NO_REWARDS});
+}
+
+// Abrir a caixa já veste o enfeite no robô: a mudança aparece na hora.
+export function openBox(key: string, accessoryId: string | null) {
+  const boxes = state.rewards.boxes ?? [];
+  if (boxes.includes(key)) return;
+  const earned = state.rewards.earned ?? [];
+  write({...state, rewards: {
+    ...state.rewards, boxes: [...boxes, key],
+    earned: accessoryId && !earned.includes(accessoryId) ? [...earned, accessoryId] : earned,
+    accessory: accessoryId ?? state.rewards.accessory,
+  }});
+}
+
+// Segunda caixa da trilha: a criança escolhe o fundo, que já fica em uso.
+export function chooseTheme(key: string, themeId: string) {
+  const boxes = state.rewards.boxes ?? [];
+  const themes = state.rewards.themes ?? [];
+  write({...state, rewards: {...state.rewards,
+    boxes: boxes.includes(key) ? boxes : [...boxes, key],
+    themes: themes.includes(themeId) ? themes : [...themes, themeId],
+    theme: themeId}});
+}
+
+// Repetir uma trilha já concluída: as caixas dela trancam de novo (os prêmios ficam).
+export function relockBoxes(trailId: string) {
+  const boxes = state.rewards.boxes ?? [];
+  if (!boxes.some(key => key.startsWith(`${trailId}:`))) return;
+  write({...state, rewards: {...state.rewards, boxes: boxes.filter(key => !key.startsWith(`${trailId}:`))}});
+}
+
+export function equip(kind: "acessorio" | "tema", id: string | null) {
+  write({...state, rewards: kind === "tema" ? {...state.rewards, theme: id} : {...state.rewards, accessory: id}});
 }
 
 export const today = () => new Date().toLocaleDateString("sv");

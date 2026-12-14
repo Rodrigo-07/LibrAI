@@ -66,14 +66,18 @@ export function TrailEnd({ trail, signs, onNext }: { trail: Trail; signs: Sign[]
   return (
     <>
       <ScreenTitle>Trilha {trail.name} concluída</ScreenTitle>
-      <section className="flex flex-col items-center gap-3">
-        <Mascot className="jump w-28 md:w-36" />
+      {/* Comemoração: o robô enfeitado no fundo que a criança escolheu e as figurinhas da trilha. */}
+      <section className="flex flex-col items-center gap-5 w-full max-w-4xl">
+        <div className="relative">
+          <span className="rays absolute -inset-8 rounded-full" aria-hidden="true" />
+          <Mascot className="jump relative w-28 sm:w-36 md:w-40" />
+        </div>
         <p className="pop m-0 font-head font-bold text-[clamp(2rem,7vw,3.5rem)] leading-none text-brand">Trilha concluída!</p>
-        <ul className="flex flex-wrap justify-center gap-2 m-0 p-0 list-none" aria-label="Sinais da trilha">
-          {signs.map((s, i) => (
-            <li key={s.id} className={`w-20 sm:w-24 rounded-xl overflow-hidden border-4 border-white bg-white shadow ${i % 2 ? "rotate-2" : "-rotate-2"}`}>
+        <ul className="flex flex-wrap justify-center gap-3 m-0 p-0 list-none" aria-label="Sinais aprendidos na trilha">
+          {trail.signs.filter(s => isLearned(progress, s) || signs.includes(s)).map((s, i) => (
+            <li key={s.id} aria-label={s.label} className="pop-seq relative w-24 sm:w-28 rounded-2xl overflow-hidden border-4 border-white bg-white shadow" style={{animationDelay: `${0.3 + i * 0.12}s`}}>
               <ScenePanel sign={s} />
-              <span className="block font-head text-[11px] sm:text-xs leading-tight py-1 px-0.5">{s.label}</span>
+              {isLearned(progress, s) && <span className="absolute top-0.5 right-0.5 text-lg drop-shadow" aria-hidden="true">⭐</span>}
             </li>
           ))}
         </ul>

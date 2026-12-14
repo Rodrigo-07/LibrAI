@@ -1,6 +1,6 @@
 // Trilhas do fluxo da criança (Posicionamento, pp. 5 e 6).
 // As rotinas da casa são as trilhas principais. O alfabeto vem depois, como
-// ponte com o português. Cada trilha tem seis sinais em sequência:
+// ponte com o português. Cada trilha tem seis ou sete sinais em sequência:
 // Ver, Reconhecer e Praticar; no fim vêm o desafio e a missão da família.
 
 // Um vídeo pode ter partes: BOM DIA, no dicionário do INES, é BOM seguido de DIA.
@@ -94,9 +94,10 @@ export const trails: Trail[] = [
       word("frio", "ESTOU COM FRIO", "FRIO", "🥶", vl("Frio")),
       word("medo", "ESTOU COM MEDO", "MEDO", "😨", vl("Com medo")),
       word("triste", "ESTOU TRISTE", "TRISTE", "😢", vl("Triste")),
+      word("raiva", "ESTOU ZANGADO", "ZANGADO", "😠", ines(["zangado", "ZANGADO"])),
       word("ajudar", "ME AJUDA", "AJUDA", "🤝", vl("Ajudar")),
     ],
-    mission: "Quando a criança chorar ou ficar chateada, perguntem em Libras: DOR? FRIO? MEDO? Esperem que ela mostre com o sinal.",
+    mission: "Quando a criança chorar ou ficar chateada, perguntem em Libras: DOR? FRIO? MEDO? ZANGADO? Esperem que ela mostre com o sinal.",
   },
   {
     id: "dormir", group: "rotina", name: "Hora de dormir", icon: "🌙", color: "#a9b4f2",

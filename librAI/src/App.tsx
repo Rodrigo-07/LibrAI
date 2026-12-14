@@ -3,6 +3,8 @@ import { TrailMap } from "@/pages/TrailMap";
 import { TrailSession } from "@/pages/TrailSession";
 import { FamilyPage } from "@/pages/FamilyPage";
 import { AlbumPage } from "@/pages/AlbumPage";
+import { RobotPage } from "@/pages/RobotPage";
+import { useProgress } from "@/domain/routine/progress";
 import { Trail } from "@/domain/routine/trails";
 import { HAS_SERVER } from "@/services/api";
 import { useSession } from "@/domain/account/session";
@@ -36,15 +38,21 @@ function useHash() {
   return hash;
 }
 
-type View = { name: "map" } | { name: "session"; trail: Trail } | { name: "family" } | { name: "album" } | { name: "account" } | { name: "parents" } | { name: "chat" };
+type View = { name: "map" } | { name: "session"; trail: Trail } | { name: "family" } | { name: "album" } | { name: "robot" } | { name: "account" } | { name: "parents" } | { name: "chat" };
 
 function App() {
   const [view, setView] = useState<View>({name: "map"});
   const hash = useHash();
   const session = useSession();
   const toMap = () => { setView({name: "map"}); window.scrollTo({top: 0}); };
-  const go = (name: "family" | "album" | "account" | "parents" | "chat") => { setView({name}); window.scrollTo({top: 0}); };
+  const go = (name: "family" | "album" | "robot" | "account" | "parents" | "chat") => { setView({name} as View); window.scrollTo({top: 0}); };
   const isSchool = session.me?.user.role === "school";
+  // O tema ganho na caixa surpresa vale para todas as telas com .theme-bg.
+  const theme = useProgress().rewards.theme;
+  useEffect(() => {
+    if (theme) document.documentElement.dataset.theme = theme;
+    else delete document.documentElement.dataset.theme;
+  }, [theme]);
 
   if (SignLabPage && LAB_HASHES.includes(hash)) return <Suspense fallback={null}><SignLabPage onBack={() => { window.location.hash = ""; }} /></Suspense>;
   if (hash === "#robo-sinais") return <Suspense fallback={null}><SignRobotLab onBack={() => { window.location.hash = ""; }} /></Suspense>;
@@ -58,9 +66,10 @@ function App() {
   if (view.name === "session") return <TrailSession key={view.trail.id} trail={view.trail} onExit={toMap} onOpenAlbum={() => { setView({name: "album"}); window.scrollTo({top: 0}); }} />;
   if (view.name === "family") return <FamilyPage onBack={toMap} onOpenParents={HAS_SERVER ? () => go("parents") : undefined} onOpenAccount={HAS_SERVER ? () => go("account") : undefined} />;
   if (view.name === "album") return <AlbumPage onBack={toMap} />;
+  if (view.name === "robot") return <RobotPage onBack={toMap} />;
   if (view.name === "chat") return <Suspense fallback={null}><ChatPage onBack={toMap} /></Suspense>;
-  return <TrailMap onSelectTrail={trail => setView({name: "session", trail})} onOpenFamily={() => setView({name: "family"})} onOpenAlbum={() => setView({name: "album"})} onOpenChat={() => go("chat")}
-    onOpenAccount={HAS_SERVER ? () => go("account") : undefined} />;
+  return <TrailMap onSelectTrail={trail => setView({name: "session", trail})} onOpenFamily={() => go("family")} onOpenAlbum={() => go("album")}
+    onOpenRobot={() => go("robot")} onOpenChat={() => go("chat")} onOpenAccount={HAS_SERVER ? () => go("account") : undefined} />;
 }
 
 export default App;
