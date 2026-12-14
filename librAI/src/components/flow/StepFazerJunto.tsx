@@ -26,6 +26,7 @@ export function StepFazerJunto({ sign, onTip, onCelebrate, onDone }: Props) {
   const [cameraOn, setCameraOn] = useState(true);
   const [coached, setCoached] = useState(false);
   const [replays, setReplays] = useState(0);
+  const [matched, setMatched] = useState(false);
   const judged = isRecognized(sign);
 
   useEffect(() => {
@@ -34,11 +35,18 @@ export function StepFazerJunto({ sign, onTip, onCelebrate, onDone }: Props) {
       return;
     }
     onTip(judged
-      ? "Ligue a câmera 📷: o balão mostra o que ajustar e a tela avança quando a câmera reconhece a letra. Sem câmera, façam juntos e toquem em 👍."
+      ? "Ligue a câmera 📷: o balão mostra o que ajustar e o botão Avançar aparece quando a câmera reconhece a letra. Sem câmera, façam juntos e toquem em 👍."
       : `Façam juntos o sinal de ${sign.label}, olhando o vídeo. Com a câmera ligada, a criança se vê como num espelho. A câmera ainda não confere ${sign.kind === "word" ? "palavras" : "letras com movimento"}: quando conseguirem, toquem em 👍.`);
   }, [sign, judged, coached, onTip]);
 
-  // Conseguiu: segue direto para a comemoração do sinal.
+  // A câmera reconheceu a letra: o robô comemora e a tela espera o botão Avançar.
+  function match() {
+    setMatched(true);
+    onCelebrate();
+    onTip(`A câmera reconheceu a letra ${sign.label}! Quando quiserem, toquem em Avançar.`);
+  }
+
+  // Segue para a comemoração do sinal.
   function finish(how: FazerResult) {
     setCameraOn(false);
     onDone(how);
@@ -59,16 +67,20 @@ export function StepFazerJunto({ sign, onTip, onCelebrate, onDone }: Props) {
         <Panel>
           {HAS_SERVER && sign.kind === "word" && cameraOn
             ? <WordPractice sign={sign} onTip={onTip} onPassed={() => finish("camera")} onMiss={() => setReplays(n => n + 1)} onCoached={setCoached}
-                fallback={<CameraStage sign={sign} on={cameraOn} onToggle={() => setCameraOn(on => !on)} done={false}
-                  onMatch={() => finish("camera")} onTip={onTip} placeholder={placeholder} />} />
-            : <CameraStage sign={sign} on={cameraOn} onToggle={() => setCameraOn(on => !on)} done={false}
-                onMatch={() => finish("camera")} onTip={onTip} placeholder={placeholder} />}
+                fallback={<CameraStage sign={sign} on={cameraOn} onToggle={() => setCameraOn(on => !on)} done={matched}
+                  onMatch={match} onTip={onTip} placeholder={placeholder} />} />
+            : <CameraStage sign={sign} on={cameraOn} onToggle={() => setCameraOn(on => !on)} done={matched}
+                onMatch={match} onTip={onTip} placeholder={placeholder} />}
           {judged && <p className="m-0 text-sm text-slate-600">A câmera confere a forma da mão.</p>}
         </Panel>
       </div>
       <div className="flex flex-wrap items-center justify-center gap-6">
-        <PillButton icon="👍" label="Conseguimos!" onClick={() => finish("adulto")} />
-        <SkipLink onClick={() => finish("pulou")}>⏭ Pular</SkipLink>
+        {matched
+          ? <PillButton icon="▶" label="Avançar" onClick={() => finish("camera")} />
+          : <>
+              <PillButton icon="👍" label="Conseguimos!" onClick={() => finish("adulto")} />
+              <SkipLink onClick={() => finish("pulou")}>⏭ Pular</SkipLink>
+            </>}
       </div>
     </>
   );
@@ -84,5 +96,6 @@ export function WordPractice({ sign, onTip, onPassed, onMiss, onCoached, fallbac
   const ready = canCoach(clip, sign);
   useEffect(() => { onCoached(ready); return () => onCoached(false); }, [ready, onCoached]);
   if (!ready) return <>{fallback}</>;
-  return <CoachPractice key={sign.id} sign={sign} clip={clip} audience="family" onPassed={onPassed} onMiss={onMiss} onTip={onTip} />;
+  // Depois do acerto, é o botão Avançar que chama onPassed.
+  return <CoachPractice key={sign.id} sign={sign} clip={clip} audience="family" onNext={onPassed} onMiss={onMiss} onTip={onTip} />;
 }

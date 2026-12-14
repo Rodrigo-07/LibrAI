@@ -66,11 +66,12 @@ interface Props {
   clip: SignClip;
   audience: "family" | "adult";
   onPassed?: () => void;                 // a câmera reconheceu o sinal
+  onNext?: () => void;                   // depois do acerto, o botão Avançar leva à próxima etapa
   onMiss?: () => void;                   // ainda não: quem chama pode repetir o vídeo
   onTip?: (text: string) => void;        // texto para o adulto
 }
 
-export function CoachPractice({ sign, clip, audience, onPassed, onMiss, onTip }: Props) {
+export function CoachPractice({ sign, clip, audience, onPassed, onNext, onMiss, onTip }: Props) {
   const session = useSession();
   const [phase, setPhase] = useState<Phase>({name: "idle"});
   const [greeting, setGreeting] = useState(true);
@@ -132,13 +133,14 @@ export function CoachPractice({ sign, clip, audience, onPassed, onMiss, onTip }:
 
     const first = issues[0];
     say(verdict === "ok"
-      ? `A câmera reconheceu ${sign.label}.${first ? ` Para ficar ainda mais parecido: ${first.text}` : ""}`
+      ? `A câmera reconheceu ${sign.label}.${first ? ` Para ficar ainda mais parecido: ${first.text}` : ""}${onNext ? " Quando quiserem, toquem em Avançar." : ""}`
       : first ? first.text
       // Nada medido fora da variação dos vídeos, mas o modelo não reconheceu o sinal.
       : `A câmera ainda não reconheceu ${sign.label}, mas o lugar, o movimento e a forma da mão ficaram parecidos com o vídeo. Façam de novo devagar, de frente para a câmera, começando e terminando com as mãos abaixadas.`, "regras");
 
+    // No acerto a tela fica: quem está praticando vê o replay e avança pelo botão.
     if (verdict === "ok") {
-      if (onPassed) setTimeout(() => { if (run.current === id) onPassed(); }, 2200);
+      onPassed?.();
     } else {
       onMiss?.();
       setTimeout(() => { if (run.current === id) setPointing(true); }, 2600);
@@ -233,6 +235,12 @@ export function CoachPractice({ sign, clip, audience, onPassed, onMiss, onTip }:
           <button type="button" onClick={again} className="rounded-full h-12 px-5 font-head bg-white text-deep border-2 border-[#9cb1cd]">Cancelar</button>
         )}
         {phase.name === "waiting" && <span className="font-head text-deep" role="status">O robô está pensando…</span>}
+        {result && verdict === "ok" && onNext && (
+          <button type="button" onClick={onNext}
+            className="flex items-center gap-2 rounded-full h-14 pl-4 pr-6 font-head text-lg text-white bg-[#468159] shadow-[0_5px_0_#286640] active:translate-y-1 transition">
+            <span className="text-2xl leading-none" aria-hidden="true">▶</span>Avançar
+          </button>
+        )}
         {result && (
           <button type="button" onClick={again}
             className="flex items-center gap-2 rounded-full h-14 pl-3 pr-6 font-head text-lg text-deep bg-white border-2 border-[#9cb1cd] shadow-[0_5px_0_#c6d7ea] active:translate-y-1 transition">
