@@ -29,6 +29,8 @@ export const allSigns: Sign[] = trails.flatMap(trail => trail.signs);
 export const routineSigns: Sign[] = trails.filter(trail => trail.group === "rotina").flatMap(trail => trail.signs);
 const byId = new Map(allSigns.map(sign => [sign.id, sign]));
 export const signById = (id: string) => byId.get(id);
+// "ESTOU COM FOME" vira "Estou com fome": a glosa em maiúsculas fica para o vídeo, o texto para ler.
+export const pretty = (text: string) => text.length <= 1 ? text : text.charAt(0) + text.slice(1).toLocaleLowerCase("pt-BR");
 export const signLabel = (id: string) => byId.get(id)?.label ?? id;
 export const trailOf = (sign: Sign) => trails.find(trail => trail.signs.includes(sign));
 

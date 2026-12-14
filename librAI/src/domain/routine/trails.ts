@@ -47,11 +47,14 @@ const letter = (id: string, word: string, icon: string): Sign => ({
 const VLIBRASIL = "https://huggingface.co/datasets/ibmectech/v-librasil-raw/resolve/main/videos/";
 const INES = "https://dicionario.ines.gov.br/public/media/palavras/videos/";
 
+export const vLibrasilVideo = (gloss: string): SignMedia =>
+  ({type: "video", clips: [{src: VLIBRASIL + encodeURIComponent(`${gloss}_Articulador1.mp4`)}], credit: "Vídeo: V-LIBRASIL (UFPE)"});
+
 interface WordSource { vLibrasil?: string; ines?: [file: string, label: string][]; eqtUece?: string }
 const word = (id: string, label: string, keyWord: string, icon: string, source: WordSource): Sign => ({
   id, label, word: keyWord, icon, kind: "word",
   media: source.vLibrasil
-    ? {type: "video", clips: [{src: VLIBRASIL + encodeURIComponent(`${source.vLibrasil}_Articulador1.mp4`)}], credit: "Vídeo: V-LIBRASIL (UFPE)"}
+    ? vLibrasilVideo(source.vLibrasil)
     : {type: "video", clips: source.ines!.map(([file, part]) => ({src: `${INES}${file}Sm_Prog001.mp4`, label: part})), credit: "Vídeo: Dicionário de Libras do INES"},
   gloss: {vLibrasil: source.vLibrasil, ines: source.ines?.map(([file]) => file), eqtUece: source.eqtUece},
 });
