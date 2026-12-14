@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
+import { robotImage } from "@/components/mascot/robotImage";
 import { useProgress } from "@/domain/routine/progress";
 
 // O robô da LibrAI de corpo inteiro, desenhado em SVG para ficar solto na cena.
@@ -115,7 +116,28 @@ function OpenHand({ x, y }: { x: number; y: number }) {
   );
 }
 
-export function Robot({ face = "smile", left = "down", right = "wave", lamp = true, waveClass = "", hat, inHand, accessory }: RobotProps) {
+// Onde o retrato 3D entra nas coordenadas do desenho (0 a 210 por 0 a 250), para a
+// cabeça cair no mesmo lugar e os enfeites, o gorro e o que a mão segura servirem.
+export const SHOT_BOX = {x: -20.75, y: -1.25, width: 241.5, height: 287.5};
+
+// O robô da LibrAI é o robô 3D. Aqui ele entra como imagem dentro do mesmo SVG de sempre;
+// sem WebGL, volta o desenho plano.
+export function Robot(props: RobotProps) {
+  const { face = "smile", left = "down", right = "wave", lamp = true, hat, inHand, accessory } = props;
+  const src = useMemo(() => robotImage({face, right: right === "wave" || right === "down" || right === "up" || right === "hold" || right === "reach" ? right : "wave", left, lamp}),
+    [face, right, left, lamp]);
+  if (!src) return <FlatRobot {...props} />;
+  return (
+    <g>
+      <image href={src} {...SHOT_BOX} />
+      {hat}
+      {accessory && <Accessory id={accessory} />}
+      {inHand}
+    </g>
+  );
+}
+
+function FlatRobot({ face = "smile", left = "down", right = "wave", lamp = true, waveClass = "", hat, inHand, accessory }: RobotProps) {
   return (
     <g>
       <path d="M100 2v10M72 12l6 8M128 12l-6 8" stroke={INK} strokeWidth="5" strokeLinecap="round" opacity={lamp ? 1 : 0} />
