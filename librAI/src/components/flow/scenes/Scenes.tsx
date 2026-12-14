@@ -14,33 +14,95 @@ const C = {
 
 // ---------- Pessoas ----------
 type Arms = "down" | "eat" | "up" | "belly" | "hold" | "head" | "cross" | "pray" | "wave" | "point" | "reach" | "knee" | "hug" | "wash";
-type Face = "smile" | "happy" | "sad" | "open" | "scared" | "sleepy" | "closed" | "cry";
+// Expressões exageradas de propósito: a criança surda lê a emoção pelo rosto,
+// então sobrancelhas, olhos e boca mudam juntos e cada emoção tem um sinal extra
+// (lágrimas, gota de suor, veia de raiva, bochechas azuis de frio).
+type Face = "smile" | "happy" | "sad" | "open" | "scared" | "sleepy" | "closed" | "cry" | "angry" | "cold";
 
-function FaceArt({ face, cx = 100, cy = 48 }: { face: Face; cx?: number; cy?: number }) {
-  const ex = 6, ey = cy - 1, my = cy + 8;
-  const eyes = face === "sleepy" || face === "closed"
-    ? <>{[-ex, ex].map(dx => <path key={dx} d={face === "closed" ? `M${cx + dx - 3} ${ey + 1} Q${cx + dx} ${ey - 2} ${cx + dx + 3} ${ey + 1}` : `M${cx + dx - 3} ${ey} L${cx + dx + 3} ${ey}`} stroke={C.hair} strokeWidth="1.8" fill="none" strokeLinecap="round" />)}</>
-    : face === "scared"
-      ? <>{[-ex, ex].map(dx => <g key={dx}><circle cx={cx + dx} cy={ey} r="3.6" fill="#fff" /><circle cx={cx + dx} cy={ey} r="1.8" fill={C.hair} /></g>)}
-          <path d={`M${cx - 10} ${ey - 6} L${cx - 3} ${ey - 4} M${cx + 10} ${ey - 6} L${cx + 3} ${ey - 4}`} stroke={C.hair} strokeWidth="1.5" strokeLinecap="round" /></>
-      : <>{[-ex, ex].map(dx => <circle key={dx} cx={cx + dx} cy={ey} r="2.2" fill={C.hair} />)}</>;
-  const mouth = {
-    smile: <path d={`M${cx - 6} ${my} Q${cx} ${my + 5} ${cx + 6} ${my}`} stroke="#7a2e2e" strokeWidth="2" fill="none" strokeLinecap="round" />,
-    closed: <path d={`M${cx - 6} ${my} Q${cx} ${my + 5} ${cx + 6} ${my}`} stroke="#7a2e2e" strokeWidth="2" fill="none" strokeLinecap="round" />,
-    happy: <path d={`M${cx - 7} ${my - 2} Q${cx} ${my + 8} ${cx + 7} ${my - 2} Z`} fill="#7a2e2e" />,
-    sad: <path d={`M${cx - 6} ${my + 3} Q${cx} ${my - 2} ${cx + 6} ${my + 3}`} stroke="#7a2e2e" strokeWidth="2" fill="none" strokeLinecap="round" />,
-    cry: <path d={`M${cx - 6} ${my + 3} Q${cx} ${my - 2} ${cx + 6} ${my + 3}`} stroke="#7a2e2e" strokeWidth="2" fill="none" strokeLinecap="round" />,
-    open: <ellipse cx={cx} cy={my + 1} rx="4" ry="3.5" fill="#7a2e2e" />,
-    scared: <ellipse cx={cx} cy={my + 1} rx="2.6" ry="3" fill="#7a2e2e" />,
-    sleepy: <ellipse cx={cx} cy={my + 1} rx="4.5" ry="5" fill="#7a2e2e" />,
-  }[face];
+const INK = "#2b1d16", MOUTH = "#7a2e2e", TONGUE = "#e8707a";
+
+// O rosto é desenhado em coordenadas locais (0, 0 no centro da cabeça de raio 18)
+// e escalado com s para cabeças menores, como a dos adultos.
+function FaceArt({ face, cx = 100, cy = 48, s = 1 }: { face: Face; cx?: number; cy?: number; s?: number }) {
+  const line = { stroke: INK, strokeWidth: 2.2, fill: "none", strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  const both = (draw: (m: 1 | -1) => ReactNode) => <>{draw(-1)}{draw(1)}</>;
+  // Olho de bolinha com brilho, usado nas expressões calmas.
+  const dot = (m: number, r = 2.5) => <><circle cx={m * 6.5} cy={-1} r={r} fill={INK} /><circle cx={m * 6.5 + 0.8} cy={-1.9} r={r * 0.32} fill="#fff" /></>;
+
+  const brows: Partial<Record<Face, ReactNode>> = {
+    smile: both(m => <path key={m} d={`M${m * 10} -7.5 Q${m * 6.5} -10 ${m * 3} -8`} {...line} strokeWidth={1.8} />),
+    closed: both(m => <path key={m} d={`M${m * 10} -7 Q${m * 6.5} -9.5 ${m * 3} -7.5`} {...line} strokeWidth={1.8} />),
+    happy: both(m => <path key={m} d={`M${m * 10.5} -9 Q${m * 6.5} -13.5 ${m * 2.5} -10`} {...line} />),
+    open: both(m => <path key={m} d={`M${m * 10.5} -10 Q${m * 6.5} -15 ${m * 2.5} -11`} {...line} />),
+    // Tristeza e medo: a ponta de dentro da sobrancelha sobe.
+    sad: both(m => <path key={m} d={`M${m * 11} -5 Q${m * 7} -6.5 ${m * 3} -11`} {...line} strokeWidth={2.4} />),
+    cry: both(m => <path key={m} d={`M${m * 11} -5 Q${m * 7} -6.5 ${m * 3} -11.5`} {...line} strokeWidth={2.4} />),
+    cold: both(m => <path key={m} d={`M${m * 11} -6 L${m * 3} -10`} {...line} />),
+    scared: both(m => <path key={m} d={`M${m * 11.5} -9 Q${m * 8} -14.5 ${m * 3} -12.5`} {...line} strokeWidth={2.4} />),
+    // Raiva: a ponta de dentro desce e as sobrancelhas quase se encontram.
+    angry: both(m => <path key={m} d={`M${m * 11.5} -10.5 L${m * 2} -4.5`} {...line} strokeWidth={3} />),
+  };
+
+  const eyes: Record<Face, ReactNode> = {
+    smile: both(m => <g key={m}>{dot(m)}</g>),
+    // Olhos fechados em arco para cima: sorriso que chega aos olhos.
+    happy: both(m => <path key={m} d={`M${m * 10} 0.5 Q${m * 6.5} -5.5 ${m * 3} 0.5`} {...line} strokeWidth={2.6} />),
+    closed: both(m => <path key={m} d={`M${m * 10} -1.5 Q${m * 6.5} 2 ${m * 3} -1.5`} {...line} />),
+    sleepy: both(m => <g key={m}><path d={`M${m * 10.5} -1.5 H${m * 2.5}`} {...line} /><path d={`M${m * 9} -1.5 A2.5 2.5 0 0 0 ${m * 4} -1.5 Z`} fill={INK} /></g>),
+    // Olhos grandes e molhados, com a pálpebra caída para fora.
+    sad: both(m => <g key={m}>{dot(m, 3)}<path d={`M${m * 11} -1.5 L${m * 3.5} -4.5`} {...line} strokeWidth={1.8} /></g>),
+    // Choro: olhos espremidos em > <.
+    cry: both(m => <path key={m} d={`M${m * 10.5} -4.5 L${m * 3.5} -1 L${m * 10.5} 2.5`} {...line} strokeWidth={2.6} />),
+    open: both(m => <g key={m}><circle cx={m * 6.5} cy={-1.5} r={3.8} fill="#fff" stroke={INK} strokeWidth={1.2} /><circle cx={m * 6.5} cy={-1.5} r={2} fill={INK} /></g>),
+    // Medo: olhos arregalados com pupilas minúsculas.
+    scared: both(m => <g key={m}><circle cx={m * 6.5} cy={-1.5} r={4.6} fill="#fff" stroke={INK} strokeWidth={1.3} /><circle cx={m * 6.5} cy={-1.5} r={1.3} fill={INK} /></g>),
+    angry: both(m => <g key={m}><circle cx={m * 6.5} cy={-0.5} r={2.6} fill={INK} /><path d={`M${m * 11} -4 L${m * 2.5} -1`} {...line} strokeWidth={2.4} /></g>),
+    cold: both(m => <path key={m} d={`M${m * 10} -3.5 L${m * 4} -1 L${m * 10} 1.5`} {...line} />),
+  };
+
+  const mouth: Record<Face, ReactNode> = {
+    smile: <path d="M-6.5 6.5 Q0 13 6.5 6.5" {...line} stroke={MOUTH} />,
+    closed: <path d="M-6 7 Q0 12 6 7" {...line} stroke={MOUTH} />,
+    // Riso aberto, com dentes e língua.
+    happy: <g><path d="M-9 4.5 Q0 20 9 4.5 Z" fill={MOUTH} /><path d="M-8 5.2 H8 L7.3 7.2 H-7.3 Z" fill="#fff" /><ellipse cx="0" cy="12" rx="4" ry="2.4" fill={TONGUE} /></g>,
+    // Boca bem virada para baixo, com o queixo tremendo.
+    sad: <path d="M-8 13 Q-4 5.5 0 6.5 Q4 5.5 8 13" {...line} stroke={MOUTH} strokeWidth={2.6} />,
+    // Berreiro: boca aberta para baixo.
+    cry: <g><path d="M-8.5 14 Q-8 4.5 0 4.5 Q8 4.5 8.5 14 Q0 10.5 -8.5 14 Z" fill={MOUTH} /><path d="M-4.5 6.2 Q0 5.2 4.5 6.2" stroke="#fff" strokeWidth="1.6" fill="none" strokeLinecap="round" /></g>,
+    open: <ellipse cx="0" cy="9" rx="3.6" ry="4.6" fill={MOUTH} />,
+    // Medo: dentes cerrados com a boca tremida.
+    scared: <g><rect x="-7.5" y="5" width="15" height="7.5" rx="3" fill="#fff" stroke={MOUTH} strokeWidth="1.6" /><path d="M-7.5 8.75 q1.875 -2.2 3.75 0 t3.75 0 t3.75 0 t3.75 0" stroke={MOUTH} strokeWidth="1.3" fill="none" /></g>,
+    // Raiva: dentes trincados, cantos da boca para baixo.
+    angry: <g><path d="M-8 12 Q-8 6 0 6 Q8 6 8 12 Z" fill="#fff" stroke={MOUTH} strokeWidth="1.8" strokeLinejoin="round" /><path d="M-7.6 9.5 H7.6 M-3 6.4 V11.8 M3 6.4 V11.8" stroke={MOUTH} strokeWidth="1.1" /></g>,
+    sleepy: <ellipse cx="0" cy="9" rx="4.5" ry="5" fill={MOUTH} />,
+    // Frio: dentes batendo.
+    cold: <g><rect x="-7" y="5.5" width="14" height="6" rx="2" fill="#fff" stroke={MOUTH} strokeWidth="1.6" /><path d="M-7 8.5 l1.75 -2 l1.75 2 l1.75 -2 l1.75 2 l1.75 -2 l1.75 2 l1.75 -2 l1.75 2" stroke={MOUTH} strokeWidth="1.1" fill="none" strokeLinejoin="round" /></g>,
+  };
+
+  const cheek = face === "angry" ? { fill: C.red, opacity: 0.55, r: 4 }
+    : face === "cold" ? { fill: "#6fb6ec", opacity: 0.65, r: 3.6 }
+    : face === "happy" ? { fill: "#ec7f73", opacity: 0.7, r: 3.8 }
+    : face === "scared" ? null
+    : { fill: "#e8907a", opacity: 0.5, r: 3.2 };
+
   return (
-    <g>
-      {eyes}
-      <circle cx={cx - 11} cy={cy + 5} r="3" fill="#e8907a" opacity=".5" />
-      <circle cx={cx + 11} cy={cy + 5} r="3" fill="#e8907a" opacity=".5" />
-      {mouth}
-      {face === "cry" && <path d={`M${cx - 8} ${ey + 4} q-3 6 0 8 q3 -2 0 -8 Z`} fill={C.water} />}
+    <g transform={`translate(${cx} ${cy}) scale(${s})`}>
+      {cheek && both(m => <circle key={m} cx={m * 11.5} cy={5} r={cheek.r} fill={cheek.fill} opacity={cheek.opacity} />)}
+      {brows[face]}
+      {eyes[face]}
+      {mouth[face]}
+      {face === "sad" && <path d="M-7 3 q-2.2 3.6 0 5 q2.2 -1.4 0 -5 Z" fill={C.water} stroke="#3f8fcf" strokeWidth="0.6" />}
+      {face === "cry" && <>
+        {both(m => <path key={m} d={`M${m * 7} 2 q${m * 1.5} 6 ${m * 0.5} 14`} stroke={C.water} strokeWidth="3.4" fill="none" strokeLinecap="round" opacity=".95" />)}
+        {both(m => <path key={`d${m}`} d={`M${m * 15} -3 q${m * 2.6} 4 0 5.4 q${m * -2.6} -1.4 0 -5.4 Z`} fill={C.water} />)}
+      </>}
+      {face === "scared" && <>
+        <path d="M14.5 -10 q-3 4.5 0 6 q3 -1.5 0 -6 Z" fill={C.water} stroke="#3f8fcf" strokeWidth="0.6" />
+      </>}
+      {face === "angry" && (
+        <path d="M11 -17 q2.5 2.5 5 0 M11 -17 q2.5 -2.5 5 0 M13.5 -19.5 q-2.5 2.5 0 5 M13.5 -19.5 q2.5 2.5 0 5"
+          stroke={C.red} strokeWidth="2.2" fill="none" strokeLinecap="round" transform="translate(20 -18) scale(1.5) translate(-13.5 -17)" />
+      )}
     </g>
   );
 }
@@ -83,7 +145,7 @@ function Child({ x = 100, y = 0, arms = "down", face = "smile", legs = true, shi
       {puffs && <><circle cx="80" cy="34" r="9" fill={hair} /><circle cx="120" cy="34" r="9" fill={hair} /></>}
       <circle cx="100" cy="48" r="18" fill={skin} />
       <path d="M82 46 Q84 26 100 28 Q118 26 118 46 Q110 34 100 36 Q90 34 82 46 Z" fill={hair} />
-      <FaceArt face={face} />
+      <FaceArt face={face} cy={50} />
       {children}
     </g>
   );
@@ -127,7 +189,7 @@ function Adult({ who = "mae", x = 100, y = 0, arms = "down", face = "smile" }: {
         <circle cx="95" cy="24" r="4" fill="none" stroke="#6b6b6b" strokeWidth="1.2" />
         <circle cx="105" cy="24" r="4" fill="none" stroke="#6b6b6b" strokeWidth="1.2" />
       </>}
-      <FaceArt face={face} cy={25} />
+      <FaceArt face={face} cy={25} s={0.8} />
     </g>
   );
 }
@@ -283,7 +345,7 @@ const LyingChild = ({ face = "closed" }: { face?: Face }) => (
   <g>
     <circle cx="64" cy="88" r="14" fill={C.skin} />
     <path d="M50 86 Q52 70 64 72 Q78 70 78 86 Q72 78 64 79 Q56 78 50 86 Z" fill={C.hair} />
-    <FaceArt face={face} cx={64} cy={88} />
+    <FaceArt face={face} cx={64} cy={88} s={0.78} />
   </g>
 );
 
@@ -314,6 +376,16 @@ const Teddy = ({ x, y, s = 1 }: { x: number; y: number; s?: number }) => (
     <ellipse cx="0" cy="6" rx="10" ry="11" fill="#c98a52" />
     <circle cx="-3" cy="-11" r="1.2" fill="#2a1d15" /><circle cx="3" cy="-11" r="1.2" fill="#2a1d15" />
     <ellipse cx="0" cy="-7" rx="3" ry="2" fill="#e9c49a" />
+  </g>
+);
+
+// Blocos de montar: em pé formam uma torre; caídos ficam espalhados no chão.
+const BLOCK_COLORS = [C.red, C.blue, C.green, C.shirt];
+const Blocks = ({ x, fallen = false }: { x: number; fallen?: boolean }) => (
+  <g>
+    {BLOCK_COLORS.map((fill, i) => fallen
+      ? <rect key={fill} x={x - 22 + i * 14} y={116 + (i % 2) * 2} width="13" height="12" rx="2" fill={fill} transform={`rotate(${[-18, 24, -8, 35][i]} ${x - 16 + i * 14} ${122 + (i % 2) * 2})`} />
+      : <rect key={fill} x={x - 7 + (i % 2) * 2} y={116 - i * 12} width="14" height="12" rx="2" fill={fill} />)}
   </g>
 );
 
@@ -402,7 +474,7 @@ const scenes: Record<string, { alt: string; art: ReactNode }> = {
           <path key={fx * fy} d={`M${fx - 5} ${fy} h10 M${fx} ${fy - 5} v10 M${fx - 3.5} ${fy - 3.5} l7 7 M${fx + 3.5} ${fy - 3.5} l-7 7`}
             stroke="#7cc3f0" strokeWidth="1.6" strokeLinecap="round" />
         ))}
-        <Child x={90} arms="cross" face="sad" shirt="#9bc9ef" />
+        <Child x={90} arms="cross" face="cold" shirt="#9bc9ef" />
         <rect x="74" y="64" width="32" height="9" rx="4" fill={C.red} />
         <rect x="96" y="68" width="8" height="20" rx="3" fill={C.red} />
         <path d="M108 58 q8 -4 12 2 q8 -2 8 6 q-6 6 -14 2 q-6 2 -6 -10 Z" fill="#fff" stroke="#cfe3ef" />
@@ -570,6 +642,18 @@ const scenes: Record<string, { alt: string; art: ReactNode }> = {
         <Child x={100} arms="down" face="cry" />
         <path d="M78 18 q4 -10 14 -6 q6 -8 14 0 q10 -2 10 8 q4 6 -4 8 h-30 q-10 -2 -4 -10 Z" fill="#9aa3ad" />
         <path d="M86 30 l-2 6 M98 30 l-2 6 M110 30 l-2 6" stroke="#4fa3e0" strokeWidth="2" strokeLinecap="round" />
+      </Living>
+    ),
+  },
+  raiva: {
+    alt: "A criança está com raiva: braços cruzados, sobrancelhas franzidas, dentes trincados e fumaça saindo da cabeça; a torre de blocos caiu no chão.",
+    art: (
+      <Living>
+        <circle cx="90" cy="74" r="50" fill={C.red} opacity=".14" />
+        <Blocks x={156} fallen />
+        <Child x={90} arms="cross" face="angry" />
+        <path d="M66 32 q-6 -5 0 -10 q6 -5 0 -10 M114 32 q6 -5 0 -10 q-6 -5 0 -10" stroke="#8a8f99" strokeWidth="3" fill="none" strokeLinecap="round" />
+        <path d="M70 132 l-10 2 M72 126 l-9 -4 M110 132 l10 2 M108 126 l9 -4" stroke={C.red} strokeWidth="2.2" strokeLinecap="round" />
       </Living>
     ),
   },
@@ -846,6 +930,16 @@ const stories: Record<string, { alt: string; panels: () => ReactNode[] }> = {
       <Outdoors><Child x={96} arms="down" face="cry" /><Splat x={138} y={124} />
         <path d="M70 18 q4 -10 14 -6 q6 -8 14 0 q10 -2 10 8 q4 6 -4 8 h-30 q-10 -2 -4 -10 Z" fill="#9aa3ad" />
         <path d="M78 30 l-2 6 M90 30 l-2 6 M102 30 l-2 6" stroke="#4fa3e0" strokeWidth="2" strokeLinecap="round" /></Outdoors>,
+    ],
+  },
+  raiva: {
+    alt: "Mini-história: a criança monta uma torre de blocos; a bola derruba a torre; ela fica com raiva, de braços cruzados.",
+    panels: () => [
+      <Living><Child x={78} arms="hold" face="happy" /><Blocks x={128} /></Living>,
+      <Living><Child x={74} arms="down" face="open" />
+        <g transform="rotate(-24 126 128)"><Blocks x={126} /></g><Ball x={150} y={106} />
+        <path d="M160 96 l7 -4 M162 106 h9 M160 116 l7 4" stroke="#9aa3ad" strokeWidth="2" strokeLinecap="round" /></Living>,
+      scenes.raiva.art,
     ],
   },
   ajudar: {

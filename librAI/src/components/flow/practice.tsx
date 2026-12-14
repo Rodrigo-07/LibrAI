@@ -27,11 +27,12 @@ interface CameraProps {
   onMatch: () => void;
   onTip: (text: string) => void;
   placeholder?: ReactNode;
+  robot?: boolean;     // desafio: o robô com dúvida fica no canto da câmera
 }
 
 // Área "Sua vez": a câmera já abre ligada e mostra a criança em espelho, com um
 // balão de retorno nas letras. O ✕ desliga; desligada, o botão grande religa.
-export function CameraStage({ sign, on, onToggle, done, onMatch, onTip, placeholder }: CameraProps) {
+export function CameraStage({ sign, on, onToggle, done, onMatch, onTip, placeholder, robot = false }: CameraProps) {
   const judged = isRecognized(sign);
   return (
     <div className={`relative w-full max-w-[calc((100svh-330px)*4/3)] aspect-[4/3] rounded-3xl overflow-hidden ${on && !done ? "bg-deep" : "bg-sky"}`}>
@@ -52,10 +53,17 @@ export function CameraStage({ sign, on, onToggle, done, onMatch, onTip, placehol
         <button type="button" onClick={onToggle} aria-label="Desligar a câmera" title="Desligar a câmera"
           className="absolute top-2 right-2 w-11 h-11 rounded-full bg-white/90 text-xl grid place-items-center">✕</button>
       )}
+      {/* Desafio: o robô esqueceu o sinal e espera a criança ensinar, no canto da câmera. */}
+      {robot && !done && (
+        <div className="absolute left-2 bottom-2 w-16 sm:w-20 z-10" aria-hidden="true">
+          <Mascot face="think" still className="w-full" />
+          <span className="absolute -top-2 -right-2 w-9 h-9 rounded-full bg-white border-[3px] border-[#9cb1cd] font-head text-xl text-[#c75608] grid place-items-center">?</span>
+        </div>
+      )}
+      {/* Acertou: o robô cresce feliz no meio da câmera, sem texto. */}
       {done && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#fff2d2]" role="img" aria-label="Muito bem!">
-          <Mascot className="jump w-28 md:w-32" />
-          <span className="pop font-head font-bold text-3xl text-brand">Muito bem!</span>
+        <div className="absolute inset-0 grid place-items-center bg-[#fff2d2]" role="img" aria-label="Muito bem!">
+          <Mascot face="happy" className="grow-big w-[55%] max-w-64" />
         </div>
       )}
     </div>
