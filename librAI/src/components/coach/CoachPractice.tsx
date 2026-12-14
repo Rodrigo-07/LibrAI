@@ -22,14 +22,33 @@ const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 export const canCoach = (clip: SignClip, sign: Sign) => clip.status === "CONNECTED" && Boolean(clip.cards[sign.id]);
 
-// Figura que a criança entende sem ler, para cada ajuste.
+// Figura de cada ajuste, com uma legenda curta embaixo para quem está ao lado.
 const ISSUE_ICON: Record<string, string> = {
-  "hands.missing": "🙌", "hands.extra": "☝️", "hands.apart": "🤲", "hands.together": "👐",
   "location.low": "⬆️", "location.high": "⬇️", "location.out": "➡️⬅️", "location.in": "⬅️➡️",
   "movement.small": "↔️", "movement.large": "🤏", "movement.direction": "🔄", "movement.repeat": "🔁", "movement.fast": "🐢",
   "handshape.open": "🖐️", "handshape.close": "✊", "handshape.extend": "☝️", "handshape.curl": "✊", "handshape.pinch": "👌",
   "orientation.fingers": "🔃", "orientation.palm": "🔃",
 };
+const ISSUE_HINT: Record<string, string> = {
+  "location.low": "Mais para cima", "location.high": "Mais para baixo", "location.out": "Mais perto do corpo", "location.in": "Mais para o lado",
+  "movement.small": "Movimento maior", "movement.large": "Movimento menor", "movement.direction": "Outra direção", "movement.repeat": "Repita o movimento", "movement.fast": "Mais devagar",
+  "handshape.open": "Abra mais a mão", "handshape.close": "Feche mais a mão", "handshape.extend": "Estique o dedo", "handshape.curl": "Dobre o dedo", "handshape.pinch": "Junte polegar e indicador",
+  "orientation.fingers": "Gire a mão", "orientation.palm": "Vire a palma",
+};
+
+// As mãos usadas ficam fora da leitura: fazer com uma mão um sinal de duas não
+// vira ajuste nem tira o acerto (o servidor também não conta no veredito).
+const SHOWN_GROUPS: IssueGroup[] = ["location", "movement", "handshape", "orientation"];
+export const issuesOf = (feedback: Feedback) => feedback.issues.filter(issue => issue.group !== "hands");
+export const overallOf = (feedback: Feedback) =>
+  Math.round(SHOWN_GROUPS.reduce((sum, group) => sum + (feedback.scores[group] ?? 0), 0) / SHOWN_GROUPS.length);
+
+// O adulto escolhe se a leitura detalhada fica aberta; a escolha vale para os próximos sinais.
+const REPORT_KEY = "librai.coach.report";
+function savedReport(fallback: boolean) {
+  try { const saved = localStorage.getItem(REPORT_KEY); return saved == null ? fallback : saved === "1"; } catch { return fallback; }
+}
+
 export const GROUP_LABEL: Record<IssueGroup, string> = {
   hands: "Mãos usadas", location: "Lugar do sinal", movement: "Movimento", handshape: "Forma da mão", orientation: "Direção da mão",
 };
@@ -59,6 +78,7 @@ export function CoachPractice({ sign, clip, audience, onPassed, onMiss, onTip }:
   const [tip, setTip] = useState("");
   const [tipSource, setTipSource] = useState<"gemini" | "regras" | null>(null);
   const [problem, setProblem] = useState("");
+  const [reportOpen, setReportOpen] = useState(() => savedReport(audience === "adult"));
   const run = useRef(0);
   const seconds = sign.media.type === "video" && sign.media.clips.length > 1 ? 4 : 3;
 
@@ -104,12 +124,13 @@ export function CoachPractice({ sign, clip, audience, onPassed, onMiss, onTip }:
       say("A câmera não viu as mãos por tempo suficiente. Fiquem de frente, com os ombros e as mãos dentro da imagem, e gravem de novo.");
       return;
     }
+    const issues = issuesOf(feedback);
     saveAttempt({
-      sign_id: sign.id, mode: "practice", passed: verdict === "ok", score: Math.round(feedback.overall),
-      issues: feedback.issues.map(issue => issue.code), source: "camera",
+      sign_id: sign.id, mode: "practice", passed: verdict === "ok", score: overallOf(feedback),
+      issues: issues.map(issue => issue.code), source: "camera",
     }, audience === "adult");
 
-    const first = feedback.issues[0];
+    const first = issues[0];
     say(verdict === "ok"
       ? `A câmera reconheceu ${sign.label}.${first ? ` Para ficar ainda mais parecido: ${first.text}` : ""}`
       : first ? first.text
@@ -124,10 +145,10 @@ export function CoachPractice({ sign, clip, audience, onPassed, onMiss, onTip }:
     }
 
     // Com conta, o tutor reescreve os ajustes medidos numa dica curta. Sem ajuste, não há o que reescrever.
-    if (session.status === "ready" && feedback.issues.length) {
+    if (session.status === "ready" && issues.length) {
       api.coach({
         sign_id: sign.id, audience, verdict,
-        issues: feedback.issues.map(({code, group, text}) => ({code, group, text})),
+        issues: issues.map(({code, group, text}) => ({code, group, text})),
         scores: feedback.scores, child_id: audience === "adult" ? null : session.childId,
       }).then(reply => { if (run.current === id && reply.text) say(reply.text, reply.source); }).catch(() => {});
     }
@@ -143,7 +164,8 @@ export function CoachPractice({ sign, clip, audience, onPassed, onMiss, onTip }:
   const result = phase.name === "result" ? phase.result : null;
   const feedback: Feedback | null = result?.feedback ?? null;
   const verdict: Verdict | null = result?.verdict ?? null;
-  const main: Issue | undefined = feedback?.issues[0];
+  const main: Issue | undefined = feedback ? issuesOf(feedback)[0] : undefined;
+  const hint = verdict === "ok" ? "Acertou!" : main ? ISSUE_HINT[main.code] ?? GROUP_LABEL[main.group] : feedback ? "Tente de novo" : "Mostre as mãos";
   const busy = phase.name === "countdown" || phase.name === "recording" || phase.name === "waiting";
 
   const mood: Mood = phase.name === "countdown" ? (`count${phase.left}` as Mood)
@@ -181,11 +203,12 @@ export function CoachPractice({ sign, clip, audience, onPassed, onMiss, onTip }:
 
         {result && (
           <div className="absolute inset-0 flex">
-            <div className="w-[36%] flex flex-col items-center justify-start pt-[6%]">
+            <div className="w-[36%] flex flex-col items-center justify-start gap-1 pt-[5%] px-1">
               {verdict === "ok"
-                ? <span className="pop text-6xl md:text-7xl" role="img" aria-label="Muito bem!">⭐</span>
-                : <span key={main?.code ?? "none"} className="pop rounded-3xl bg-[#fff2d2] border-2 border-gold px-3 py-1 text-4xl md:text-5xl leading-tight"
-                    role="img" aria-label={main ? main.text : feedback ? "Tente de novo" : "Mostre as mãos"}>{main ? ISSUE_ICON[main.code] ?? GROUP_ICON[main.group] : feedback ? "🔁" : "✋"}</span>}
+                ? <span className="pop text-5xl md:text-6xl" aria-hidden="true">⭐</span>
+                : <span key={main?.code ?? "none"} className="pop rounded-3xl bg-[#fff2d2] border-2 border-gold px-3 py-1 text-3xl md:text-4xl leading-tight"
+                    aria-hidden="true">{main ? ISSUE_ICON[main.code] ?? GROUP_ICON[main.group] : feedback ? "🔁" : "✋"}</span>}
+              <span className={`font-head text-xs sm:text-sm md:text-base leading-tight text-center ${verdict === "ok" ? "text-[#286640]" : "text-[#7a3305]"}`} role="status">{hint}</span>
             </div>
             <div className="flex-1 min-w-0 p-2 flex">
               {feedback
@@ -220,8 +243,19 @@ export function CoachPractice({ sign, clip, audience, onPassed, onMiss, onTip }:
 
       {problem && <p role="alert" className="m-0 rounded-2xl border-2 border-[#d9857a] bg-[#fde8e4] text-[#8f2a1c] px-4 py-2 text-sm">{problem}</p>}
 
-      {audience === "adult" && result && (
-        <AdultReport feedback={feedback} verdict={verdict} tip={tip} tipSource={tipSource} />
+      {result && (
+        <details open={reportOpen} className="group w-full"
+          onToggle={event => {
+            const open = event.currentTarget.open;
+            setReportOpen(open);
+            try { localStorage.setItem(REPORT_KEY, open ? "1" : "0"); } catch { /* modo privado: vale só nesta visita */ }
+          }}>
+          <summary className="mx-auto w-fit cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden flex items-center gap-2 rounded-full border-2 border-[#9cb1cd] bg-white px-4 h-10 font-head text-sm text-brand">
+            Para o adulto: o que a câmera mediu
+            <span className="transition-transform group-open:rotate-180" aria-hidden="true">▾</span>
+          </summary>
+          <div className="mt-2"><AdultReport feedback={feedback} verdict={verdict} tip={tip} tipSource={tipSource} /></div>
+        </details>
       )}
     </div>
   );
@@ -236,15 +270,15 @@ const VERDICT_TEXT: Record<Verdict, { label: string; tone: string }> = {
 // Leitura detalhada para o adulto: veredito, nota de cada parâmetro e os ajustes.
 export function AdultReport({ feedback, verdict, tip, tipSource }: { feedback: Feedback | null; verdict: Verdict | null; tip: string; tipSource: "gemini" | "regras" | null }) {
   if (!feedback || !verdict) return <p className="m-0 text-slate-600" role="status">{tip}</p>;
-  const groups = Object.keys(GROUP_LABEL) as IssueGroup[];
+  const issues = issuesOf(feedback);
   return (
     <section aria-label="Leitura do sinal" aria-live="polite" className="w-full rounded-3xl bg-white border-2 border-[#dadfea] p-4 flex flex-col gap-3 text-left">
       <header className="flex flex-wrap items-center gap-2">
         <span className={`rounded-full border-2 px-3 py-0.5 font-head ${VERDICT_TEXT[verdict].tone}`}>{VERDICT_TEXT[verdict].label}</span>
-        <span className="text-sm text-slate-600">Parecido com o vídeo: <strong className="text-deep">{Math.round(feedback.overall)} de 100</strong></span>
+        <span className="text-sm text-slate-600">Parecido com o vídeo: <strong className="text-deep">{overallOf(feedback)} de 100</strong></span>
       </header>
       <ul className="m-0 p-0 list-none grid sm:grid-cols-2 gap-x-6 gap-y-2">
-        {groups.map(group => {
+        {SHOWN_GROUPS.map(group => {
           const score = Math.round(feedback.scores[group] ?? 0);
           return (
             <li key={group} className="flex items-center gap-2">
@@ -258,9 +292,9 @@ export function AdultReport({ feedback, verdict, tip, tipSource }: { feedback: F
           );
         })}
       </ul>
-      {feedback.issues.length > 0 ? (
+      {issues.length > 0 ? (
         <ol className="m-0 pl-5 flex flex-col gap-1">
-          {feedback.issues.map(issue => <li key={issue.code}><strong>{GROUP_LABEL[issue.group]}:</strong> {issue.text}</li>)}
+          {issues.map(issue => <li key={issue.code}><strong>{GROUP_LABEL[issue.group]}:</strong> {issue.text}</li>)}
         </ol>
       ) : <p className="m-0 text-slate-600">Nenhum ajuste medido: o lugar, o movimento e a forma da mão ficaram dentro da variação entre os sinalizadores de referência.</p>}
       {tip && tipSource === "gemini" && (

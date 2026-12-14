@@ -112,7 +112,7 @@ Prepare as referências uma vez. O primeiro caminho é a pasta de vídeos do V-L
 .venv/bin/python serve.py artifacts/app-test-extras
 ```
 
-Com `artifacts/references.npz` presente, `serve.py` aceita o campo `sign` (o id do sinal na plataforma) na mensagem `end` e acrescenta à resposta o `verdict` (`ok`, `quase` ou `tentar`) e o `feedback`. O veredito usa o classificador e um veto da comparação: uma mão faltando ou a mão longe do lugar do sinal impedem o acerto, porque o classificador quase não reage ao lugar. `send_video.py` envia um vídeo ao servidor como se fosse a webcam, para testar sem câmera.
+Com `artifacts/references.npz` presente, `serve.py` aceita o campo `sign` (o id do sinal na plataforma) na mensagem `end` e acrescenta à resposta o `verdict` (`ok`, `quase` ou `tentar`) e o `feedback`. O veredito usa o classificador e um veto da comparação: a mão longe do lugar do sinal impede o acerto, porque o classificador quase não reage ao lugar. As mãos usadas ficam fora do veredito: quem faz com uma mão um sinal de duas ainda acerta. `send_video.py` envia um vídeo ao servidor como se fosse a webcam, para testar sem câmera.
 
 `evaluate_feedback.py` mede três coisas: quantos clipes corretos recebem algum aviso, quantos erros injetados (mão deslocada, movimento encolhido, mão aberta ou girada, mão removida) são apontados e quão bem o conjunto separa o sinal pedido dos outros 29. [Resultados medidos](RESULTADOS.md#feedback-do-sinal)
 

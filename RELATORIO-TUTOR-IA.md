@@ -28,7 +28,7 @@ Para apresentar com o painel já preenchido, `back/seed_demo.py` cria uma escola
 2. Ao fim da gravação, `feedback.py` corta o repouso e o transporte da mão, reduz o trecho do sinal a 32 instantes e mede, por instante: mãos visíveis, altura da mão em relação à cabeça, extensão de cada dedo, pinça, direção dos dedos e lado da palma.
 3. O clipe é alinhado no tempo (DTW) com cada vídeo de referência do sinal, também na versão espelhada para quem sinaliza com a mão esquerda. Fica a referência mais próxima.
 4. Cada desvio é dividido pela variação medida entre os três articuladores de referência para aquele sinal. Só vira aviso o que passa dessa tolerância.
-5. O veredito combina o classificador (`app-test-extras`) com a comparação: confiança de pelo menos 0,2 entre os sinais da plataforma aceita o sinal, e uma mão faltando ou a mão longe do lugar impedem o acerto.
+5. O veredito combina o classificador (`app-test-extras`) com a comparação: confiança de pelo menos 0,2 entre os sinais da plataforma aceita o sinal, e a mão longe do lugar impede o acerto. Desde 14/12/2026, uma mão faltando não impede mais o acerto nem aparece como ajuste na prática.
 6. A tela mostra um ajuste por vez para a criança, como figura, e o replay destaca o parâmetro em questão. O adulto recebe o texto.
 
 ## O que foi medido

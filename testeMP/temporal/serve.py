@@ -76,11 +76,12 @@ def judge(model, report):
     """Veredito do sinal pedido: ok, quase (perto, com algo a ajustar) ou tentar de novo.
 
     O classificador decide se foi o sinal; como ele quase não reage ao lugar da mão, um
-    desvio forte de lugar ou uma mão faltando impede o acerto. Sinais sem classe no
-    modelo são conferidos só pela comparação com o vídeo de referência.
+    desvio forte de lugar impede o acerto. As mãos usadas ficam fora do veredito: quem
+    faz com uma mão um sinal de duas ainda acerta. Sinais sem classe no modelo são
+    conferidos só pela comparação com o vídeo de referência.
     """
-    issues = report["issues"] if report else []
-    blocking = any(issue["code"] == "hands.missing" or (issue["group"] == "location" and issue["severity"] >= VETO) for issue in issues)
+    issues = [issue for issue in report["issues"] if issue["group"] != "hands"] if report else []
+    blocking = any(issue["group"] == "location" and issue["severity"] >= VETO for issue in issues)
     target = (model or {}).get("target")
     if target and target.get("app_rank"):
         score = next((guess["score"] for guess in model["app"] if guess["label"] == target["label"]), 0.0)

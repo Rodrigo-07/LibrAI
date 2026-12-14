@@ -278,6 +278,10 @@ class FeedbackContracts(unittest.TestCase):
         self.assertEqual(judge(dict(name="m"), fine), "ok")
         self.assertEqual(judge(dict(name="m"), low), "quase")
         self.assertEqual(judge(dict(name="m"), dict(issues=[], distance=1.2)), "tentar")
+        # Uma mão a menos não tira o acerto.
+        one_hand = dict(issues=[dict(code="hands.missing", group="hands", severity=2.0)], distance=0.3)
+        self.assertEqual(judge(model, one_hand), "ok")
+        self.assertEqual(judge(dict(name="m"), one_hand), "ok")
 
 
 if __name__ == "__main__":
