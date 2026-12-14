@@ -66,3 +66,7 @@ O GitHub Actions publica `pages/` quando um push na `master` altera o site ou o 
 Nathália Pires de Figueredo trabalha na metodologia pedagógica, Davi Nascimento de Jesus no design e na experiência de uso, e Rodrigo Sales Freire dos Santos na plataforma e no reconhecimento dos sinais. A pesquisa teve orientação de Cristiano da Silva Benites. [Artigo no 25º CONIC-SEMESP](https://www.conic-semesp.org.br/anais/files/2025/trabalho-1000014735.pdf) · [Vídeo do projeto](https://www.youtube.com/watch?v=6s7l8U4bDMI)
 
 As animações do alfabeto são do [acervo da UFES](https://acervo.sead.ufes.br/materiais/artes/libras/). O site inclui os créditos das fontes Fredoka e Poppins e a licença do MediaPipe Hands em [pages/assets/](pages/assets/).
+
+## Painel da família
+
+O [contexto do painel da família](pages/PAINEL-FAMILIA.md) registra a evolução do protótipo, como revisá-lo e o que ainda exige validação para uso com famílias.
