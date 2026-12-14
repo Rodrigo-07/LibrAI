@@ -11,6 +11,8 @@
 - **Piloto DORMIR.** Na missão de dormir, o adulto revê o sinal e convida a criança a praticar fora da tela. O botão “Praticamos juntos” registra a prática uma vez neste navegador. O registro não altera os indicadores de domínio infantil. A referência externa é opcional e pode usar uma variante diferente daquela aprendida pela criança.
 - **Dados e integração.** Os exemplos são fictícios. Não há conta, câmera, envio de dados, telemetria ou integração com trilha infantil/API. Os registros da demo ficam só neste navegador e não são sincronizados. A demo não substitui orientação em Libras.
 
+- **13/12/2026 | Painel com dados da criança.** Na branch `new-feat`, a área Para a família da plataforma React (`librAI/src/components/family/RoutineMissions.tsx`) traz as missões por rotina, as etapas de cada sinal e o Relembrar juntos com o progresso real da criança. O treino do adulto com a câmera marca o sinal como revisto. Esta página estática continua com dados de exemplo.
+
 ## Revisão
 
 Abra [painel-familia.html](painel-familia.html) com o mesmo servidor local usado para a pasta `pages/` no README. Para revisão manual, abra a missão de dormir, marque “Praticamos juntos”, tente registrar novamente e recarregue. O registro deve aparecer uma vez, sem alterar o progresso infantil. Verifique as outras missões, o fechamento por Escape com retorno de foco e a navegação em telas estreitas.

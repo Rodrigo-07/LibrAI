@@ -32,10 +32,18 @@ export interface Rewards {
   themesSeen?: number;       // fundos liberados que a criança já viu aparecer
 }
 
+// Parte do adulto na missão de cada rotina: o que ele já reviu e se praticaram juntos.
+// Os sinais usados em casa continuam em signs[id].casa.
+export interface FamilyPractice {
+  reviewed: string[];    // sinais que o adulto reviu ou treinou com a câmera
+  together: boolean;     // adulto e criança praticaram juntos fora da trilha
+}
+
 interface State {
   signs: Record<string, SignProgress>;
   mission: Mission | null;
   rewards: Rewards;
+  family: Record<string, FamilyPractice>;   // por trilha
 }
 
 // Sem conta, o progresso fica numa chave única. Com conta, cada criança tem a sua
@@ -49,7 +57,7 @@ let onWrite: ((state: State) => void) | null = null;
 // Vale para o que vem do navegador e do servidor: progresso antigo não tem as caixas do robô.
 const clean = (parsed: unknown): State => {
   const value = parsed && typeof parsed === "object" ? parsed as Partial<State> : {};
-  return {signs: value.signs || {}, mission: value.mission || null, rewards: {...NO_REWARDS, ...value.rewards}};
+  return {signs: value.signs || {}, mission: value.mission || null, rewards: {...NO_REWARDS, ...value.rewards}, family: value.family || {}};
 };
 
 function read(): State {
@@ -100,6 +108,22 @@ export function markAlbumSeen(signId: string) {
   write({...state, signs: {...state.signs, [signId]: {...state.signs[signId], album: true}}});
 }
 
+const NO_PRACTICE: FamilyPractice = {reviewed: [], together: false};
+export const familyPractice = (progress: State, trailId: string): FamilyPractice => ({...NO_PRACTICE, ...progress.family[trailId]});
+
+// Painel da família: o adulto marca o sinal que reviu. O treino com a câmera no
+// espaço do adulto marca sozinho quando o modelo reconhece o sinal.
+export function markReviewed(trailId: string, signId: string, reviewed = true) {
+  const current = familyPractice(state, trailId);
+  if (current.reviewed.includes(signId) === reviewed) return;
+  const list = reviewed ? [...current.reviewed, signId] : current.reviewed.filter(id => id !== signId);
+  write({...state, family: {...state.family, [trailId]: {...current, reviewed: list}}});
+}
+
+export function markTogether(trailId: string, together: boolean) {
+  write({...state, family: {...state.family, [trailId]: {...familyPractice(state, trailId), together}}});
+}
+
 export function giveMission(trailId: string) {
   write({...state, mission: {trailId, date: today(), used: null}});
 }
@@ -119,7 +143,7 @@ export function resetTrail(trail: Trail) {
 }
 
 export function resetProgress() {
-  write({signs: {}, mission: null, rewards: NO_REWARDS});
+  write({signs: {}, mission: null, rewards: NO_REWARDS, family: {}});
 }
 
 // Abrir a caixa já veste o enfeite no robô: a mudança aparece na hora.

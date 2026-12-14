@@ -76,7 +76,7 @@ export function StepFazerJunto({ sign, onTip, onCelebrate, onDone }: Props) {
 
 // Palavras das rotinas com o servidor de sinais ligado: prática com o robô.
 // Sem servidor ou sem referência para o sinal, fica o espelho de sempre.
-function WordPractice({ sign, onTip, onPassed, onMiss, onCoached, fallback }: {
+export function WordPractice({ sign, onTip, onPassed, onMiss, onCoached, fallback }: {
   sign: Sign; onTip: (text: string) => void; onPassed: () => void; onMiss: () => void;
   onCoached: (on: boolean) => void; fallback: ReactNode;
 }) {

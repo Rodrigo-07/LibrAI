@@ -42,6 +42,8 @@ type View = { name: "map" } | { name: "session"; trail: Trail } | { name: "famil
 
 function App() {
   const [view, setView] = useState<View>({name: "map"});
+  // Sinal que a missão da família pediu para treinar no espaço do adulto.
+  const [parentSign, setParentSign] = useState<string | undefined>();
   const hash = useHash();
   const session = useSession();
   const toMap = () => { setView({name: "map"}); window.scrollTo({top: 0}); };
@@ -62,9 +64,9 @@ function App() {
   if (AccountPage && view.name === "account") return <Suspense fallback={null}><AccountPage onBack={toMap} onOpenSchool={toMap} /></Suspense>;
   // A conta da escola abre direto no painel das famílias.
   if (SchoolPage && isSchool) return <Suspense fallback={null}><SchoolPage onOpenAccount={() => go("account")} /></Suspense>;
-  if (ParentsPage && view.name === "parents") return <Suspense fallback={null}><ParentsPage onBack={() => go("family")} onOpenAccount={() => go("account")} /></Suspense>;
+  if (ParentsPage && view.name === "parents") return <Suspense fallback={null}><ParentsPage key={parentSign ?? ""} startSign={parentSign} onBack={() => go("family")} onOpenAccount={() => go("account")} /></Suspense>;
   if (view.name === "session") return <TrailSession key={view.trail.id} trail={view.trail} onExit={toMap} onOpenAlbum={() => { setView({name: "album"}); window.scrollTo({top: 0}); }} />;
-  if (view.name === "family") return <FamilyPage onBack={toMap} onOpenParents={HAS_SERVER ? () => go("parents") : undefined} onOpenAccount={HAS_SERVER ? () => go("account") : undefined} />;
+  if (view.name === "family") return <FamilyPage onBack={toMap} onOpenParents={HAS_SERVER ? signId => { setParentSign(signId); go("parents"); } : undefined} onOpenAccount={HAS_SERVER ? () => go("account") : undefined} />;
   if (view.name === "album") return <AlbumPage onBack={toMap} />;
   if (view.name === "robot") return <RobotPage onBack={toMap} />;
   if (view.name === "chat") return <Suspense fallback={null}><ChatPage onBack={toMap} /></Suspense>;

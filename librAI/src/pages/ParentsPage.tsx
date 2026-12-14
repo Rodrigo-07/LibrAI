@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Sign, trails } from "@/domain/routine/trails";
 import { api, ApiError, Summary, TutorMessage } from "@/services/api";
 import { useSession } from "@/domain/account/session";
+import { markReviewed } from "@/domain/routine/progress";
 import { SignCard, useSignClip } from "@/hooks/useSignClip";
 import { SignMedia } from "@/components/flow/SignMedia";
 import { SignThumb } from "@/components/flow/SignBits";
@@ -17,12 +18,13 @@ import { Mascot3D, Mood } from "@/components/mascot/Mascot3D";
 
 const plain = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-export function ParentsPage({ onBack, onOpenAccount }: { onBack: () => void; onOpenAccount: () => void }) {
+// startSign: sinal que a missão da família pediu para treinar; o treino já abre nele.
+export function ParentsPage({ onBack, onOpenAccount, startSign }: { onBack: () => void; onOpenAccount: () => void; startSign?: string }) {
   const session = useSession();
   const clip = useSignClip();
   const [query, setQuery] = useState("");
-  const [sign, setSign] = useState<Sign>(routineSigns[0]);
-  const [practising, setPractising] = useState(false);
+  const [sign, setSign] = useState<Sign>(() => (startSign && signById(startSign)) || routineSigns[0]);
+  const [practising, setPractising] = useState(Boolean(startSign));
   const [mine, setMine] = useState<Summary | null>(null);
   const [version, setVersion] = useState(0);
   const practice = useRef<HTMLDivElement>(null);
@@ -112,7 +114,9 @@ export function ParentsPage({ onBack, onOpenAccount }: { onBack: () => void; onO
           <div ref={practice} className="scroll-mt-4">
             {practising && ready && (
               <section aria-label={`Treino de ${sign.label}`} className="rounded-3xl bg-white border-2 border-[#dadfea] p-4 flex flex-col items-center gap-3">
-                <CoachPractice key={sign.id} sign={sign} clip={clip} audience="adult" onTip={() => setVersion(n => n + 1)} />
+                {/* Quando a câmera reconhece, o sinal entra como revisto na missão da família. */}
+                <CoachPractice key={sign.id} sign={sign} clip={clip} audience="adult" onTip={() => setVersion(n => n + 1)}
+                  onPassed={() => { const trail = trailOf(sign); if (trail) markReviewed(trail.id, sign.id); }} />
               </section>
             )}
           </div>

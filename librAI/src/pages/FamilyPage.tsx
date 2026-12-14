@@ -7,13 +7,13 @@ import { ArrowLeftIcon, BarButton } from "@/components/flow/ui";
 import { api, Summary } from "@/services/api";
 import { activeChild, useSession } from "@/domain/account/session";
 import { LearningSummary, useInsights } from "@/components/coach/LearningSummary";
+import { nameOf, ReviewTogether, reviewedCount, RoutineMissions, SignStages } from "@/components/family/RoutineMissions";
 
 // Área da família, pensada para o adulto que aprende junto com a criança.
-// Ordem de importância: o que fazer nesta semana (missão), o que precisa de
-// ajuda (sinais pulados) e o que já foi aprendido, sinal por sinal, com a
-// palavra em português, a cena, o sinal e a marcação de uso no dia a dia.
-
-const nameOf = (sign: Sign) => sign.kind === "letter" ? `${sign.id} · ${sign.word.toLowerCase()}` : sign.label;
+// Ordem de importância: o que fazer nesta semana (missão), a parte do adulto em
+// cada rotina, o que precisa de ajuda (sinais pulados) e o que já foi aprendido,
+// sinal por sinal, com a palavra em português, a cena, o sinal e a marcação de
+// uso no dia a dia.
 
 const addDays = (date: string, days: number) => {
   const d = new Date(`${date}T12:00:00`);
@@ -21,7 +21,7 @@ const addDays = (date: string, days: number) => {
   return d.toLocaleDateString("pt-BR", {weekday: "long", day: "numeric", month: "long"});
 };
 
-export function FamilyPage({ onBack, onOpenParents, onOpenAccount }: { onBack: () => void; onOpenParents?: () => void; onOpenAccount?: () => void }) {
+export function FamilyPage({ onBack, onOpenParents, onOpenAccount }: { onBack: () => void; onOpenParents?: (signId?: string) => void; onOpenAccount?: () => void }) {
   const progress = useProgress();
   const [shown, setShown] = useState<Sign | null>(null);
   const [onlyPending, setOnlyPending] = useState(false);
@@ -55,6 +55,8 @@ export function FamilyPage({ onBack, onOpenParents, onOpenAccount }: { onBack: (
 
       <main className="max-w-6xl mx-auto px-4 py-6 flex flex-col gap-8">
         <WeeklyMission />
+        <RoutineMissions onOpenParents={onOpenParents} />
+        <ReviewTogether onOpenSign={setShown} />
 
         {onOpenParents && (
           <section aria-labelledby="parents-title" className="rounded-3xl bg-white border-2 border-[#dadfea] p-4 md:p-5 flex flex-wrap items-center gap-4">
@@ -63,14 +65,15 @@ export function FamilyPage({ onBack, onOpenParents, onOpenAccount }: { onBack: (
               <h2 id="parents-title" className="font-head text-xl md:text-2xl m-0">Aprenda os sinais antes de usar em casa</h2>
               <p className="m-0 text-sm text-slate-600">Consulte qualquer sinal das rotinas, treine com a câmera vendo o que ajustar e tire dúvidas com o tutor.</p>
             </div>
-            <button type="button" onClick={onOpenParents} className="rounded-full bg-brand text-white font-head text-lg px-6 h-12 shadow-[0_4px_0_#12295a] active:translate-y-0.5">Abrir o espaço do adulto</button>
+            <button type="button" onClick={() => onOpenParents()} className="rounded-full bg-brand text-white font-head text-lg px-6 h-12 shadow-[0_4px_0_#12295a] active:translate-y-0.5">Abrir o espaço do adulto</button>
           </section>
         )}
 
         {onOpenAccount && <ChildLearning onOpenAccount={onOpenAccount} onOpenSign={setShown} />}
 
-        <section aria-label="Resumo" className="grid grid-cols-3 gap-3">
+        <section aria-label="Resumo" className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <Stat value={learned.length} label={learned.length === 1 ? "sinal aprendido" : "sinais aprendidos"} />
+          <Stat value={reviewedCount(progress)} label="revistos por você" />
           <Stat value={`${usedCount}/${learned.length}`} label="já usados em casa" bar={learned.length ? usedCount / learned.length : 0} />
           <Stat value={skipped.length} label="para praticar de novo" warn={skipped.length > 0} />
         </section>
@@ -99,6 +102,8 @@ export function FamilyPage({ onBack, onOpenParents, onOpenAccount }: { onBack: (
             </ul>
           </section>
         )}
+
+        <SignStages />
 
         <section aria-labelledby="learned-title">
           <div className="flex flex-wrap items-end justify-between gap-3 mb-3">
