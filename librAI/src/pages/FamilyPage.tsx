@@ -1,164 +1,195 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { MissionText } from "@/components/family/MissionText";
+import { Mascot3D } from "@/components/mascot/Mascot3D";
+import { TrailArt } from "@/components/flow/TrailArt";
+import { Mascot } from "@/components/flow/Robot";
 import { findTrail, Sign, trails } from "@/domain/routine/trails";
 import { answerMission, markHome, useProgress } from "@/domain/routine/progress";
 import { SignMedia } from "@/components/flow/SignMedia";
-import { ScenePanel, signFrames } from "@/components/flow/TrailEnd";
+import { ScenePanel } from "@/components/flow/TrailEnd";
 import { ArrowLeftIcon, BarButton } from "@/components/flow/ui";
-import { api, Summary } from "@/services/api";
+import { api, HAS_SERVER, Summary } from "@/services/api";
 import { activeChild, useSession } from "@/domain/account/session";
 import { LearningSummary, useInsights } from "@/components/coach/LearningSummary";
-import { nameOf, ReviewTogether, reviewedCount, RoutineMissions, SignStages } from "@/components/family/RoutineMissions";
+import { nameOf } from "@/components/family/RoutineMissions";
+import { pretty } from "@/components/coach/labels";
 
-// Área da família, pensada para o adulto que aprende junto com a criança.
-// Ordem de importância: o que fazer nesta semana (missão), a parte do adulto em
-// cada rotina, o que precisa de ajuda (sinais pulados) e o que já foi aprendido,
-// sinal por sinal, com a palavra em português, a cena, o sinal e a marcação de
-// uso no dia a dia.
+// Área da família, para o adulto. Ordem de importância: a missão da semana, os recursos
+// para o adulto aprender (dicionário, conversa com o robô, tutor) e o acompanhamento da
+// criança: em que rotina ela está, que sinais já dá para usar em casa e com quais ela
+// precisa de ajuda.
 
-const addDays = (date: string, days: number) => {
-  const d = new Date(`${date}T12:00:00`);
-  d.setDate(d.getDate() + days);
-  return d.toLocaleDateString("pt-BR", {weekday: "long", day: "numeric", month: "long"});
-};
-
-export function FamilyPage({ onBack, onOpenParents, onOpenAccount }: { onBack: () => void; onOpenParents?: (signId?: string) => void; onOpenAccount?: () => void }) {
+export function FamilyPage({ onBack, onOpenParents, onOpenChat, onOpenAccount }: {
+  onBack: () => void; onOpenParents: (signId?: string, tab?: "dicionario" | "tutor") => void; onOpenChat: (topic?: string) => void; onOpenAccount?: () => void;
+}) {
   const progress = useProgress();
   const [shown, setShown] = useState<Sign | null>(null);
-  const [onlyPending, setOnlyPending] = useState(false);
-
-  const withTrail = trails.flatMap(trail => trail.signs.map(sign => ({trail, sign})));
-  const learned = withTrail.filter(({sign}) => {
-    const fazer = progress.signs[sign.id]?.fazer;
-    return fazer === "camera" || fazer === "adulto";
-  });
-  const skipped = withTrail.filter(({sign}) => progress.signs[sign.id]?.fazer === "pulou");
-  const usedCount = learned.filter(({sign}) => progress.signs[sign.id]?.casa).length;
-  const visible = onlyPending ? learned.filter(({sign}) => !progress.signs[sign.id]?.casa) : learned;
-  const groups = trails
-    .map(trail => ({trail, signs: visible.filter(item => item.trail === trail).map(item => item.sign)}))
-    .filter(group => group.signs.length);
+  const learned = (sign: Sign) => progress.signs[sign.id]?.fazer === "camera" || progress.signs[sign.id]?.fazer === "adulto";
 
   return (
     <div className="min-h-screen bg-paper">
       <header className="border-b border-[#dadfea] bg-white">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
           <BarButton label="Voltar para as trilhas" onClick={onBack}><ArrowLeftIcon /></BarButton>
-          <div className="flex-1 min-w-0">
-            <h1 className="font-head text-2xl md:text-3xl m-0 leading-tight">Para a família</h1>
-            <p className="m-0 text-sm text-slate-600">O que a criança aprendeu e como levar os sinais para o dia a dia.</p>
-          </div>
+          <h1 className="flex-1 min-w-0 font-head text-2xl md:text-3xl m-0 leading-tight">Para a família</h1>
           {onOpenAccount && (
             <button type="button" onClick={onOpenAccount} className="rounded-full border-2 border-[#9cb1cd] bg-white px-4 py-2 font-head text-brand">Conta</button>
           )}
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 py-6 flex flex-col gap-8">
+      <main className="max-w-6xl mx-auto px-4 py-6 flex flex-col gap-10">
         <WeeklyMission />
-        <RoutineMissions onOpenParents={onOpenParents} />
-        <ReviewTogether onOpenSign={setShown} />
-
-        {onOpenParents && (
-          <section aria-labelledby="parents-title" className="rounded-3xl bg-white border-2 border-[#dadfea] p-4 md:p-5 flex flex-wrap items-center gap-4">
-            <span className="text-5xl" aria-hidden="true">🧑‍🏫</span>
-            <div className="flex-1 min-w-[14rem]">
-              <h2 id="parents-title" className="font-head text-xl md:text-2xl m-0">Aprenda os sinais antes de usar em casa</h2>
-              <p className="m-0 text-sm text-slate-600">Consulte qualquer sinal das rotinas, treine com a câmera vendo o que ajustar e tire dúvidas com o tutor.</p>
-            </div>
-            <button type="button" onClick={() => onOpenParents()} className="rounded-full bg-brand text-white font-head text-lg px-6 h-12 shadow-[0_4px_0_#12295a] active:translate-y-0.5">Abrir o espaço do adulto</button>
-          </section>
-        )}
-
+        <AdultTools onOpenParents={onOpenParents} onOpenChat={onOpenChat} />
+        <ChildProgress onOpenSign={setShown} />
         {onOpenAccount && <ChildLearning onOpenAccount={onOpenAccount} onOpenSign={setShown} />}
-
-        <section aria-label="Resumo" className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <Stat value={learned.length} label={learned.length === 1 ? "sinal aprendido" : "sinais aprendidos"} />
-          <Stat value={reviewedCount(progress)} label="revistos por você" />
-          <Stat value={`${usedCount}/${learned.length}`} label="já usados em casa" bar={learned.length ? usedCount / learned.length : 0} />
-          <Stat value={skipped.length} label="para praticar de novo" warn={skipped.length > 0} />
-        </section>
-
-        {skipped.length > 0 && (
-          <section aria-labelledby="skipped-title" className="rounded-3xl bg-[#fff4ea] border-2 border-[#f1c9a5] p-4 md:p-5">
-            <h2 id="skipped-title" className="font-head text-xl md:text-2xl m-0">Para praticar de novo</h2>
-            <p className="mt-1 mb-3 text-sm text-slate-700">
-              A criança pulou estes sinais porque ainda não conseguiu fazer. Vejam o vídeo juntos, sem pressa.
-              Quando ela jogar a trilha de novo, eles voltam.
-            </p>
-            <ul className="flex flex-wrap gap-3 m-0 p-0 list-none">
-              {skipped.map(({sign, trail}) => (
-                <li key={sign.id}>
-                  <button type="button" onClick={() => setShown(sign)}
-                    className="flex items-center gap-3 rounded-2xl bg-white border-2 border-[#f1c9a5] hover:border-[#c75608] p-2 pr-4 text-left">
-                    <span className="w-20 rounded-xl overflow-hidden shrink-0"><ScenePanel sign={sign} /></span>
-                    <span className="flex flex-col">
-                      <strong className="font-head text-lg leading-tight">{nameOf(sign)}</strong>
-                      <span className="text-xs text-slate-500">{trail.name}</span>
-                      <span className="text-sm text-[#a14406] font-head">▶ Ver como se faz</span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        <SignStages />
-
-        <section aria-labelledby="learned-title">
-          <div className="flex flex-wrap items-end justify-between gap-3 mb-3">
-            <div>
-              <h2 id="learned-title" className="font-head text-xl md:text-2xl m-0">Sinais que a criança aprendeu</h2>
-              <p className="m-0 text-sm text-slate-600">Cada cartão liga a palavra em português ao sinal. Marque quando vocês usarem o sinal numa situação real.</p>
-            </div>
-            {learned.length > 0 && (
-              <div role="group" aria-label="Filtrar sinais" className="flex rounded-full bg-white border-2 border-[#c6d7ea] p-1 font-head text-sm">
-                {[false, true].map(pending => (
-                  <button key={String(pending)} type="button" aria-pressed={onlyPending === pending} onClick={() => setOnlyPending(pending)}
-                    className={`rounded-full px-3 py-1.5 ${onlyPending === pending ? "bg-brand text-white" : "text-slate-600"}`}>
-                    {pending ? "Ainda não usados" : "Todos"}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {learned.length === 0 && (
-            <p className="rounded-2xl bg-white border border-[#dde5f0] p-4 text-slate-600 m-0">
-              Os cartões aparecem quando a criança pratica o primeiro sinal de uma trilha.
-            </p>
-          )}
-          {learned.length > 0 && groups.length === 0 && (
-            <p className="rounded-2xl bg-[#e2f2e7] p-4 text-[#286640] font-head m-0">Vocês já usaram todos os sinais aprendidos em casa. Que beleza!</p>
-          )}
-
-          <div className="flex flex-col gap-6">
-            {groups.map(({trail, signs}) => (
-              <div key={trail.id}>
-                <h3 className="font-head text-lg m-0 mb-2 flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full" style={{background: trail.color}} aria-hidden="true" />{trail.name}
-                </h3>
-                <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 m-0 p-0 list-none">
-                  {signs.map(sign => (
-                    <li key={sign.id}>
-                      <SignCard sign={sign} used={!!progress.signs[sign.id]?.casa} onOpen={() => setShown(sign)} />
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </section>
       </main>
 
-      {shown && <SignDialog sign={shown} used={!!progress.signs[shown.id]?.casa}
-        learned={learned.some(item => item.sign === shown)} onClose={() => setShown(null)} />}
+      {shown && <SignDialog sign={shown} used={!!progress.signs[shown.id]?.casa} learned={learned(shown)} onClose={() => setShown(null)} />}
     </div>
   );
 }
 
-// Missão da semana: o destaque da página. Diz o que fazer em casa e, quando a
-// família fizer, o adulto marca aqui.
+// Acompanhamento da criança, no que ajuda o adulto a agir: em que rotina ela está, que
+// sinais ela já sabe e ainda não apareceram em casa.
+function ChildProgress({ onOpenSign }: { onOpenSign: (sign: Sign) => void }) {
+  const progress = useProgress();
+  const [showUsed, setShowUsed] = useState(false);
+  const [allToUse, setAllToUse] = useState(false);
+  const routines = trails.filter(trail => trail.group === "rotina");
+  const state = (sign: Sign) => progress.signs[sign.id];
+  const knowsSign = (sign: Sign) => state(sign)?.fazer === "camera" || state(sign)?.fazer === "adulto";
+  const all = routines.flatMap(trail => trail.signs);
+  const knows = all.filter(knowsSign);
+  const toUse = knows.filter(sign => !state(sign)?.casa);
+  const used = knows.filter(sign => state(sign)?.casa);
+
+  return (
+    <section aria-labelledby="child-title" className="flex flex-col gap-4">
+      <div>
+        <h2 id="child-title" className="font-head text-2xl md:text-3xl m-0">Como seu filho está indo</h2>
+        <p className="m-0 mt-1 text-slate-600">{knows.length
+          ? `A criança já sabe ${knows.length} ${knows.length === 1 ? "sinal" : "sinais"} das rotinas${used.length ? ` e ${used.length} já ${used.length === 1 ? "apareceu" : "apareceram"} em casa` : ""}.`
+          : "Quando a criança aprender os primeiros sinais nas trilhas, eles aparecem aqui."}</p>
+      </div>
+
+      <ul className="m-0 p-0 list-none grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3" aria-label="Rotinas">
+        {routines.map(trail => {
+          const done = trail.signs.filter(knowsSign).length;
+          const total = trail.signs.length;
+          return (
+            <li key={trail.id} className="rounded-2xl bg-white border-2 border-[#dde5f0] p-3 flex flex-col gap-2">
+              <span className="flex flex-col items-center gap-1 text-center font-head text-deep leading-tight"><TrailArt trailId={trail.id} className="w-16 h-16" />{trail.name}</span>
+              <span className="h-2.5 rounded-full bg-[#e6edf6] overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label={`${trail.name}: ${done} de ${total} sinais`}>
+                <span className="block h-full rounded-full" style={{width: `${done / total * 100}%`, background: done === total ? "#468159" : "#3f7fd0"}} />
+              </span>
+              <span className="text-xs text-slate-500 text-center">{done === total ? "Concluída" : done ? `${done} de ${total} sinais` : "Ainda não começou"}</span>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div>
+        <div className="rounded-[2rem] bg-white border-2 border-[#dde5f0] p-4 md:p-5 flex flex-col gap-3">
+          <div>
+            <h3 className="font-head text-xl m-0">Use em casa esta semana</h3>
+            <p className="m-0 text-sm text-slate-600">A criança já sabe estes sinais. Usar no dia a dia é o que ajuda a lembrar. Marque quando usarem.</p>
+          </div>
+          {toUse.length ? (
+            <ul className="m-0 p-0 list-none grid gap-2 md:grid-cols-2">
+              {(allToUse ? toUse : toUse.slice(0, 4)).map(sign => <SignRow key={sign.id} sign={sign} onOpen={() => onOpenSign(sign)}
+                action={<button type="button" onClick={() => markHome(sign.id, true)}
+                  className="rounded-full bg-[#468159] text-white font-head text-sm px-4 h-10 shrink-0">Usamos</button>} />)}
+              {toUse.length > 4 && (
+                <li><button type="button" onClick={() => setAllToUse(open => !open)} className="font-head text-brand text-sm">
+                  {allToUse ? "Mostrar menos ▲" : `Ver mais ${toUse.length - 4} ${toUse.length - 4 === 1 ? "sinal" : "sinais"} ▼`}</button></li>
+              )}
+            </ul>
+          ) : (
+            <p className="m-0 rounded-2xl bg-paper p-3 text-slate-600">{knows.length ? "Vocês já usaram em casa todos os sinais que a criança sabe. Que beleza!" : "Nada por aqui ainda."}</p>
+          )}
+          {used.length > 0 && (
+            <div className="border-t border-[#eef2f7] pt-3">
+              <button type="button" aria-expanded={showUsed} onClick={() => setShowUsed(open => !open)} className="font-head text-[#286640] text-sm">
+                {used.length} {used.length === 1 ? "sinal já usado" : "sinais já usados"} em casa {showUsed ? "▲" : "▼"}
+              </button>
+              {showUsed && (
+                <ul className="m-0 mt-2 p-0 list-none flex flex-col gap-2">
+                  {used.map(sign => <SignRow key={sign.id} sign={sign} onOpen={() => onOpenSign(sign)}
+                    action={<button type="button" onClick={() => markHome(sign.id, false)} className="text-xs underline text-slate-500 shrink-0">Desmarcar</button>} />)}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function SignRow({ sign, onOpen, action }: { sign: Sign; onOpen: () => void; action: ReactNode }) {
+  const trail = trails.find(item => item.signs.includes(sign));
+  return (
+    <li className="flex items-center gap-3 rounded-2xl bg-white border border-[#e6edf6] p-2 pr-3">
+      <button type="button" onClick={onOpen} aria-label={`Ver o vídeo do sinal ${pretty(nameOf(sign))}`} className="flex flex-1 min-w-0 items-center gap-3 text-left">
+        <span className="w-16 rounded-xl overflow-hidden shrink-0"><ScenePanel sign={sign} /></span>
+        <span className="flex flex-col min-w-0">
+          <strong className="font-head text-lg leading-tight text-deep">{pretty(nameOf(sign))}</strong>
+          <span className="text-xs text-slate-500">{trail?.name} · ▶ ver o sinal</span>
+        </span>
+      </button>
+      {action}
+    </li>
+  );
+}
+
+// Os recursos do adulto, lado a lado: o dicionário, a conversa com o robô pela câmera
+// e o tutor por escrito. É o espaço do adulto aprender sozinho para depois usar com a criança.
+function AdultTools({ onOpenParents, onOpenChat }: {
+  onOpenParents: (signId?: string, tab?: "dicionario" | "tutor") => void; onOpenChat: (topic?: string) => void;
+}) {
+  // Cada bloco começa pela situação de quem chega; o botão diz o que fazer com ela.
+  const card = "rounded-[2rem] p-5 md:p-6 flex flex-col gap-4 text-white";
+  const button = "mt-auto w-full rounded-full bg-white font-head text-lg px-5 h-14 active:translate-y-0.5 flex items-center justify-center gap-2";
+  return (
+    <section aria-labelledby="adult-title" className="flex flex-col gap-4">
+      <div>
+        <h2 id="adult-title" className="font-head text-2xl md:text-3xl m-0">Quer ajudar melhor seu filho?</h2>
+        <p className="m-0 mt-1 text-slate-600">Aprofunde seus conhecimentos de Libras.</p>
+      </div>
+
+      <div className={`grid gap-4 ${HAS_SERVER ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
+        <article className={`${card} bg-brand shadow-[0_8px_0_#12295a]`}>
+          <Mascot still accessory={null} face="think" right="down" className="w-20 h-24 -mb-1" />
+          <h3 className="font-head text-2xl md:text-[1.7rem] m-0 leading-tight">Esqueceu um sinal?</h3>
+          <p className="m-0 text-white/90">Procure a palavra e veja o vídeo.</p>
+          <button type="button" onClick={() => onOpenParents(undefined, "dicionario")}
+            className={`${button} text-brand shadow-[0_4px_0_#12295a]`}>Abrir o dicionário <span aria-hidden="true">→</span></button>
+        </article>
+
+        <article className={`${card} bg-[#f5b301] !text-deep shadow-[0_8px_0_#b88400]`}>
+          <Mascot still accessory={null} face="happy" right="wave" className="w-20 h-24 -mb-1" />
+          <h3 className="font-head text-2xl md:text-[1.7rem] m-0 leading-tight">Tem vergonha de conversar em Libras?</h3>
+          <p className="m-0 text-deep/85">O robô pergunta em Libras e você responde com sinais pela câmera.</p>
+          <button type="button" onClick={() => onOpenChat("livre")}
+            className={`${button} text-deep shadow-[0_4px_0_#b88400]`}>Praticar com o robô <span aria-hidden="true">→</span></button>
+        </article>
+
+        {HAS_SERVER && (
+          <article className={`${card} bg-[#2f8f4e] shadow-[0_8px_0_#1f6136]`}>
+            <Mascot still accessory={null} face="smile" right="reach" className="w-20 h-24 -mb-1" />
+            <h3 className="font-head text-2xl md:text-[1.7rem] m-0 leading-tight">Não sabe que sinal usar?</h3>
+            <p className="m-0 text-white/90">Conte a situação por escrito e o tutor indica os sinais.</p>
+            <button type="button" onClick={() => onOpenParents(undefined, "tutor")}
+              className={`${button} text-[#1f6136] shadow-[0_4px_0_#1f6136]`}>Perguntar ao tutor <span aria-hidden="true">→</span></button>
+          </article>
+        )}
+      </div>
+    </section>
+  );
+}
+
+// Missão da semana: o que fazer em casa, em destaque, e a resposta.
 function WeeklyMission() {
   const progress = useProgress();
   const mission = progress.mission;
@@ -166,62 +197,45 @@ function WeeklyMission() {
 
   if (!mission || !trail) {
     return (
-      <section aria-labelledby="mission-title" className="rounded-[2rem] bg-white border-2 border-dashed border-gold p-5 md:p-6">
-        <p className="m-0 font-head text-xs tracking-widest text-[#8a6410]">MISSÃO DA SEMANA</p>
-        <h2 id="mission-title" className="font-head text-2xl m-0 mt-1">A missão chega no fim de uma trilha</h2>
-        <p className="m-0 mt-1 text-slate-600">Quando a criança terminar uma rotina, aparece aqui uma tarefa simples para usar os sinais em casa durante a semana.</p>
+      <section aria-labelledby="mission-title" className="rounded-[2rem] bg-white border-2 border-dashed border-gold p-5 md:p-6 flex items-center gap-4">
+        <Mascot still accessory={null} face="think" className="w-14 h-16 shrink-0" />
+        <div>
+          <h2 id="mission-title" className="font-head text-xl md:text-2xl m-0">A missão da semana chega no fim de uma trilha</h2>
+          <p className="m-0 mt-1 text-slate-600">É uma tarefa simples para usar os sinais em casa.</p>
+        </div>
       </section>
     );
   }
 
+  const done = mission.used === true;
+  // A missão é o destaque: o texto grande, o robô acenando ao lado (e comemorando quando
+  // a família responde Fizemos) e a resposta logo abaixo.
   return (
     <section aria-labelledby="mission-title"
-      className="rounded-[2rem] bg-sun border-4 border-gold shadow-[0_8px_0_#c99620] p-5 md:p-7 grid gap-5 md:grid-cols-[1fr_auto] items-center">
-      <div>
-        <p className="m-0 font-head text-xs tracking-widest text-[#7a5a0c]">MISSÃO DA SEMANA · {trail.name.toUpperCase()}</p>
-        <h2 id="mission-title" className="font-head text-2xl md:text-3xl leading-snug m-0 mt-2 text-deep">{trail.mission}</h2>
-        <p className="m-0 mt-2 text-sm text-[#5c4a1e]">Até {addDays(mission.date, 7)}.</p>
-        <ul className="flex flex-wrap gap-2 m-0 mt-3 p-0 list-none" aria-label="Sinais da missão">
-          {trail.signs.map(sign => (
-            <li key={sign.id} className="flex items-center gap-1.5 rounded-full bg-white/80 pl-1 pr-3 py-1 font-head text-sm text-deep">
-              <span className="w-8 rounded-full overflow-hidden"><ScenePanel sign={sign} /></span>{nameOf(sign)}
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div className="rounded-3xl bg-white p-4 md:p-5 md:w-64 text-center flex flex-col items-center gap-3">
-        {mission.used === true ? (
-          <>
-            <span className="text-5xl" aria-hidden="true">🎉</span>
-            <strong className="font-head text-xl text-[#286640]">Missão cumprida!</strong>
-            <button type="button" onClick={() => answerMission(null)} className="text-sm underline text-slate-600">Desmarcar</button>
-          </>
+      className={`relative overflow-hidden rounded-[2rem] px-5 py-5 md:px-8 md:py-6 grid gap-4 md:grid-cols-[minmax(0,1fr)_auto] items-center
+        ${done ? "bg-[#e6f4ea] border-2 border-[#9fd0ae] text-deep" : "bg-[#fffaeb] border-2 border-[#f3dc9a] text-deep"}`}>
+      <div className="flex flex-col gap-3 min-w-0">
+        <div className="flex items-center gap-3">
+          <span className={`font-head text-lg md:text-xl leading-tight ${done ? "text-[#286640]" : "text-[#9a6b00]"}`}>{done ? "Missão cumprida!" : "Missão da semana"}</span>
+        </div>
+        <h2 id="mission-title" className="font-head text-2xl md:text-[2rem] leading-snug m-0"><MissionText text={trail.mission} /></h2>
+        {done ? (
+          <button type="button" onClick={() => answerMission(null)} className="self-start text-sm underline text-slate-600">Desmarcar</button>
         ) : (
-          <>
-            <strong className="font-head text-lg leading-tight">Vocês fizeram a missão?</strong>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             <button type="button" onClick={() => answerMission(true)}
-              className="w-full rounded-2xl bg-[#468159] text-white px-4 py-3 font-head text-lg shadow-[0_4px_0_#286640] active:translate-y-0.5">Fizemos!</button>
+              className="rounded-full bg-brand text-white h-12 px-7 font-head text-lg hover:brightness-110">Fizemos</button>
             {mission.used === false
-              ? <span className="text-sm text-slate-600">Tudo bem. Ainda dá tempo nesta semana.</span>
-              : <button type="button" onClick={() => answerMission(false)} className="text-sm underline text-slate-600">Ainda não</button>}
-          </>
+              ? <span className="font-head text-slate-600">Tudo bem, ainda dá tempo.</span>
+              : <button type="button" onClick={() => answerMission(false)} className="font-head underline text-slate-600">Ainda não</button>}
+          </div>
         )}
       </div>
+      <div className="hidden md:grid place-items-center relative w-36 lg:w-40 aspect-square shrink-0" aria-hidden="true">
+        <span className={`absolute inset-3 rounded-full ${done ? "bg-[#cdebd6]" : "bg-[#ffe9a8]"}`} />
+        <Mascot3D mood={done ? "cheer" : "wave"} className="relative w-full h-full" />
+      </div>
     </section>
-  );
-}
-
-function Stat({ value, label, bar, warn = false }: { value: number | string; label: string; bar?: number; warn?: boolean }) {
-  return (
-    <div className={`rounded-2xl p-3 md:p-4 border-2 ${warn ? "bg-[#fff4ea] border-[#f1c9a5]" : "bg-white border-[#dde5f0]"}`}>
-      <p className={`m-0 font-head text-2xl md:text-4xl leading-none ${warn ? "text-[#a14406]" : "text-brand"}`}>{value}</p>
-      <p className="m-0 mt-1 text-xs md:text-sm text-slate-600">{label}</p>
-      {bar !== undefined && (
-        <span className="block mt-2 h-2 rounded-full bg-[#e6edf6] overflow-hidden" aria-hidden="true">
-          <span className="block h-full bg-[#468159]" style={{width: `${Math.round(bar * 100)}%`}} />
-        </span>
-      )}
-    </div>
   );
 }
 
@@ -236,29 +250,6 @@ function HomeCheck({ sign, used }: { sign: Sign; used: boolean }) {
   );
 }
 
-// Cartão do sinal: palavra em português, a cena em que se usa e os quadros do sinal.
-function SignCard({ sign, used, onOpen }: { sign: Sign; used: boolean; onOpen: () => void }) {
-  const frames = signFrames(sign);
-  return (
-    <article className={`h-full rounded-2xl bg-white border-2 p-3 flex flex-col gap-2 ${used ? "border-[#468159]" : "border-[#dde5f0]"}`}>
-      <button type="button" onClick={onOpen} aria-label={`Ver o vídeo do sinal ${nameOf(sign)}`} className="text-left flex flex-col gap-2 group">
-        <span className="grid grid-cols-[2fr_3fr] gap-3 items-center">
-          <span className="rounded-xl overflow-hidden border border-[#dde5f0]"><ScenePanel sign={sign} /></span>
-          <span className="flex flex-col items-start gap-1.5">
-            <strong className="font-head text-xl leading-tight">{nameOf(sign)}</strong>
-            <span className="rounded-full bg-brand text-white text-xs font-head px-2.5 py-1 group-hover:bg-deep">▶ Ver o vídeo</span>
-          </span>
-        </span>
-        <span className={`grid gap-1 ${frames.length > 1 ? "grid-cols-3" : "grid-cols-1 w-1/2 mx-auto"}`} aria-label={`Sinal ${nameOf(sign)} em quadros`} role="img">
-          {frames.map(src => (
-            <img key={src} src={src} alt="" loading="lazy" className="w-full aspect-[4/3] object-cover rounded-md bg-sky" />
-          ))}
-        </span>
-      </button>
-      <div className="mt-auto"><HomeCheck sign={sign} used={used} /></div>
-    </article>
-  );
-}
 
 function SignDialog({ sign, used, learned, onClose }: { sign: Sign; used: boolean; learned: boolean; onClose: () => void }) {
   useEffect(() => {
@@ -272,7 +263,7 @@ function SignDialog({ sign, used, learned, onClose }: { sign: Sign; used: boolea
       <div className="relative bg-white rounded-[2rem] p-5 md:p-6 w-full max-w-3xl flex flex-col items-center gap-4" onClick={event => event.stopPropagation()}>
         <button type="button" autoFocus onClick={onClose} aria-label="Fechar"
           className="absolute top-3 right-3 w-11 h-11 rounded-full border-2 border-[#9cb1cd] bg-white text-lg">✕</button>
-        <h2 className="font-head text-3xl m-0 pr-12">{nameOf(sign)}</h2>
+        <h2 className="font-head text-3xl m-0 pr-12">{pretty(nameOf(sign))}</h2>
         <div className="flex flex-wrap items-center justify-center gap-4">
           <div className="w-[min(80vw,240px)] rounded-2xl overflow-hidden border-2 border-[#dde5f0]"><ScenePanel sign={sign} /></div>
           <SignMedia sign={sign} size="md" />

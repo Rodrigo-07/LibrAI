@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { MissionText } from "@/components/family/MissionText";
 import { Sign, Trail } from "@/domain/routine/trails";
 import { isLearned, useProgress } from "@/domain/routine/progress";
 import { hasScene, Scene } from "./scenes/Scenes";
@@ -88,7 +89,7 @@ export function TrailEnd({ trail, signs, onNext }: { trail: Trail; signs: Sign[]
         <p className="m-0 text-xs font-semibold uppercase tracking-widest text-brand">Para a família · Trilha {trail.name}</p>
         <h3 id="family-title" className="font-head text-2xl md:text-3xl mt-1 mb-4">A missão de hoje</h3>
         <div className="rounded-2xl bg-[#fff2d2] border-l-8 border-gold p-4 md:p-5">
-          <p className="m-0 font-head text-xl md:text-2xl leading-snug">{trail.mission}</p>
+          <p className="m-0 font-head text-xl md:text-2xl leading-snug"><MissionText text={trail.mission} /></p>
           <p className="m-0 mt-2 text-sm text-slate-600">Não precisa sinalizar perfeito: o importante é usar o sinal com a criança, no momento certo da rotina.</p>
         </div>
 
