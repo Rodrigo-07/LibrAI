@@ -12,7 +12,7 @@ Leia o [README](README.md) para entender a proposta em família, o escopo da dem
 ## Desenvolvimento e verificação
 
 - Execute os testes depois de alterar código-fonte. Verifique o fluxo afetado pelo ponto de entrada usado pela pessoa. Peça confirmação antes de adicionar uma dependência de produção e escreva mensagens de commit claras e concisas.
-- No Pages, preserve caminhos relativos para que imagens, fontes, módulos e pesos carreguem também em `/librAI/`. Mantenha os quadros da câmera no navegador. Credenciais do dataset pertencem ao treinamento.
+- No Pages, preserve caminhos relativos para que imagens, fontes, módulos e pesos carreguem também em `/LibrAI/`. Mantenha os quadros da câmera no navegador. Credenciais do dataset pertencem ao treinamento.
 - Para mudanças na interface, sirva `pages/` com o comando do README e teste em desktop e celular. Conforme a alteração, confira a entrada pela landing, os GIFs e o modo de movimento reduzido, a conclusão e o reinício dos jogos ou a permissão e o desligamento da webcam.
 - No frontend React, execute `npm run build` a partir de `librAI/`. Para alterações na API, verifique `GET /health` e a troca de quadros e previsões em `/ws/predict` se o reconhecimento foi afetado.
 - Para publicação, consulte [PAGES.md](PAGES.md). Para reproduzir o treinamento, consulte [testeMP/README.md](testeMP/README.md).

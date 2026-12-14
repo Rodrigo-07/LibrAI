@@ -1,6 +1,6 @@
 # LibrAI
 
-A LibrAI nasceu de uma iniciação científica no Inteli sobre como crianças surdas podem praticar Libras por meio de jogos visuais. A plataforma publicada traz as rotinas da casa, as trilhas do alfabeto, a área Para a família e o álbum de figurinhas, com o reconhecimento de letras pela webcam no próprio navegador. [Experimentar a plataforma](https://rodrigo-07.github.io/librAI/plataforma/) · [Conhecer o projeto](https://rodrigo-07.github.io/librAI/)
+A LibrAI nasceu de uma iniciação científica no Inteli sobre como crianças surdas podem praticar Libras por meio de jogos visuais. A plataforma publicada traz as rotinas da casa, as trilhas do alfabeto, a área Para a família e o álbum de figurinhas, com o reconhecimento de letras pela webcam no próprio navegador. [Experimentar a plataforma](https://rodrigo-07.github.io/LibrAI/plataforma/) · [Conhecer o projeto](https://rodrigo-07.github.io/LibrAI/)
 
 A próxima etapa da pesquisa leva a Libras para as rotinas da família. No exemplo do jantar, a criança vê o sinal de ÁGUA, reconhece a figura do copo, pratica com o adulto e, mais tarde, usa o sinal à mesa. A proposta adapta quatro níveis de Bloom a essa sequência. As missões, o álbum e a área Para a família já podem ser testados e ficam salvos no navegador. A demo reconhece letras estáticas; as palavras são confirmadas pelo adulto.
 
