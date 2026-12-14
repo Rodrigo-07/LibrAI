@@ -530,3 +530,97 @@ def test_conversa_falls_back_to_the_local_script(store, robot_signs, answer):
 def test_conversa_without_llm_uses_the_local_script(client, robot_signs):
     auth = signup(client, "ana@teste.com")
     assert client.post("/api/conversa", json={"history": [{"who": "crianca", "signs": ["oi"]}]}, headers=auth).json() == {"source": "regras"}
+
+
+# ---------- Frases reais: busca, movimento e conversa ----------
+
+class ScriptedLLM(FakeLLM):
+    """Devolve uma resposta por chamada, na ordem combinada."""
+
+    def __init__(self, *replies):
+        super().__init__(None)
+        self.replies = list(replies)
+
+    def ask(self, system, prompt, as_json=False, temperature=0.3, schema=None):
+        self.calls.append((system, prompt))
+        return self.replies.pop(0)
+
+
+@pytest.fixture
+def bank(tmp_path):
+    """Banco pequeno: um vídeo com quatro frases de dois quadros; a mão direita falta no primeiro quadro."""
+    import numpy as np
+    import phrases
+    folder = tmp_path / "frases"
+    folder.mkdir()
+    points = np.full((8, 2, 21, 2), 100, dtype=np.int16)
+    points[0, 1] = phrases.MISSING
+    np.save(folder / "video1.npy", points)
+    texts = ["Oi, tudo bem com você?", "Eu gosto muito de comer banana.", "Obrigado por assistir!", "oi tudo bem com você!"]
+    rows = [dict(id=f"video1-{number:03d}", video="video1", text=text, seconds=3.0, timing="manual" if number < 3 else "uniforme",
+                 fps=12, head=0.5, visible=0.9, offset=2 * number, count=2) for number, text in enumerate(texts)]
+    (folder / "index.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows) + '{"id": "pela-met')
+    return phrases.PhraseBank(folder)
+
+
+def phrase_client(store, bank, llm=None):
+    app = FastAPI()
+    app.include_router(create_router(store, llm, bank))
+    return TestClient(app)
+
+
+def test_phrase_search_ranks_by_words_and_skips_repeated_captions(store, bank):
+    client = phrase_client(store, bank)
+    assert client.get("/api/frases/status").json() == {"available": True, "phrases": 4, "videos": 1, "hours": 0.0}
+    found = client.get("/api/frases", params={"q": "tudo bem?"}).json()
+    assert found == [{"id": "video1-000", "text": "Oi, tudo bem com você?", "seconds": 3.0, "timing": "manual"}]
+    assert [row["id"] for row in client.get("/api/frases", params={"q": "quero banana"}).json()] == ["video1-001"]
+    assert client.get("/api/frases", params={"q": "girafa"}).json() == []
+    assert client.get("/api/frases", params={"q": " "}).json() == []
+
+
+def test_phrase_motion_comes_in_the_robot_format(store, bank):
+    client = phrase_client(store, bank)
+    motion = client.get("/api/frases/video1-000").json()
+    assert (motion["fps"], motion["head"], motion["unit"], motion["label"]) == (12, 0.5, 0.001, "Oi, tudo bem com você?")
+    left, right, extra = motion["frames"][0]
+    assert left[:6] == [100, 100, 0, 100, 100, 0] and len(left) == 63 and right is None and extra is None
+    assert len(motion["frames"][1][1]) == 63
+    assert motion["frames"][-1] == [None, None, None]      # as mãos descem no fim
+    assert client.get("/api/frases/video1-999").status_code == 404
+
+
+def test_phrase_chat_lets_the_llm_choose_among_bank_phrases(store, bank):
+    llm = ScriptedLLM(json.dumps({"respostas": ["Tudo bem, e você?", "Eu gosto de banana."], "sugestoes": ["Estou bem!", "Tchau!"]}),
+                      json.dumps({"escolha": 1, "aproximada": False}))
+    client = phrase_client(store, bank, llm)
+    auth = signup(client, "ana@teste.com")
+    reply = client.post("/api/frases/conversa", json={"history": [{"who": "pessoa", "text": "Oi! Do que você gosta?"}]}, headers=auth).json()
+    assert reply == {"phrase": {"id": "video1-001", "text": "Eu gosto muito de comer banana.", "seconds": 3.0, "timing": "manual"},
+                     "intent": "Tudo bem, e você?", "close": False, "replies": ["Estou bem!", "Tchau!"], "source": "gemini"}
+    assert "0. Oi, tudo bem com você?\n1. Eu gosto muito de comer banana." in llm.calls[1][1]
+    # Uma frase já usada na conversa não volta; escolha inválida vira a primeira candidata, marcada como aproximada.
+    llm.replies = [json.dumps({"respostas": ["Tudo bem?", "Banana!"], "sugestoes": []}), json.dumps({"escolha": 7})]
+    history = [{"who": "robo", "text": "Eu gosto muito de comer banana.", "id": "video1-001"}, {"who": "pessoa", "text": "Eu também!"}]
+    reply = client.post("/api/frases/conversa", json={"history": history}, headers=auth).json()
+    assert (reply["phrase"]["id"], reply["close"]) == ("video1-000", True) and len(reply["replies"]) == 4
+    # A frase escolhida pode ser só parecida com o que o robô queria dizer.
+    llm.replies = [json.dumps({"respostas": ["Obrigado!"], "sugestoes": ["De nada!"]}), json.dumps({"escolha": 0, "aproximada": True})]
+    reply = client.post("/api/frases/conversa", json={"history": [{"who": "pessoa", "text": "Parabéns!"}]}, headers=auth).json()
+    assert (reply["phrase"]["id"], reply["close"], reply["replies"]) == ("video1-002", True, ["De nada!"])
+
+
+def test_phrase_chat_without_account_uses_the_nearest_phrase_and_no_llm(store, bank):
+    llm = ScriptedLLM()
+    client = phrase_client(store, bank, llm)
+    reply = client.post("/api/frases/conversa", json={"history": [{"who": "pessoa", "text": "Obrigado!"}]}).json()
+    assert (reply["phrase"]["id"], reply["source"], reply["intent"], reply["close"]) == ("video1-002", "regras", None, True)
+    assert llm.calls == []
+    assert client.post("/api/frases/conversa", json={"history": [{"who": "pessoa", "text": "girafa"}]}).json()["phrase"] is None
+
+
+def test_phrase_chat_says_when_the_bank_is_missing(store, tmp_path):
+    import phrases
+    client = phrase_client(store, phrases.PhraseBank(tmp_path / "vazio"))
+    assert client.get("/api/frases/status").json()["available"] is False
+    assert client.post("/api/frases/conversa", json={"history": [{"who": "pessoa", "text": "Oi"}]}).status_code == 503

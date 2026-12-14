@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { SignRobot, SignMotion } from "@/components/mascot/SignRobot";
 import { signById } from "@/components/coach/labels";
 import { ArrowLeftIcon, BarButton } from "@/components/flow/ui";
 import { RoundButton } from "@/components/flow/SignMedia";
+import { api, BankPhrase, HAS_SERVER, PhraseBankStatus } from "@/services/api";
 
 // Protótipo: o robô repete o sinal do vídeo de referência. Os pontos das mãos vêm de
 // testeMP/temporal/export_robot_signs.py e ficam em public/robo-sinais. O robô acompanha
@@ -12,6 +13,8 @@ import { RoundButton } from "@/components/flow/SignMedia";
 interface Entry { id: string; label: string; seconds: number }
 // Frases contínuas convertidas do SignVerse-2M por testeMP/temporal/convert_signverse.py. Ficam
 // fora do Git, então a seção só aparece em quem gerou os arquivos em public/robo-frases.
+// Com a API local ligada e o banco completo montado (build_phrase_bank.py), a busca procura
+// nas legendas de todas as frases e o robô repete a escolhida.
 interface PhraseEntry { id: string; text: string; seconds: number; timing: "manual" | "uniforme" }
 const DATA = `${import.meta.env.BASE_URL}robo-sinais/`;
 const PHRASES = `${import.meta.env.BASE_URL}robo-frases/`;
@@ -27,6 +30,10 @@ export default function SignRobotLab({ onBack }: { onBack: () => void }) {
   const [videoReady, setVideoReady] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
   const [moment, setMoment] = useState(0);
+  const [bank, setBank] = useState<PhraseBankStatus | null>(null);
+  const [query, setQuery] = useState("");
+  const [found, setFound] = useState<BankPhrase[] | null>(null);
+  const [searching, setSearching] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -42,7 +49,28 @@ export default function SignRobotLab({ onBack }: { onBack: () => void }) {
       .catch(() => undefined);      // sem os arquivos locais, a seção não aparece
   }, []);
 
-  const phrase = phrases.find(entry => entry.id === selected);
+  useEffect(() => {
+    if (!HAS_SERVER) return;
+    api.phraseStatus().then(setBank).catch(() => undefined);      // sem a API local, a busca não aparece
+  }, []);
+
+  const fromBank = found?.find(entry => entry.id === selected);
+  const phrase = fromBank ?? phrases.find(entry => entry.id === selected);
+  const remote = Boolean(fromBank);
+
+  async function search(event: FormEvent) {
+    event.preventDefault();
+    if (!query.trim()) return;
+    setSearching(true);
+    try {
+      setFound(await api.phraseSearch(query.trim(), 18));
+      setProblem("");
+    } catch {
+      setProblem("Não foi possível buscar no banco de frases.");
+    } finally {
+      setSearching(false);
+    }
+  }
 
   useEffect(() => {
     if (!selected) return;
@@ -51,11 +79,13 @@ export default function SignRobotLab({ onBack }: { onBack: () => void }) {
     setVideoReady(false);
     setVideoFailed(false);
     setMoment(0);
-    fetch(`${phrase ? PHRASES : DATA}${selected}.json`).then(response => response.json())
+    (remote ? api.phraseMotion(selected) : fetch(`${phrase ? PHRASES : DATA}${selected}.json`).then(response => response.json()))
       .then((data: SignMotion) => { if (alive) { setMotion(data); setProblem(""); } })
       .catch(() => { if (alive) setProblem("Não foi possível carregar o movimento deste sinal."); });
     return () => { alive = false; };
-  }, [selected, phrase]);
+    // phrase só importa por existir ou não: a busca seguinte não deve recarregar o movimento.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected, Boolean(phrase), remote]);
 
   const sign = selected && !phrase ? signById(selected) : undefined;
   const source = sign && sign.media.type === "video" ? sign.media.clips[0].src : undefined;
@@ -113,6 +143,36 @@ export default function SignRobotLab({ onBack }: { onBack: () => void }) {
                 </button>
               ))}
             </nav>
+          </section>
+        )}
+
+        {bank?.available && (
+          <section aria-labelledby="bank-title" className="rounded-3xl bg-white border-2 border-[#dadfea] p-3 flex flex-col gap-2">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <h2 id="bank-title" className="m-0 font-head text-lg flex-1 min-w-[14rem]">Buscar no banco de frases reais</h2>
+              <a href="#conversa-frases" className="rounded-full bg-brand text-white font-head px-4 h-10 inline-flex items-center no-underline">💬 Conversar com frases reais</a>
+            </div>
+            <p className="m-0 text-sm text-slate-600">
+              {bank.phrases.toLocaleString("pt-BR")} frases de {bank.videos.toLocaleString("pt-BR")} vídeos em Libras do SignVerse-2M (cerca de {bank.hours.toLocaleString("pt-BR")} h).
+              Escrevam uma palavra ou frase; a busca procura nas legendas e o robô repete o trecho escolhido.
+            </p>
+            <form onSubmit={search} className="flex gap-2">
+              <label htmlFor="bank-query" className="sr-only">Palavra ou frase para buscar</label>
+              <input id="bank-query" value={query} onChange={event => setQuery(event.target.value)} maxLength={300} autoComplete="off" placeholder="Por exemplo: bom dia"
+                className="flex-1 min-w-0 rounded-full border-2 border-[#9cb1cd] bg-white px-4 h-11 focus:border-brand focus:outline-none" />
+              <button type="submit" disabled={searching || !query.trim()} className="rounded-full border-2 border-brand bg-white text-brand font-head px-5 h-11 disabled:opacity-50">Buscar</button>
+            </form>
+            {found && found.length === 0 && <p className="m-0 text-slate-700" role="status">Nenhuma frase do banco tem essas palavras.</p>}
+            {found && found.length > 0 && (
+              <nav aria-label="Frases encontradas" className="flex flex-wrap gap-2">
+                {found.map(entry => (
+                  <button key={entry.id} type="button" onClick={() => { setSelected(entry.id); setPlaying(true); }} aria-pressed={entry.id === selected} title={entry.text}
+                    className={`rounded-full border-2 px-4 h-11 max-w-[19rem] truncate ${entry.id === selected ? "bg-sun border-gold text-deep" : "bg-white border-[#9cb1cd] text-slate-600 hover:border-brand"}`}>
+                    {entry.timing === "uniforme" ? "≈ " : ""}{entry.text}
+                  </button>
+                ))}
+              </nav>
+            )}
           </section>
         )}
 

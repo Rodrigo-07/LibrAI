@@ -1,5 +1,7 @@
 // Cliente da API de contas, resultados e tutor (back/api.py). A versão do Pages não
 // tem servidor: lá HAS_SERVER é falso e as telas de conta não aparecem.
+import type { SignMotion } from "@/components/mascot/robot3d";
+
 export const HAS_SERVER = import.meta.env.VITE_RECOGNIZER !== "browser";
 const API_URL: string = (import.meta.env.VITE_API_URL || "http://localhost:8000").replace(/\/$/, "");
 const TOKEN_KEY = "librai.app.token";
@@ -34,6 +36,11 @@ export interface TutorReply { text: string; signs: string[]; practice: string | 
 // Conversa em Libras com o robô: só ids de sinais vão ao servidor. source "regras" pede o roteiro local.
 export interface ChatExchange { who: "robo" | "crianca"; signs: string[] }
 export type ChatReply = { source: "gemini"; sentences: { signs: string[]; text: string }[]; replies: string[] } | { source: "regras" };
+// Banco de frases reais (SignVerse-2M) servido pela API local: busca, movimento para o robô e conversa.
+export interface BankPhrase { id: string; text: string; seconds: number; timing: "manual" | "uniforme" }
+export interface PhraseBankStatus { available: boolean; phrases: number; videos: number; hours: number }
+export interface PhraseTurn { who: "robo" | "pessoa"; text: string; id?: string }
+export interface PhraseReply { phrase: BankPhrase | null; intent: string | null; close: boolean; replies: string[]; source: "gemini" | "regras" }
 export interface CoachRequest {
   sign_id: string; audience: "family" | "adult"; verdict: "ok" | "quase" | "tentar" | null;
   issues: { code: string; group: string; text: string }[]; scores: Record<string, number>; child_id: number | null;
@@ -85,4 +92,8 @@ export const api = {
   coach: (body: CoachRequest) => call<{ text: string; source: "gemini" | "regras" }>("POST", "/coach", body),
   tutor: (messages: TutorMessage[]) => call<TutorReply>("POST", "/tutor", {messages}),
   chat: (history: ChatExchange[]) => call<ChatReply>("POST", "/conversa", {history}),
+  phraseStatus: () => call<PhraseBankStatus>("GET", "/frases/status"),
+  phraseSearch: (query: string, limit = 12) => call<BankPhrase[]>("GET", `/frases?q=${encodeURIComponent(query)}&limit=${limit}`),
+  phraseMotion: (id: string) => call<SignMotion>("GET", `/frases/${encodeURIComponent(id)}`),
+  phraseChat: (history: PhraseTurn[]) => call<PhraseReply>("POST", "/frases/conversa", {history}),
 };

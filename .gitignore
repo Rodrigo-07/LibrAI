@@ -18,3 +18,5 @@ gifs_letras_libras/
 .env
 # Frases de teste convertidas do SignVerse-2M (convert_signverse.py): pontos de pessoas reais, uso não comercial
 librAI/public/robo-frases/
+# Banco de frases do SignVerse-2M (build_phrase_bank.py): pontos e legendas de pessoas reais, uso não comercial
+back/frases/

@@ -22,6 +22,7 @@ const SignRobotLab = lazy(() => import("@/pages/SignRobotLab"));
 
 // Conversa em Libras com o robô. Abre pelo botão Conversar do mapa ou por #conversa.
 const ChatPage = lazy(() => import("@/pages/ChatPage"));
+const PhraseChatPage = lazy(() => import("@/pages/PhraseChatPage"));
 
 const MascotLab = import.meta.env.DEV ? lazy(() => import("@/pages/MascotLab")) : null;
 
@@ -47,6 +48,7 @@ function App() {
 
   if (SignLabPage && LAB_HASHES.includes(hash)) return <Suspense fallback={null}><SignLabPage onBack={() => { window.location.hash = ""; }} /></Suspense>;
   if (hash === "#robo-sinais") return <Suspense fallback={null}><SignRobotLab onBack={() => { window.location.hash = ""; }} /></Suspense>;
+  if (hash === "#conversa-frases") return <Suspense fallback={null}><PhraseChatPage onBack={() => { window.location.hash = "#robo-sinais"; }} /></Suspense>;
   if (hash === "#conversa") return <Suspense fallback={null}><ChatPage onBack={() => { window.location.hash = ""; }} /></Suspense>;
   if (MascotLab && hash === "#mascote") return <Suspense fallback={null}><MascotLab /></Suspense>;
   if (AccountPage && view.name === "account") return <Suspense fallback={null}><AccountPage onBack={toMap} onOpenSchool={toMap} /></Suspense>;

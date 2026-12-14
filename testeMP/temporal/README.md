@@ -138,6 +138,18 @@ mkdir amostra && tar -xf Sign_DWPose_NPZ_000489.tar -C amostra
 
 As frases vão para `librAI/public/robo-frases/`, que fica fora do Git por serem pontos de pessoas reais, e aparecem na página `#robo-sinais` com a legenda em português. Os pontos do conjunto são 2D, então a mão do robô fica sem profundidade. O arquivo de quadros usa pickle; o conversor só aceita arrays do numpy ao abri-lo. Legendas com todos os trechos do mesmo tamanho são marcadas como `uniforme`: foram divididas por igual e não acompanham os sinais.
 
+## 9. Montar o banco de frases para a conversa
+
+`build_phrase_bank.py` baixa, um a um, os 98 arquivos `.tar` do SignVerse-2M que têm vídeos de Libras (cerca de 49 GB no total), converte as frases de cada vídeo e apaga o arquivo baixado:
+
+```sh
+.venv/bin/python build_phrase_bank.py --jobs 4
+```
+
+O resultado vai para `back/frases/`, fora do Git: um `.npy` por vídeo, com os pontos 2D das duas mãos a 12 quadros por segundo, e `index.jsonl`, com uma linha por frase (legenda, duração, se a legenda acompanha os sinais e onde a frase está no `.npy`). Ficam os trechos de 1,5 a 10 segundos em que o corpo e as mãos aparecem. O comando pode ser interrompido e retomado: `done.txt` guarda os arquivos já convertidos. Com `--limit 2`, baixa só dois arquivos para um teste rápido. O download usa o `curl` do sistema.
+
+A API lê esse banco e serve a busca e a conversa de `#conversa-frases` ([rotas](../../back/README.md)). `test_signverse.py` confere que um banco escrito pelo conversor é lido pela API.
+
 ## Limite para uso contínuo
 
 Esta etapa aprende **qual expressão está no clipe**. O classificador fechado sempre distribui o escore entre as classes conhecidas. Para usar a webcam continuamente, o próximo experimento precisa de janelas temporais, rejeição de pausas e gestos desconhecidos, e avaliação de inícios, fins e repetições em gravações contínuas de pessoas novas. A primeira execução do Transformer acertou 12 de 1.359 clipes do articulador reservado para teste. [Resultados e histórico das 50 épocas](RESULTADOS.md)

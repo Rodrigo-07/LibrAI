@@ -10,6 +10,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field, StringConstraints
 
 import llm as language
+import phrases as phrase_bank
 
 MAX_STATE_BYTES = 200_000
 
@@ -158,8 +159,20 @@ class ChatIn(BaseModel):
     history: list[ChatTurnIn] = Field(min_length=1, max_length=60)
 
 
-def create_router(store, llm=None) -> APIRouter:
-    """llm: cliente com .available e .ask (veja llm.Gemini); sem ele, as respostas vêm das regras."""
+class PhraseTurnIn(BaseModel):
+    who: Literal["robo", "pessoa"]
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+    id: Annotated[str, StringConstraints(max_length=60)] | None = None
+
+
+class PhraseChatIn(BaseModel):
+    history: list[PhraseTurnIn] = Field(min_length=1, max_length=40)
+
+
+def create_router(store, llm=None, phrases=None) -> APIRouter:
+    """llm: cliente com .available e .ask (veja llm.Gemini); sem ele, as respostas vêm das regras.
+    phrases: banco de frases reais (phrases.PhraseBank); por padrão, o de back/frases."""
+    phrases = phrases or phrase_bank.PhraseBank()
     router = APIRouter(prefix="/api", route_class=PortugueseRoute)
     insight_cache: dict = {}
     bearer = HTTPBearer(auto_error=False)
@@ -321,6 +334,34 @@ def create_router(store, llm=None) -> APIRouter:
     def conversa(body: ChatIn, user: dict = Depends(current_user)):
         """Próximo turno do robô na conversa em Libras. Recebe e devolve só ids de sinais e a tradução."""
         return language.chat_turn(llm, [turn.model_dump() for turn in body.history]) or {"source": "regras"}
+
+    # ---- Frases reais de Libras (SignVerse-2M): busca, movimento e conversa ----
+
+    @router.get("/frases/status")
+    def phrase_status():
+        return phrases.status()
+
+    @router.get("/frases")
+    def phrase_search(q: str = "", limit: int = 12):
+        if not q.strip():
+            return []
+        return phrases.search(q[:300], max(1, min(limit, 30)))
+
+    @router.post("/frases/conversa")
+    def phrase_conversation(body: PhraseChatIn, credentials: HTTPAuthorizationCredentials | None = Depends(bearer)):
+        """O robô responde com uma frase do banco. O modelo de linguagem só entra para quem está na conta;
+        sem conta, vale a frase mais parecida com a fala da pessoa."""
+        if not phrases.status()["available"]:
+            raise HTTPException(503, "O banco de frases ainda não foi montado neste computador.")
+        signed_in = bool(credentials and store.user_by_token(credentials.credentials))
+        return phrase_bank.phrase_chat(llm if signed_in else None, phrases, [turn.model_dump() for turn in body.history])
+
+    @router.get("/frases/{phrase_id}")
+    def phrase_motion(phrase_id: str):
+        motion = phrases.motion(phrase_id)
+        if not motion:
+            raise HTTPException(404, "Frase não encontrada.")
+        return motion
 
     @router.get("/children/{child_id}/insights")
     def child_insights(child: dict = Depends(readable_child), user: dict = Depends(current_user)):

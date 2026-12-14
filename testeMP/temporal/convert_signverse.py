@@ -39,9 +39,9 @@ class ArraysOnly(pickle.Unpickler):
         return super().find_class(module, name)
 
 
-def read_frames(path):
-    """Quadros do poses.npz, lidos sem executar código do arquivo."""
-    with zipfile.ZipFile(path) as archive:
+def read_frames(source):
+    """Quadros do poses.npz (caminho ou arquivo em memória), lidos sem executar código do arquivo."""
+    with zipfile.ZipFile(source) as archive:
         fps = float(np.load(io.BytesIO(archive.read("fps.npy")), allow_pickle=False))
         stream = io.BytesIO(archive.read("frame_payloads.npy"))
     version = npy_format.read_magic(stream)
@@ -49,17 +49,17 @@ def read_frames(path):
     return list(ArraysOnly(stream).load()), fps
 
 
-def read_captions(path):
-    """Trechos da legenda .vtt: (início, fim, texto), em segundos."""
+def parse_captions(text):
+    """Trechos de uma legenda .vtt: (início, fim, texto), em segundos."""
     segments, current = [], None
-    for line in path.read_text(encoding="utf-8-sig").splitlines():
+    for line in text.lstrip("\ufeff").splitlines():
         match = TIME.search(line)
         if match:
             h1, m1, s1, ms1, h2, m2, s2, ms2 = map(int, match.groups())
             current = [h1 * 3600 + m1 * 60 + s1 + ms1 / 1000, h2 * 3600 + m2 * 60 + s2 + ms2 / 1000, []]
             segments.append(current)
         elif current is not None and line.strip():
-            current[2].append(re.sub(r"<[^>]+>", "", line).replace("﻿", "").strip())
+            current[2].append(re.sub(r"<[^>]+>", "", line).replace("\ufeff", "").strip())
         elif not line.strip():
             current = None
     return [(start, end, " ".join(text)) for start, end, text in segments if text and end > start]
@@ -108,6 +108,30 @@ def phrase(hands, seen, shoulders, nose, body_ok, first, last, step):
     return frames, round(head, 3), float(seen[window].any(axis=1).mean())
 
 
+def video_phrases(frames, fps, segments, seconds=(1.5, 10.0)):
+    """Frases aproveitáveis de um vídeo.
+
+    Devolve a lista de (fração dos quadros com mão, número do trecho, texto, quadros, altura do rosto),
+    a taxa dos quadros gravados e se a legenda acompanha os sinais ("manual") ou foi dividida por igual."""
+    hands, seen, shoulders, nose, body_ok = track(frames)
+    limit = max(2, round(GAP * fps))
+    for slot in (0, 1):
+        hands[:, slot], seen[:, slot] = fill(hands[:, slot], seen[:, slot], limit)
+    # Legendas emendadas, com trechos quase do mesmo tamanho, foram divididas por igual e não pelo tempo do sinal.
+    lengths = np.array([end - start for start, end, _ in segments])
+    joined = np.mean([abs(b[0] - a[1]) < 0.02 for a, b in zip(segments, segments[1:])]) if len(segments) > 1 else 0
+    timing = "uniforme" if len(lengths) > 3 and joined > 0.9 and lengths.std() / lengths.mean() < 0.2 else "manual"
+    step, kept = max(1, round(fps / OUT_FPS)), []
+    for number, (start, end, text) in enumerate(segments):
+        if not seconds[0] <= end - start <= seconds[1]:
+            continue
+        first, last = round(start * fps), min(len(frames) - 1, round(end * fps))
+        built = phrase(hands, seen, shoulders, nose, body_ok, first, last, step) if last > first else None
+        if built:
+            kept.append((built[2], number, text, built[0], built[1]))
+    return kept, fps / step, timing
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("sample", type=Path, help="Pasta com um diretório por vídeo (captions/ e npz/poses.npz)")
@@ -122,28 +146,13 @@ def main():
         if not captions:
             print(f"{folder.name}: sem legenda, ignorado")
             continue
-        segments = read_captions(captions[0])
+        segments = parse_captions(captions[0].read_text(encoding="utf-8"))
         frames, fps = read_frames(folder / "npz" / "poses.npz")
-        hands, seen, shoulders, nose, body_ok = track(frames)
-        limit = max(2, round(GAP * fps))
-        for slot in (0, 1):
-            hands[:, slot], seen[:, slot] = fill(hands[:, slot], seen[:, slot], limit)
-        # Legendas emendadas, com trechos quase do mesmo tamanho, foram divididas por igual e não pelo tempo do sinal.
-        lengths = np.array([end - start for start, end, _ in segments])
-        joined = np.mean([abs(b[0] - a[1]) < 0.02 for a, b in zip(segments, segments[1:])]) if len(segments) > 1 else 0
-        timing = "uniforme" if len(lengths) > 3 and joined > 0.9 and lengths.std() / lengths.mean() < 0.2 else "manual"
-        step, kept = max(1, round(fps / OUT_FPS)), []
-        for number, (start, end, text) in enumerate(segments):
-            if not args.seconds[0] <= end - start <= args.seconds[1]:
-                continue
-            first, last = round(start * fps), min(len(frames) - 1, round(end * fps))
-            built = phrase(hands, seen, shoulders, nose, body_ok, first, last, step) if last > first else None
-            if built:
-                kept.append((built[2], number, text, built[0], built[1]))
+        kept, out_fps, timing = video_phrases(frames, fps, segments, args.seconds)
         # Fica com as frases em que as mãos mais aparecem, na ordem do vídeo.
-        for _, number, text, motion, head in sorted(sorted(kept, reverse=True)[: args.per_video], key=lambda item: item[1]):
+        for _, number, text, motion, head in sorted(sorted(kept, key=lambda item: item[:2], reverse=True)[: args.per_video], key=lambda item: item[1]):
             name = f"{folder.name}-{number:03d}"
-            data = dict(id=name, label=text, source="SignVerse-2M (CC BY-NC 4.0)", fps=round(fps / step, 3), start=0, head=head,
+            data = dict(id=name, label=text, source="SignVerse-2M (CC BY-NC 4.0)", fps=round(out_fps, 3), start=0, head=head,
                         lead=0, tail=0, unit=0.001, frames=motion)
             (args.out / f"{name}.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
             index.append(dict(id=name, text=text, seconds=round(len(motion) / data["fps"], 2), timing=timing))
