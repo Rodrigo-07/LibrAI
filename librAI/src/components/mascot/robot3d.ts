@@ -12,6 +12,7 @@ type Vec3 = [number, number, number];
 interface Mesh { position: WebGLBuffer; normal: WebGLBuffer; index: WebGLBuffer; count: number }
 interface Part {
   mesh?: Mesh; color?: Vec3; glow?: number; outline?: boolean; visible?: boolean; push?: number;
+  fog?: { near: number };   // mãos do modo de sinais: o que fica atrás de near escurece
   pos: Vec3; rot: Vec3; scale?: Vec3; children: Part[];
   matrix?: Mat;          // quando presente, substitui pos, rot e scale
 }
@@ -154,15 +155,20 @@ void main() {
 }`;
 const FRAGMENT = `
 precision mediump float;
-uniform vec3 uColor, uEye; uniform float uGlow;
+uniform vec3 uColor, uEye; uniform float uGlow, uFog, uNear;
 varying vec3 vNormal; varying vec3 vPos;
 void main() {
   vec3 n = normalize(vNormal), l = normalize(vec3(0.35, 0.8, 0.6)), v = normalize(uEye - vPos);
   float shade = mix(0.66, 1.0, smoothstep(-0.2, 0.4, dot(n, l)));
   float shine = pow(max(dot(reflect(-l, n), v), 0.0), 26.0) * 0.22;
   float rim = pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.16;
-  gl_FragColor = vec4(mix(uColor * shade + shine + rim, uColor, uGlow), 1.0);
-}`;
+  vec3 lit = uColor * shade + shine + rim;
+  // Profundidade nas mãos: o ponto mais perto de quem olha fica claro; o que está atrás
+  // (a outra mão, os dedos dobrados para dentro) escurece e puxa para o azul.
+  float behind = clamp((uNear - vPos.z) / FOG_RANGE, 0.0, 1.0) * uFog;
+  lit *= mix(vec3(1.0), vec3(0.64, 0.74, 0.93), behind);
+  gl_FragColor = vec4(mix(lit, uColor, uGlow), 1.0);
+}`.replace("FOG_RANGE", "1.0");
 
 // ---------- Poses: cada canal é um ângulo ou medida que o robô persegue com suavidade ----------
 type Pose = Record<string, number>;
@@ -228,6 +234,44 @@ export interface Mascot {
 const SHOULDER_Y = 1.85, FACE_Y = 3.12, SIGN_SCALE = 2.05, HAND_Z = 1.35;
 const PALM = [0, 5, 9, 13, 17];
 const CHAINS = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [0, 9, 10, 11, 12], [0, 13, 14, 15, 16], [0, 17, 18, 19, 20]];
+// Comprimento de cada osso em relação à palma (do pulso à base do dedo médio), medido nos
+// sinais rastreados em 3D. Serve para dar profundidade às frases que vêm só com x e y.
+const BONES = [[0.5, 0.4, 0.35, 0.28], [1.04, 0.53, 0.27, 0.2], [1, 0.54, 0.3, 0.2], [0.95, 0.5, 0.27, 0.19], [0.93, 0.39, 0.21, 0.16]];
+const palmRefs = new WeakMap<SignMotion, [number, number]>();
+// Tamanho da palma de cada mão num movimento: o maior valor visto (percentil 90), que é
+// quando a mão aparece de frente.
+function palmRef(motion: SignMotion, slot: 0 | 1) {
+  let refs = palmRefs.get(motion);
+  if (!refs) {
+    refs = [0, 1].map(side => {
+      const lengths = motion.frames.map(frame => frame[side]).filter((hand): hand is number[] => Boolean(hand))
+        .map(hand => Math.hypot(hand[27] - hand[0], hand[28] - hand[1]) * motion.unit).sort((a, b) => a - b);
+      return lengths.length ? lengths[Math.floor(lengths.length * 0.9)] : 0;
+    }) as [number, number];
+    palmRefs.set(motion, refs);
+  }
+  return refs[slot];
+}
+// Mão sem profundidade (pontos 2D): um osso que aparece mais curto que o tamanho real está
+// inclinado para a frente ou para trás. Os dedos dobram para o lado da palma, então a
+// direção vem de a palma estar ou não virada para a câmera. Na vista de frente isso não muda
+// onde os dedos aparecem, só qual passa na frente de qual.
+function lift(raw: Vec3[], palm: number, slot: 0 | 1) {
+  const a = [raw[5][0] - raw[0][0], raw[5][1] - raw[0][1]], b = [raw[17][0] - raw[0][0], raw[17][1] - raw[0][1]];
+  const sine = (a[0] * b[1] - a[1] * b[0]) / (Math.hypot(a[0], a[1]) * Math.hypot(b[0], b[1]) || 1);
+  const toward = Math.max(-1, Math.min(1, (slot === 1 ? -sine : sine) * 3));     // 1: palma para a câmera
+  CHAINS.forEach((chain, finger) => {
+    let z = 0;
+    for (let k = 1; k < 4; k++) {
+      const from = raw[chain[k]], to = raw[chain[k + 1]];
+      const length = BONES[finger][k] * palm * 0.93, seen = Math.hypot(to[0] - from[0], to[1] - from[1]);
+      // A ponta acompanha menos: num dedo dobrado ela volta em direção à palma.
+      z -= toward * Math.sqrt(Math.max(0, length * length - seen * seen)) * [0, 1, 0.7, 0.3][k];
+      to[2] = z;
+    }
+  });
+}
+
 // Mão em repouso ao lado do corpo, vista de perfil: dedos para baixo, polegar para a frente.
 function restHand(side: 1 | -1): Vec3[] {
   const wrist: Vec3 = [side * 1.5, 1.2, 0.2], points: Vec3[] = [wrist];
@@ -257,7 +301,7 @@ export function createMascot(canvas: HTMLCanvasElement, still = false): Mascot |
   }
   gl.useProgram(program);
   const at = {pos: gl.getAttribLocation(program, "aPos"), normal: gl.getAttribLocation(program, "aNormal")};
-  const un = Object.fromEntries(["uView", "uModel", "uPush", "uColor", "uEye", "uGlow"].map(name => [name, gl.getUniformLocation(program, name)]));
+  const un = Object.fromEntries(["uView", "uModel", "uPush", "uColor", "uEye", "uGlow", "uFog", "uNear"].map(name => [name, gl.getUniformLocation(program, name)]));
   gl.enableVertexAttribArray(at.pos);
   gl.enableVertexAttribArray(at.normal);
   gl.enable(gl.DEPTH_TEST);
@@ -316,14 +360,20 @@ export function createMascot(canvas: HTMLCanvasElement, still = false): Mascot |
   const sphere = (r: number) => ellipsoid(gl, r, r, r);
   const meshes = {
     upper: tube(gl, 0.16, 0.14), fore: tube(gl, 0.135, 0.115), joint: sphere(0.165), elbow: sphere(0.15), wrist: sphere(0.125),
-    palm: tube(gl, 0.105, 0.09), bones: [tube(gl, 0.076, 0.07), tube(gl, 0.07, 0.062), tube(gl, 0.062, 0.053)],
-    thumb: [tube(gl, 0.105, 0.09), tube(gl, 0.09, 0.08), tube(gl, 0.08, 0.07), tube(gl, 0.07, 0.06)],
-    knuckles: [sphere(0.094), sphere(0.074), sphere(0.066), sphere(0.057)],
-    thumbKnuckles: [sphere(0.094), sphere(0.084), sphere(0.073), sphere(0.064)],
+    // Dedos mais finos que o vão entre eles (cerca de 0,12 entre as juntas da base nos
+    // vídeos): cada dedo fica separado do vizinho em vez de formar um bloco. Os ossos da
+    // palma continuam grossos, para o dorso da mão ficar fechado.
+    palm: tube(gl, 0.105, 0.088), bones: [tube(gl, 0.056, 0.051), tube(gl, 0.051, 0.045), tube(gl, 0.045, 0.039)],
+    thumb: [tube(gl, 0.09, 0.076), tube(gl, 0.076, 0.066), tube(gl, 0.066, 0.057), tube(gl, 0.057, 0.049)],
+    knuckles: [sphere(0.086), sphere(0.054), sphere(0.048), sphere(0.043)],
+    thumbKnuckles: [sphere(0.08), sphere(0.07), sphere(0.06), sphere(0.053)],
   };
   function signArm(side: 1 | -1) {
-    const free = (mesh: Mesh, color: Vec3, push = 0.05) => part(mesh, color, [0, 0, 0], {push});
-    const thin = 0.03;        // contorno mais fino nos dedos
+    // Cada mão escurece a partir do seu ponto mais perto de quem olha; quando as mãos se
+    // cruzam, a de trás usa a referência da mão da frente e fica inteira mais escura.
+    const fog = {near: 0};
+    const free = (mesh: Mesh, color: Vec3, push = 0.05) => part(mesh, color, [0, 0, 0], {push, fog: push < 0.05 ? fog : undefined});
+    const thin = 0.026;       // contorno mais fino nos dedos
     const shoulder: Vec3 = [side * 1.0, SHOULDER_Y, 0];
     const upperArm = free(meshes.upper, BODY), foreArm = free(meshes.fore, BODY), elbow = free(meshes.elbow, BODY);
     const tubes: { part: Part; a: number; b: number }[] = [], balls: { part: Part; at: number }[] = [];
@@ -347,11 +397,11 @@ export function createMascot(canvas: HTMLCanvasElement, still = false): Mascot |
       gl!.bindBuffer(gl!.ARRAY_BUFFER, buffer);
       gl!.bufferData(gl!.ARRAY_BUFFER, new Float32Array(18), gl!.DYNAMIC_DRAW);
     }
-    const padPart = part(pad, PAD, [0, 0, 0], {outline: false});
+    const padPart = part(pad, PAD, [0, 0, 0], {outline: false, fog});
     const group = part(undefined, undefined, [0, 0, 0], {visible: false});
     group.children.push(part(meshes.joint, BODY, shoulder), upperArm, elbow, foreArm, ...tubes.map(t => t.part), ...balls.map(b => b.part), padPart);
     const rest = restHand(side);
-    return {side, shoulder, upperArm, foreArm, elbow, tubes, balls, pad, group, rest, shown: rest.map(p => [...p] as Vec3)};
+    return {side, shoulder, upperArm, foreArm, elbow, tubes, balls, pad, group, rest, fog, shown: rest.map(p => [...p] as Vec3)};
   }
   const signArms = [signArm(1), signArm(-1)];    // a mão esquerda da pessoa aparece à direita de quem olha
 
@@ -360,7 +410,7 @@ export function createMascot(canvas: HTMLCanvasElement, still = false): Mascot |
 
   const eye: Vec3 = [0, 2.5, 14];
   let frameHalf: [number, number] = [2.8, 2.7];   // metade da altura e da largura enquadradas
-  let view = new Float32Array(16);
+  let view: Mat = new Float32Array(16);
   function resize() {
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     const width = Math.max(1, Math.round(canvas.clientWidth * ratio)), height = Math.max(1, Math.round(canvas.clientHeight * ratio));
@@ -385,6 +435,8 @@ export function createMascot(canvas: HTMLCanvasElement, still = false): Mascot |
       gl!.uniform3fv(un.uColor, outline ? INK : node.color);
       gl!.uniform1f(un.uGlow, outline ? 1 : node.glow ?? 0);
       gl!.uniform1f(un.uPush, outline ? node.push ?? 0.05 : 0);
+      gl!.uniform1f(un.uFog, !outline && node.fog ? 1 : 0);
+      if (node.fog) gl!.uniform1f(un.uNear, node.fog.near);
       gl!.drawElements(gl!.TRIANGLES, node.mesh.count, gl!.UNSIGNED_SHORT, 0);
     }
     for (const child of node.children) draw(child, model, outline);
@@ -423,6 +475,37 @@ export function createMascot(canvas: HTMLCanvasElement, still = false): Mascot |
   // ----- Modo de sinais -----
   let signing: { motion: SignMotion; clock?: () => number | null; time: number } | null = null;
   let signSpeed = 1;
+  // Qual mão fica na frente quando as duas se cruzam (1: a direita da pessoa) e o tamanho
+  // relativo das mãos, suavizado: a mão mais perto da câmera aparece maior no vídeo.
+  let frontSlot: 0 | 1 = 1, lead = 0, crossing = 0;
+  const palmSize = (p: Vec3[]) =>
+    Math.hypot(...sub(p[5], p[0])) + Math.hypot(...sub(p[17], p[0])) + Math.hypot(...sub(p[17], p[5])) + Math.hypot(...sub(p[9], p[0]));
+  const circle = (points: Vec3[]) => {
+    const x = points.reduce((sum, p) => sum + p[0], 0) / points.length, y = points.reduce((sum, p) => sum + p[1], 0) / points.length;
+    return {x, y, r: Math.max(...points.map(p => Math.hypot(p[0] - x, p[1] - y)))};
+  };
+
+  // Mãos que se cruzam: a profundidade entre elas não vem no vídeo, e no mesmo plano os
+  // dedos de uma atravessam a outra. A mão da frente avança até ficar inteira à frente da
+  // outra. A ordem é decidida antes de as mãos se encontrarem e não muda durante o cruzamento.
+  function separate(hands: (Vec3[] | null)[], seconds: number) {
+    const [leftHand, rightHand] = hands;
+    crossing = 0;
+    if (!leftHand || !rightHand) return;
+    const a = circle(leftHand), b = circle(rightHand);
+    const gap = Math.hypot(a.x - b.x, a.y - b.y) - a.r - b.r;
+    const over = Math.min(1, Math.max(0, (0.3 - gap) / 0.3));      // 0: longe; 1: os contornos se tocam
+    if (over === 0) {
+      const ratio = Math.log(palmSize(rightHand) / palmSize(leftHand));
+      lead += (ratio - lead) * (seconds ? 1 - Math.exp(-Math.min(0.1, seconds) * 5) : 1);
+      if (lead > 0.14) frontSlot = 1; else if (lead < -0.14) frontSlot = 0;
+    }
+    const front = hands[frontSlot]!, back = hands[1 - frontSlot]!;
+    const need = Math.max(...back.map(p => p[2])) + 0.14 - Math.min(...front.map(p => p[2]));
+    const push = Math.max(0, need) * over;
+    crossing = over;
+    for (const p of front) p[2] += push;
+  }
 
   // Pontos de uma mão no instante pedido, já no espaço do robô; null quando a mão não foi rastreada.
   function handAt(motion: SignMotion, slot: 0 | 1, time: number): Vec3[] | null {
@@ -435,6 +518,7 @@ export function createMascot(canvas: HTMLCanvasElement, still = false): Mascot |
     for (let k = 0; k < 21; k++) {
       raw.push([0, 1, 2].map(c => (from[k * 3 + c] * (1 - w) + to[k * 3 + c] * w) * motion.unit) as Vec3);
     }
+    if (raw.every(p => p[2] === raw[0][2])) lift(raw, palmRef(motion, slot), slot);
     // Uma escala só para tudo: as mãos mantêm a forma, o tamanho e a distância entre elas.
     // O nariz da pessoa cai no meio do rosto do robô; como o tronco dele é curto, o que a
     // pessoa faz na altura do peito aparece na altura da barriga dele.
@@ -494,7 +578,13 @@ export function createMascot(canvas: HTMLCanvasElement, still = false): Mascot |
     if (clocked !== null) signing.time = clocked - motion.start;
     else signing.time = (signing.time + seconds * signSpeed) % (length + 0.7);    // pausa curta antes de repetir
     const ease = 1 - Math.exp(-Math.min(0.1, seconds) * 32);
-    signArms.forEach((arm, slot) => poseSignArm(arm, handAt(motion, slot as 0 | 1, signing!.time) ?? arm.rest, seconds ? ease : 1));
+    const hands = [0, 1].map(slot => handAt(motion, slot as 0 | 1, signing!.time));
+    separate(hands, seconds);
+    signArms.forEach((arm, slot) => poseSignArm(arm, hands[slot] ?? arm.rest, seconds ? ease : 1));
+    const nearest = signArms.map(arm => Math.max(...arm.shown.map(p => p[2])));
+    signArms.forEach((arm, slot) => {
+      arm.fog.near = slot === frontSlot ? nearest[slot] : nearest[slot] + Math.max(0, nearest[frontSlot] - nearest[slot]) * crossing;
+    });
   }
 
   function tick(now: number) {
@@ -526,6 +616,8 @@ export function createMascot(canvas: HTMLCanvasElement, still = false): Mascot |
     setMood(next) { mood = next; },
     setSign(motion, clock) {
       signing = motion && motion.frames.length ? {motion, clock, time: 0} : null;
+      frontSlot = 1;
+      lead = 0;
       // De perto no modo de sinais: da cintura ao alto da cabeça, com espaço para os braços.
       eye[1] = signing ? 2.45 : 2.5;
       frameHalf = signing ? [2.2, 2.9] : [2.8, 2.7];
