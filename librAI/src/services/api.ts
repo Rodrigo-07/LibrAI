@@ -1,15 +1,11 @@
-// Cliente da API de contas, resultados e tutor (back/api.py).
-// Duas perguntas diferentes:
-// - HAS_SIGN_SERVER: o servidor de sinais roda neste computador (ws://localhost:8001) e a
-//   câmera confere as palavras. Só no protótipo local; no Pages o reconhecimento é no navegador.
-// - HAS_SERVER: há uma API de contas e tutor. No protótipo local é a de localhost:8000; no
-//   Pages, só quando o build recebe VITE_API_URL com o endereço de uma API publicada.
+// O protótipo usa FastAPI. No Pages, a API configurada tem precedência sobre o Supabase.
+import { cloud, cloudApi, hasSession } from "./cloud";
 import type { SignMotion } from "@/components/mascot/robot3d";
 
 export const HAS_SIGN_SERVER = import.meta.env.VITE_RECOGNIZER !== "browser";
 export const LOCAL_SIGNS = Boolean(import.meta.env.VITE_TEMPORAL_BROWSER);
 export const CAN_RECOGNIZE = HAS_SIGN_SERVER || LOCAL_SIGNS;
-export const HAS_SERVER = HAS_SIGN_SERVER || Boolean(import.meta.env.VITE_API_URL);
+export const HAS_SERVER = !!cloud || HAS_SIGN_SERVER || Boolean(import.meta.env.VITE_API_URL);
 const API_URL: string = (import.meta.env.VITE_API_URL || "http://localhost:8000").replace(/\/$/, "");
 const TOKEN_KEY = "librai.app.token";
 
@@ -57,8 +53,9 @@ export class ApiError extends Error {
   constructor(message: string, public status: number) { super(message); }
 }
 
-export const getToken = () => { try { return localStorage.getItem(TOKEN_KEY); } catch { return null; } };
+export const getToken = () => { if (cloud) return hasSession() ? "session" : null; try { return localStorage.getItem(TOKEN_KEY); } catch { return null; } };
 export function setToken(token: string | null) {
+  if (cloud) return;
   try { token ? localStorage.setItem(TOKEN_KEY, token) : localStorage.removeItem(TOKEN_KEY); } catch { /* modo privado */ }
 }
 
@@ -79,7 +76,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   return data as T;
 }
 
-export const api = {
+const serverApi = {
   register: (body: { name: string; email: string; password: string; role: Role; school_name?: string }) =>
     call<{ token: string; user: User }>("POST", "/auth/register", body),
   login: (email: string, password: string) => call<{ token: string; user: User }>("POST", "/auth/login", {email, password}),
@@ -104,3 +101,6 @@ export const api = {
   phraseMotion: (id: string) => call<SignMotion>("GET", `/frases/${encodeURIComponent(id)}`),
   phraseChat: (history: PhraseTurn[]) => call<PhraseReply>("POST", "/frases/conversa", {history}),
 };
+
+export type ServerApi = typeof serverApi;
+export const api = cloud ? cloudApi : serverApi;

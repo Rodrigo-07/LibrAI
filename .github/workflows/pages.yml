@@ -26,13 +26,8 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: librAI/package-lock.json
-      # Com a variável LIBRAI_API_URL (Settings → Secrets and variables → Actions →
-      # Variables), a plataforma publicada mostra a conta da família e o tutor e usa
-      # essa API. Sem ela, fica como antes: tudo no navegador, sem conta.
-      - name: Gerar a plataforma
+      - name: Gerar a plataforma com Supabase
         working-directory: librAI
-        env:
-          VITE_API_URL: ${{ vars.LIBRAI_API_URL }}
         run: |
           npm ci
           node scripts/fetch-models.mjs

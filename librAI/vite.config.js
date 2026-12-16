@@ -12,6 +12,15 @@ export default defineConfig(({ command, mode }) => {
     base: command === "build" ? "./" : "/",
     define: { "import.meta.env.VITE_TEMPORAL_BROWSER": JSON.stringify(browser) },
     worker: { format: "es" },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes("/node_modules/@supabase/")) return "supabase";
+          },
+        },
+      },
+    },
     plugins: [react(), tailwind(), browser && temporalAssets()],
     resolve: {
       alias: {

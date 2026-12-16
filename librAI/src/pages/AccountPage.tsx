@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { ApiError, Role } from "@/services/api";
+import { cloud } from "@/services/cloud";
 import { addChild, linkSchool, login, logout, register, removeChild, selectChild, unlinkSchool, useSession } from "@/domain/account/session";
 import { ArrowLeftIcon, BarButton } from "@/components/flow/ui";
 import { Mascot3D } from "@/components/mascot/Mascot3D";
@@ -37,6 +38,7 @@ function Card({ title, children, tone = "white" }: { title: string; children: Re
 export function AccountPage({ onBack, onOpenSchool }: { onBack: () => void; onOpenSchool: () => void }) {
   const session = useSession();
   const user = session.me?.user;
+  const [exitError, setExitError] = useState("");
   return (
     <div className="min-h-screen bg-paper">
       <header className="border-b border-[#dadfea] bg-white">
@@ -54,8 +56,9 @@ export function AccountPage({ onBack, onOpenSchool }: { onBack: () => void; onOp
         {session.status === "ready" && user?.role === "family" && <FamilyAccount onPlay={onBack} />}
         {session.status === "ready" && user?.role === "school" && <SchoolAccount onOpenSchool={onOpenSchool} />}
         {session.status === "ready" && (
-          <button type="button" onClick={() => logout()} className={`${quiet} self-start`}>Sair da conta</button>
+          <button type="button" onClick={() => logout().catch(e=>setExitError(messageOf(e)))} className={`${quiet} self-start`}>Sair da conta</button>
         )}
+      {exitError && <p role="alert">{exitError}</p>}
       </main>
     </div>
   );
@@ -77,7 +80,7 @@ function SignIn() {
     setError("");
     try {
       if (mode === "login") await login(email, password);
-      else await register({name, email, password, role, ...(role === "school" ? {school_name: school} : {})});
+      else await register({name:name.trim(), email, password, role, ...(role === "school" ? {school_name: school.trim()} : {})});
     } catch (problem) {
       setError(messageOf(problem));
     } finally {
@@ -108,20 +111,20 @@ function SignIn() {
                 ))}
               </fieldset>
               <Field label={role === "school" ? "Seu nome (educador ou responsável pela escola)" : "Seu nome"}>
-                <input className={field} value={name} onChange={event => setName(event.target.value)} required autoComplete="name" />
+                <input className={field} value={name} onChange={event => setName(event.target.value)} required pattern=".*\S.*" maxLength={90} autoComplete="name" />
               </Field>
               {role === "school" && (
                 <Field label="Nome da escola">
-                  <input className={field} value={school} onChange={event => setSchool(event.target.value)} required />
+                  <input className={field} value={school} onChange={event => setSchool(event.target.value)} required pattern=".*\S.*" maxLength={120} />
                 </Field>
               )}
             </>
           )}
-          <Field label="E-mail">
+          <Field label="E-mail" hint={cloud && mode==="register" ? "O e-mail serve só para entrar. Não enviaremos mensagens." : undefined}>
             <input className={field} type="email" value={email} onChange={event => setEmail(event.target.value)} required autoComplete="email" />
           </Field>
-          <Field label="Senha" hint={mode === "register" ? "Pelo menos 6 caracteres." : undefined}>
-            <input className={field} type="password" value={password} onChange={event => setPassword(event.target.value)} required minLength={mode === "register" ? 6 : undefined}
+          <Field label="Senha" hint={mode === "register" ? (cloud ? "Use ao menos 10 caracteres. Guarde a senha em local seguro. Não há recuperação por e-mail." : "Pelo menos 6 caracteres.") : undefined}>
+            <input className={field} type="password" value={password} onChange={event => setPassword(event.target.value)} required minLength={mode === "register" ? (cloud ? 10 : 6) : undefined}
               autoComplete={mode === "login" ? "current-password" : "new-password"} />
           </Field>
           {error && <p role="alert" className="m-0 rounded-2xl bg-[#fde8e4] border-2 border-[#d9857a] text-[#8f2a1c] px-3 py-2">{error}</p>}

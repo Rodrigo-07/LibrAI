@@ -262,7 +262,7 @@ export default function PhraseChatPage({ onBack }: { onBack: () => void }) {
         )}
 
         <p className="m-0 text-sm text-slate-600 max-w-3xl">
-          {bank?.available && <>O banco deste computador tem {bank.phrases.toLocaleString("pt-BR")} frases de {bank.videos.toLocaleString("pt-BR")} vídeos (cerca de {bank.hours.toLocaleString("pt-BR")} h). </>}
+          {bank?.available && <>O acervo tem {bank.phrases.toLocaleString("pt-BR")} frases de {bank.videos.toLocaleString("pt-BR")} vídeos (cerca de {bank.hours.toLocaleString("pt-BR")} h). </>}
           As frases são trechos de vídeos públicos feitos para adultos (aulas, palestras, vlogs), reunidos no conjunto SignVerse-2M (CC BY-NC 4.0), e a legenda é a do próprio vídeo.
           O robô repete os pontos das mãos em 2D, sem profundidade e sem a expressão do rosto, que também faz parte da Libras. É um experimento para o adulto e ainda precisa da avaliação de pessoas surdas.
         </p>

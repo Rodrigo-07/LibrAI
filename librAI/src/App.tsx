@@ -41,7 +41,7 @@ function useHash() {
 type View = { name: "map" } | { name: "session"; trail: Trail } | { name: "family" } | { name: "album" } | { name: "robot" } | { name: "account" } | { name: "parents" } | { name: "chat"; topic?: string };
 
 function App() {
-  const [view, setView] = useState<View>({name: "map"});
+  const [view, setView] = useState<View>(location.hash === "#conta" ? {name: "account"} : {name: "map"});
   // Sinal que a missão da família pediu para treinar no espaço do adulto.
   const [parentSign, setParentSign] = useState<string | undefined>();
   const [parentTab, setParentTab] = useState<"dicionario" | "tutor">("dicionario");

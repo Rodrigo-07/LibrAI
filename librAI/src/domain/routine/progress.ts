@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { Sign, Trail } from "./trails";
 
-// Progresso guardado só neste navegador. Cada sinal registra as etapas de Bloom
+// Cópia local do progresso. Cada sinal registra as etapas de Bloom
 // feitas na tela; a etapa Usar em casa vem da missão da família e da marcação
 // do adulto em cada sinal.
 
@@ -49,6 +49,7 @@ interface State {
 // Sem conta, o progresso fica numa chave única. Com conta, cada criança tem a sua
 // e a conta copia cada mudança para o servidor (veja domain/account/session.ts).
 const BASE_KEY = "librai.app.progress.v1";
+const PROFILE_KEY = import.meta.env.VITE_SUPABASE_URL && !import.meta.env.VITE_API_URL ? BASE_KEY + ".cloud" : BASE_KEY;
 let key = BASE_KEY;
 const NO_REWARDS: Rewards = {boxes: [], earned: [], finished: [], accessory: null, theme: null};
 const listeners = new Set<() => void>();
@@ -80,7 +81,7 @@ function write(next: State) {
 
 // Troca o perfil em uso: null volta ao progresso sem conta.
 export function switchProfile(childId: number | null) {
-  key = childId == null ? BASE_KEY : `${BASE_KEY}.child.${childId}`;
+  key = childId == null ? BASE_KEY : `${PROFILE_KEY}.child.${childId}`;
   state = read();
   listeners.forEach(listener => listener());
 }
