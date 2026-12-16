@@ -20,8 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      # A plataforma React é gerada em pages/plataforma/, com o reconhecimento
-      # de letras no navegador (mesmo MLP da trilha Fazenda).
+      # A plataforma inclui o MLP das letras e os três modelos de sinais.
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -36,6 +35,7 @@ jobs:
           VITE_API_URL: ${{ vars.LIBRAI_API_URL }}
         run: |
           npm ci
+          node scripts/fetch-models.mjs
           npm run build:pages
       - uses: actions/upload-pages-artifact@v4
         with:

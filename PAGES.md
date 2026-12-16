@@ -27,7 +27,9 @@ LIBRAI_URL='http://127.0.0.1:5194/plataforma/?webgpu=1' node librAI/scripts/test
 
 Os casos incluem as referências originais, espelhadas, com mudança de altura e com outro sinal como alvo. Medem a equivalência entre implementações. A avaliação de precisão com crianças exige amostras independentes.
 
-**Antes de publicar**, lembre que o build de Pages inclui os pesos e as referências quando encontra `librAI/.temporal/manifest.json`. A pasta de exportação é ignorada pelo Git. Um checkout sem esses arquivos mantém o reconhecimento de letras. Distribuir o build com os modelos permite baixar esses arquivos e depende de autorização.
+Para reproduzir a versão publicada sem treinar, execute `node librAI/scripts/fetch-models.mjs` antes do build. O workflow faz isso automaticamente. A URL pública do Storage e o SHA-256 do manifesto estão em `librAI/scripts/models.json`. O script confere o manifesto e cada arquivo antes de usá-los. A pasta `librAI/.temporal/` é ignorada pelo Git. O navegador baixa os modelos do próprio Pages.
+
+Para trocar a versão, publique os quatro arquivos de dados e o manifesto em uma nova pasta do bucket público `librai-modelos`, com o SHA-256 do manifesto como nome. Atualize a URL e o hash em `models.json`. Preserve a pasta anterior para permitir reversão. Nunca coloque credenciais, dados de contas ou gravações de usuários nesse bucket.
 
 ## Publicação
 
