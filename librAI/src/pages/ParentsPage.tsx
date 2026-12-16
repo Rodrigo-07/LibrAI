@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Sign, trails } from "@/domain/routine/trails";
-import { api, ApiError, HAS_SERVER, HAS_SIGN_SERVER, Summary, TutorMessage } from "@/services/api";
+import { api, ApiError, HAS_SERVER, CAN_RECOGNIZE, Summary, TutorMessage } from "@/services/api";
 import { useSession } from "@/domain/account/session";
 import { markReviewed } from "@/domain/routine/progress";
 import { SignCard, useSignClip } from "@/hooks/useSignClip";
@@ -226,8 +226,8 @@ function SignDetail({ sign, startTraining, clip, summary, onTrained, onClose }: 
                   className="rounded-full bg-brand text-white font-head text-lg px-6 h-12 shadow-[0_4px_0_#12295a] active:translate-y-0.5">
                   Treinar com a câmera
                 </button>
-              ) : HAS_SIGN_SERVER && (
-                <p className="m-0 text-xs text-slate-500">O treino com a câmera aparece quando o servidor de sinais está ligado.</p>
+              ) : CAN_RECOGNIZE && (
+                <p className="m-0 text-xs text-slate-500">O treino com a câmera aparece quando o reconhecimento estiver pronto.</p>
               )}
             </div>
           </div>

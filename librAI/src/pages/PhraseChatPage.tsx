@@ -4,7 +4,7 @@ import { SignCamera } from "@/components/camera/SignCamera";
 import { ArrowLeftIcon, BarButton, RestartIcon } from "@/components/flow/ui";
 import { RoundButton } from "@/components/flow/SignMedia";
 import { useReducedMotion } from "@/components/flow/useReducedMotion";
-import { api, BankPhrase, getToken, HAS_SIGN_SERVER as HAS_SERVER, PhraseBankStatus, PhraseReply, PhraseTurn } from "@/services/api";
+import { api, BankPhrase, getToken, HAS_SERVER, CAN_RECOGNIZE, LOCAL_SIGNS, PhraseBankStatus, PhraseReply, PhraseTurn } from "@/services/api";
 import { useSignClip } from "@/hooks/useSignClip";
 import { loadVocab, REST, VocabEntry } from "@/domain/conversa/phrase";
 
@@ -175,7 +175,7 @@ export default function PhraseChatPage({ onBack }: { onBack: () => void }) {
 
       <main className="max-w-6xl mx-auto px-4 py-5 flex flex-col gap-4">
         {!HAS_SERVER && (
-          <p className="m-0 rounded-2xl border-2 border-[#9cb1cd] bg-white px-4 py-3">Esta conversa usa o servidor local da LibrAI e o banco de frases montado no computador. Ela não está disponível na versão publicada.</p>
+          <p className="m-0 rounded-2xl border-2 border-[#9cb1cd] bg-white px-4 py-3">Esta conversa precisa da API e do banco de frases da LibrAI.</p>
         )}
         {problem && <p role="alert" className="m-0 rounded-2xl border-2 border-[#d9857a] bg-[#fde8e4] text-[#8f2a1c] px-4 py-3">{problem}</p>}
         {bank && !bank.available && (
@@ -225,7 +225,7 @@ export default function PhraseChatPage({ onBack }: { onBack: () => void }) {
 
             <section className="rounded-3xl bg-white border-2 border-[#dadfea] p-3 flex flex-col gap-3 min-w-0" aria-labelledby="your-turn">
               <h2 id="your-turn" className="m-0 font-head text-xl">Sua fala</h2>
-              <CameraSpeech enabled={Boolean(bank?.available) && !busy} onWord={word => setText(current => (current.trim() ? `${current.trim()} ${word}` : word).slice(0, 300))} />
+              {CAN_RECOGNIZE && <CameraSpeech enabled={Boolean(bank?.available) && !busy} onWord={word => setText(current => (current.trim() ? `${current.trim()} ${word}` : word).slice(0, 300))} />}
               <form onSubmit={submit} className="flex gap-2">
                 <label htmlFor="phrase-chat-text" className="sr-only">Escreva para o robô</label>
                 <input id="phrase-chat-text" value={text} onChange={event => setText(event.target.value)} maxLength={300} autoComplete="off"
@@ -337,7 +337,7 @@ function CameraSpeech({ enabled, onWord }: { enabled: boolean; onWord: (word: st
 
   if (!connected) {
     return <p className="m-0 rounded-2xl bg-[#f5f8fc] border-2 border-dashed border-[#9cb1cd] px-4 py-3 text-sm text-slate-600">
-      A fala pela câmera precisa do servidor de sinais ligado. Por enquanto, escrevam a fala.</p>;
+      A câmera ainda não está pronta. Por enquanto, escrevam a fala.</p>;
   }
   const framing = cameraOn && !busy && clip.live && !clip.live.body;
   return (
@@ -353,7 +353,7 @@ function CameraSpeech({ enabled, onWord }: { enabled: boolean; onWord: (word: st
         {framing && <span className="absolute bottom-3 inset-x-0 mx-auto w-fit max-w-[90%] rounded-2xl bg-white/95 px-3 py-1.5 font-head text-deep text-center text-sm" role="status">Afastem-se até os dois ombros aparecerem</span>}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={record} disabled={!enabled || busy || !cameraOn || known.length < 2}
+        <button type="button" onClick={record} disabled={!enabled || busy || !cameraOn || known.length < 2 || clip.warming}
           className="flex-1 min-w-[12rem] rounded-full bg-brand text-white font-head text-lg h-12 px-5 disabled:opacity-50">
           {phase.name === "countdown" ? "Preparar…" : phase.name === "recording" ? "Gravando o sinal…" : phase.name === "waiting" ? "O robô está olhando…" : "🤟 Falar em Libras"}
         </button>
@@ -376,7 +376,7 @@ function CameraSpeech({ enabled, onWord }: { enabled: boolean; onWord: (word: st
       {note && <p className="m-0 text-slate-700" role="status">{note}</p>}
       <p className="m-0 text-xs text-slate-500">
         A câmera reconhece um sinal por vez, entre os {known.length} sinais que o robô conhece. Façam um sinal de cada vez para montar a fala.
-        Os quadros vão só para o servidor de sinais deste computador.
+        {" "}{LOCAL_SIGNS ? "Os quadros ficam neste aparelho." : "Os quadros vão para o servidor de sinais."}
       </p>
     </div>
   );

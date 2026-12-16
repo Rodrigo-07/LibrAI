@@ -20,3 +20,6 @@ gifs_letras_libras/
 librAI/public/robo-frases/
 # Banco de frases do SignVerse-2M (build_phrase_bank.py): pontos e legendas de pessoas reais, uso não comercial
 back/frases/
+
+# Pesos e referências exportados localmente
+/librAI/.temporal/

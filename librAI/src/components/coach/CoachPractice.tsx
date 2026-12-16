@@ -226,9 +226,9 @@ export function CoachPractice({ sign, clip, audience, onPassed, onNext, onMiss, 
 
       <div className="flex flex-wrap items-center justify-center gap-3 min-h-14">
         {!result && !busy && (
-          <button type="button" onClick={record} disabled={clip.status !== "CONNECTED"}
+          <button type="button" onClick={record} disabled={clip.status !== "CONNECTED" || clip.warming}
             className="flex items-center gap-2 rounded-full h-14 pl-3 pr-6 font-head text-lg text-deep bg-sun border-2 border-gold shadow-[0_5px_0_#c99620] active:translate-y-1 transition disabled:opacity-50">
-            <span className="text-3xl leading-none" aria-hidden="true">🎬</span>Mostrar para o robô
+            <span className="text-3xl leading-none" aria-hidden="true">🎬</span>{clip.warming ? "Preparando a câmera…" : "Mostrar para o robô"}
           </button>
         )}
         {busy && phase.name !== "waiting" && (

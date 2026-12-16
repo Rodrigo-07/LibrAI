@@ -7,7 +7,7 @@ import { RoundButton } from "@/components/flow/SignMedia";
 import { useReducedMotion } from "@/components/flow/useReducedMotion";
 import { pretty, signById } from "@/components/coach/labels";
 import { useSignClip } from "@/hooks/useSignClip";
-import { api, getToken, HAS_SERVER, HAS_SIGN_SERVER } from "@/services/api";
+import { api, getToken, HAS_SERVER, CAN_RECOGNIZE } from "@/services/api";
 import { buildPhrase, loadVocab, Phrase, REST, VocabEntry } from "@/domain/conversa/phrase";
 import { localTurn, opening, toHistory, TOPICS, Turn, usable } from "@/domain/conversa/script";
 
@@ -245,7 +245,7 @@ export default function ChatPage({ onBack, startTopic = "livre" }: { onBack: () 
           <section className="rounded-3xl bg-white border-2 border-[#dadfea] p-3 flex flex-col gap-3 min-w-0" aria-labelledby="your-turn">
             <h2 id="your-turn" className="m-0 font-head text-xl">Sua resposta</h2>
 
-            {HAS_SIGN_SERVER && vocab && (
+            {CAN_RECOGNIZE && vocab && (
               <CameraReply options={options} enabled={canAnswer && !guess} onGuess={setGuess} onNote={setNote} />
             )}
 
@@ -301,7 +301,7 @@ export default function ChatPage({ onBack, startTopic = "livre" }: { onBack: () 
 
         <p className="m-0 text-sm text-slate-600 max-w-3xl">
           Protótipo. As frases do robô são sequências curtas de sinais do V-LIBRASIL (UFPE), sem a expressão do rosto, e ainda precisam da revisão de uma pessoa surda fluente em Libras.
-          {HAS_SIGN_SERVER && " A câmera compara o sinal só com as respostas sugeridas; por isso o robô pergunta se entendeu."}
+          {CAN_RECOGNIZE && " A câmera compara o sinal só com as respostas sugeridas; por isso o robô pergunta se entendeu."}
           {HAS_SERVER && (withAi
             ? " As falas do robô são escolhidas por um modelo de linguagem (Gemini), que recebe só a lista de sinais da conversa; sem resposta dele, vale o roteiro da plataforma."
             : " Entrem na conta da família para o robô responder com um modelo de linguagem; sem conta, ele segue o roteiro da plataforma.")}
@@ -360,7 +360,7 @@ function CameraReply({ options, enabled, onGuess, onNote }: {
 
   if (!connected) {
     return <p className="m-0 rounded-2xl bg-[#f5f8fc] border-2 border-dashed border-[#9cb1cd] px-4 py-3 text-sm text-slate-600">
-      A resposta pela câmera precisa do servidor de sinais ligado. Por enquanto, responda tocando na figura.</p>;
+      A câmera ainda não está pronta. Por enquanto, responda tocando na figura.</p>;
   }
   const framing = cameraOn && !busy && clip.live && !clip.live.body;
   return (
@@ -376,7 +376,7 @@ function CameraReply({ options, enabled, onGuess, onNote }: {
         {framing && <span className="absolute bottom-3 inset-x-0 mx-auto w-fit max-w-[90%] rounded-2xl bg-white/95 px-3 py-1.5 font-head text-deep text-center text-sm" role="status">Afastem-se até os dois ombros aparecerem</span>}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={record} disabled={!enabled || busy || !cameraOn || known.length < 2}
+        <button type="button" onClick={record} disabled={!enabled || busy || !cameraOn || known.length < 2 || clip.warming}
           className="flex-1 min-w-[12rem] rounded-full bg-brand text-white font-head text-lg h-12 px-5 disabled:opacity-50">
           {phase.name === "countdown" ? "Preparar…" : phase.name === "recording" ? "Gravando o sinal…" : phase.name === "waiting" ? "O robô está olhando…" : "Responder em Libras"}
         </button>

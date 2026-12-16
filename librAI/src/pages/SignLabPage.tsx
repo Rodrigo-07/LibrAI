@@ -1,3 +1,4 @@
+import { LOCAL_SIGNS } from "@/services/api";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Sign, trails } from "@/domain/routine/trails";
 import { ClipResult, LabModel, ModelResult, SIGN_LAB_WS_URL, useSignClip } from "@/hooks/useSignClip";
@@ -10,8 +11,8 @@ import { SkeletonReplay } from "@/components/coach/SkeletonReplay";
 
 // Tela de teste dos modelos de sinais em estudo (testeMP/temporal). Mostra os
 // sinais das rotinas, o vídeo de referência e a webcam. A pessoa grava um sinal
-// e vê os palpites de cada modelo carregado no servidor de teste e, quando o
-// servidor tem as referências, o feedback do que ajustar. É uma tela de
+// e vê os palpites dos modelos locais ou do servidor. Quando há referências,
+// também recebe sugestões de ajuste. É uma tela de
 // desenvolvimento: abre em #teste-sinais ou #testar-processamento e não aparece
 // no fluxo da criança.
 
@@ -42,7 +43,7 @@ const verdictOf = (place: number | null) =>
   place === null ? "Sem palpite" : place === 1 ? "Acertou no primeiro palpite" : `Ficou em ${place}º`;
 
 export default function SignLabPage({ onBack }: { onBack: () => void }) {
-  const clip = useSignClip();
+  const clip = useSignClip(SIGN_LAB_WS_URL, true);
   const connected = clip.status === "CONNECTED";
   const [sign, setSign] = useState<Sign>(() => signs.find(classOf)!);
   const [cameraOn, setCameraOn] = useState(true);
@@ -59,7 +60,7 @@ export default function SignLabPage({ onBack }: { onBack: () => void }) {
     () => signs.filter(item => classOf(item) && (!connected || clip.labels.has(classOf(item)!))).map(item => classOf(item)!),
     [connected, clip.labels]);
   const busy = phase.name !== "idle";
-  const canRecord = connected && cameraOn && !busy && testable(sign);
+  const canRecord = connected && !clip.warming && cameraOn && !busy && testable(sign);
 
   useEffect(() => () => { run.current++; }, []);
 
@@ -103,7 +104,8 @@ export default function SignLabPage({ onBack }: { onBack: () => void }) {
     setProblem("");
   }
 
-  const hint = !connected ? "Ligue o servidor de teste para gravar."
+  const hint = !connected ? (LOCAL_SIGNS ? "Aguarde os modelos para gravar." : "Ligue o servidor de teste para gravar.")
+    : clip.warming && cameraOn ? "Permita a câmera e aguarde o rastreamento das mãos."
     : !cameraOn ? "Ligue a câmera para gravar."
     : clip.live && !clip.live.body ? "Afaste-se até os dois ombros aparecerem na imagem."
     : "Comece e termine com as mãos abaixadas, como no vídeo de referência.";
@@ -115,7 +117,7 @@ export default function SignLabPage({ onBack }: { onBack: () => void }) {
           <BarButton label="Voltar para as trilhas" onClick={onBack}><ArrowLeftIcon /></BarButton>
           <div className="min-w-[14rem] flex-1">
             <h1 className="font-head text-2xl md:text-3xl m-0 leading-tight">Teste do reconhecimento de sinais</h1>
-            <p className="m-0 text-sm text-slate-600">Tela de desenvolvimento: grave um sinal das rotinas e veja os palpites dos modelos em estudo.</p>
+            <p className="m-0 text-sm text-slate-600">Grave um sinal das rotinas para comparar os palpites dos modelos. {LOCAL_SIGNS && "As imagens ficam neste aparelho."}</p>
           </div>
           <ServerStatus status={clip.status} models={clip.models} />
         </div>
@@ -219,7 +221,8 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function ServerStatus({ status, models }: { status: "CONNECTING" | "CONNECTED" | "OFFLINE"; models: LabModel[] }) {
-  const text = status === "CONNECTED" ? `Servidor ligado · ${models.length} ${models.length === 1 ? "modelo" : "modelos"}`
+  const text = status === "CONNECTED" ? `${LOCAL_SIGNS ? "Neste aparelho" : "Servidor ligado"} · ${models.length} ${models.length === 1 ? "modelo" : "modelos"}`
+    : LOCAL_SIGNS ? (status === "OFFLINE" ? "Modelos indisponíveis" : "Carregando os modelos…")
     : status === "OFFLINE" ? "Servidor desligado" : "Conectando…";
   return (
     <span role="status" className={`flex items-center gap-2 rounded-full border-2 px-3 py-1.5 font-head text-sm ${status === "CONNECTED" ? tones.ok : status === "OFFLINE" ? tones.miss : tones.none}`}>
@@ -278,7 +281,7 @@ function SignPicker({ selected, onChoose, disabled, testable, attempts }: {
   );
 }
 
-// O que o servidor viu no último quadro, para ajustar o enquadramento antes de gravar.
+// O que o detector viu no último quadro, para ajustar o enquadramento antes de gravar.
 function LiveChips({ live }: { live: { body: boolean; hands: [boolean, boolean] } }) {
   const chip = (on: boolean, label: string) => (
     <li className={`rounded-full px-2 py-0.5 text-xs font-head ${on ? "bg-[#e2f2e7] text-[#286640]" : "bg-white/80 text-slate-500 line-through"}`}>
@@ -295,6 +298,7 @@ function LiveChips({ live }: { live: { body: boolean; hands: [boolean, boolean] 
 }
 
 function OfflineHelp() {
+  if (LOCAL_SIGNS) return <p role="alert">Confira a conexão e o suporte a WebGL no aparelho. <button className="underline" onClick={() => location.reload()}>Tentar novamente</button></p>;
   return (
     <section className="rounded-3xl border-2 border-[#dadfea] bg-white p-4" aria-labelledby="offline-title">
       <h2 id="offline-title" className="font-head text-xl m-0">Ligue o servidor de teste</h2>
@@ -336,7 +340,9 @@ function FeedbackCard({ result, hasReference }: { result: ClipResult; hasReferen
       </header>
       {!hasReference ? (
         <p className="m-0 text-slate-600">
-          O servidor não tem referência para este sinal. Gere o arquivo com <code>build_references.py</code> e reinicie o servidor de teste.
+          {LOCAL_SIGNS ? "Este sinal ainda não tem uma referência neste aparelho." : (
+            <>O servidor não tem referência para este sinal. Gere o arquivo com <code>build_references.py</code> e reinicie o servidor de teste.</>
+          )}
         </p>
       ) : !feedback ? (
         <p className="m-0 text-slate-600">A mão apareceu em poucos instantes e a comparação com o vídeo não foi feita. Grave de novo com as mãos dentro da imagem.</p>

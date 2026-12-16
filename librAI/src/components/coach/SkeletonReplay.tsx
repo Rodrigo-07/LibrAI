@@ -160,7 +160,8 @@ function ReplayPlayer({ replay, highlight, className = "" }: ReplayProps) {
     let frame = 0;
     let last = performance.now();
     const tick = (now: number) => {
-      const step = (now - last) / (FRAME_MS * (slow ? 3 : 1));
+      // O primeiro timestamp pode anteceder o início do efeito no mesmo quadro.
+      const step = Math.max(0, now - last) / (FRAME_MS * (slow ? 3 : 1));
       last = now;
       // Uma pausa curta no fim antes de recomeçar.
       let next = current.current + step;

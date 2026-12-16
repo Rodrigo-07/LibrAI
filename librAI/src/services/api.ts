@@ -7,6 +7,8 @@
 import type { SignMotion } from "@/components/mascot/robot3d";
 
 export const HAS_SIGN_SERVER = import.meta.env.VITE_RECOGNIZER !== "browser";
+export const LOCAL_SIGNS = Boolean(import.meta.env.VITE_TEMPORAL_BROWSER);
+export const CAN_RECOGNIZE = HAS_SIGN_SERVER || LOCAL_SIGNS;
 export const HAS_SERVER = HAS_SIGN_SERVER || Boolean(import.meta.env.VITE_API_URL);
 const API_URL: string = (import.meta.env.VITE_API_URL || "http://localhost:8000").replace(/\/$/, "");
 const TOKEN_KEY = "librai.app.token";

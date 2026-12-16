@@ -1,6 +1,7 @@
 import { activeChild, useSession } from "@/domain/account/session";
 import { trails, Trail } from "@/domain/routine/trails";
 import { doneCount, isLearned, today, useProgress } from "@/domain/routine/progress";
+import { LOCAL_SIGNS } from "@/services/api";
 import { Mascot } from "@/components/flow/ui";
 import { hasTrailArt, TrailArt } from "@/components/flow/TrailArt";
 import { SignThumb } from "@/components/flow/SignBits";
@@ -123,10 +124,10 @@ export function TrailMap({ onSelectTrail, onOpenFamily, onOpenAlbum, onOpenRobot
           </ul>
         </section>
 
-        {/* Só no servidor de desenvolvimento: atalho para a tela de teste dos modelos de sinais. */}
-        {import.meta.env.DEV && (
+        {/* Laboratório disponível em desenvolvimento e com os modelos locais. */}
+        {(import.meta.env.DEV || LOCAL_SIGNS) && (
           <p className="mt-10 text-sm text-slate-600">
-            Desenvolvimento: <a href="#teste-sinais" className="text-brand underline underline-offset-4">teste do reconhecimento de sinais pela webcam</a>
+            <a href="#teste-sinais" className="text-brand underline underline-offset-4">Testar o reconhecimento de sinais pela câmera</a>
           </p>
         )}
       </main>

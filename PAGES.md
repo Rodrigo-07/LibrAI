@@ -2,6 +2,33 @@
 
 A pasta `pages/` contém a landing (`index.html` e `landing.css`), a primeira demo da trilha Fazenda (`fazenda.html`) e, depois do build, a plataforma em `pages/plataforma/`. Gere a plataforma com `npm --prefix librAI run build:pages`: o build usa caminhos relativos e `VITE_RECOGNIZER=browser` (`librAI/.env.pages`), que troca a API por WebSocket pelo MediaPipe Hands e pelo MLP de `pages/assets/`. Para testar a partir da raiz do repositório, execute `python3 -m http.server 8080 --bind 127.0.0.1 --directory pages` e abra `http://127.0.0.1:8080/`. O fluxo funciona sem webcam, com a opção de pular a câmera. A etapa Fazer junto de reconhecimento usa a câmera apenas quando a pessoa a ativa.
 
+## Teste local dos três modelos de sinais
+
+O laboratório compara `app-test-extras`, `vl-pre40` e `vl-scratch`. As práticas carregam apenas `app-test-extras` e as referências de movimento. O MediaPipe Holistic extrai os pontos da câmera no navegador. Um Web Worker executa o ONNX e compara a tentativa com a referência. O navegador pode guardar os pesos e as referências no Cache Storage. Contas, tutor e banco completo de frases continuam dependendo do servidor.
+
+Use o ambiente de treinamento de `testeMP/temporal` com os checkpoints, as referências e `onnx==1.17.0` para a exportação. Na raiz do repositório, execute os comandos abaixo.
+
+```sh
+testeMP/temporal/.venv/bin/python testeMP/temporal/export_browser.py
+npm --prefix librAI ci
+npm --prefix librAI run build:pages
+python3 -m http.server 5194 --bind 127.0.0.1 --directory pages
+```
+
+Abra [o laboratório](http://127.0.0.1:5194/plataforma/#testar-processamento) no computador que executa o servidor. O padrão é WebAssembly. [Testar WebGPU](http://127.0.0.1:5194/plataforma/?webgpu=1#testar-processamento) solicita a GPU e permite voltar ao WebAssembly se necessário.
+
+Para comparar com o Python, instale as dependências de `video/` para usar o Puppeteer e mantenha o servidor aberto. A variável `CHROME` permite indicar o executável fora do caminho padrão do macOS.
+
+```sh
+testeMP/temporal/.venv/bin/python testeMP/temporal/browser_cases.py /tmp/librai-cases.jsonl
+node librAI/scripts/test-browser-inference.mjs /tmp/librai-cases.jsonl
+LIBRAI_URL='http://127.0.0.1:5194/plataforma/?webgpu=1' node librAI/scripts/test-browser-inference.mjs /tmp/librai-cases.jsonl
+```
+
+Os casos incluem as referências originais, espelhadas, com mudança de altura e com outro sinal como alvo. Medem a equivalência entre implementações. A avaliação de precisão com crianças exige amostras independentes.
+
+**Antes de publicar**, lembre que o build de Pages inclui os pesos e as referências quando encontra `librAI/.temporal/manifest.json`. A pasta de exportação é ignorada pelo Git. Um checkout sem esses arquivos mantém o reconhecimento de letras. Distribuir o build com os modelos permite baixar esses arquivos e depende de autorização.
+
 ## Publicação
 
 Em **Settings → Pages → Build and deployment**, selecione **GitHub Actions**. Envie a pasta `pages/` e o workflow `.github/workflows/pages.yml` para a branch `master`. O workflow gera a plataforma a partir de `librAI/` e publica a pasta quando `pages/` ou `librAI/` mudam e também pode ser iniciado em **Actions → Publicar landing page da LibrAI → Run workflow**. O endereço esperado para este repositório é `https://rodrigo-07.github.io/LibrAI/`.

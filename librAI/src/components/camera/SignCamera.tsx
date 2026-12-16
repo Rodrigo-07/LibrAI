@@ -1,5 +1,5 @@
 import Webcam from "react-webcam";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 interface Props {
   fps?: number;
@@ -7,6 +7,7 @@ interface Props {
 }
 
 export function SignCamera({ fps = 8, onFrame }: Props) {
+  const [failed, setFailed] = useState(false);
   const webcamRef = useRef<Webcam>(null);
   const snapCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -15,7 +16,7 @@ export function SignCamera({ fps = 8, onFrame }: Props) {
     if (!fps) return;
     const interval = setInterval(() => {
       const videoEl = webcamRef.current?.video as HTMLVideoElement | null;
-      if (!videoEl) return;
+      if (!videoEl || videoEl.readyState < 2 || !videoEl.videoWidth) return;
 
       const cvs = snapCanvasRef.current || document.createElement("canvas");
       snapCanvasRef.current = cvs;
@@ -37,10 +38,17 @@ export function SignCamera({ fps = 8, onFrame }: Props) {
     return () => clearInterval(interval);
   }, [fps, onFrame]);
 
+  if (failed) return (
+    <div role="status" className="h-full grid place-content-center text-center p-5 text-white bg-deep">
+      <p>Confira a permissão da câmera e abra a página por HTTPS ou localhost.</p>
+      <button type="button" className="underline" onClick={() => setFailed(false)}>Tentar novamente</button>
+    </div>
+  );
   return (
     <Webcam
       ref={webcamRef}
       audio={false}
+      onUserMediaError={() => setFailed(true)}
       mirrored
       className="absolute inset-0 w-full h-full object-cover"
       videoConstraints={{ width: 640, height: 480, facingMode: "user" }}

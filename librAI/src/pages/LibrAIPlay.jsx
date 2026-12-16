@@ -89,7 +89,6 @@ export default function LibrAIPlayWS() {
   const [idx, setIdx] = useState(0);
   const [wsState, setWsState] = useState("DISCONNECTED");
   const [displayLetter, setDisplayLetter] = useState("");
-  const [lastPredictionRaw, setLastPredictionRaw] = useState("");
   const [showVictory, setShowVictory] = useState(false);
   const [previousMatch, setPreviousMatch] = useState(false);
   const [latency, setLatency] = useState(null); // Estado para armazenar a latência
@@ -129,7 +128,6 @@ export default function LibrAIPlayWS() {
       try {
         const data = JSON.parse(ev.data);
         const letter = data.letter ?? "";
-        setLastPredictionRaw(letter);
         if (letter) setDisplayLetter(letter);
 
         // Calcular a latência
@@ -189,7 +187,6 @@ export default function LibrAIPlayWS() {
     if (!canAdvance) return; // usa canAdvance ao invés de match
     setIdx((i) => i + 1);
     setDisplayLetter("");
-    setLastPredictionRaw("");
     setShowVictory(false);
     setCanAdvance(false); // <-- desabilita novamente no próximo card
     setPreviousMatch(false); // saneia o detector de borda de acerto

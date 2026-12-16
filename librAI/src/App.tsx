@@ -6,7 +6,7 @@ import { AlbumPage } from "@/pages/AlbumPage";
 import { RobotPage } from "@/pages/RobotPage";
 import { useProgress } from "@/domain/routine/progress";
 import { Trail } from "@/domain/routine/trails";
-import { HAS_SERVER } from "@/services/api";
+import { HAS_SERVER, CAN_RECOGNIZE } from "@/services/api";
 import { useSession } from "@/domain/account/session";
 
 // Conta e painel da escola dependem do servidor; ficam fora do Pages.
@@ -15,10 +15,9 @@ const AccountPage = HAS_SERVER ? lazy(() => import("@/pages/AccountPage").then(m
 const ParentsPage = lazy(() => import("@/pages/ParentsPage").then(module => ({default: module.ParentsPage})));
 const SchoolPage = HAS_SERVER ? lazy(() => import("@/pages/SchoolPage").then(module => ({default: module.SchoolPage}))) : null;
 
-// Tela de teste dos modelos de sinais em estudo, aberta por #teste-sinais. Ela depende
-// do servidor local de testeMP/temporal, então fica fora da versão do Pages.
+// O laboratório usa o servidor temporal ou os modelos exportados para o navegador.
 const LAB_HASHES = ["#teste-sinais", "#testar-processamento"];
-const SignLabPage = import.meta.env.VITE_RECOGNIZER === "browser" ? null : lazy(() => import("@/pages/SignLabPage"));
+const SignLabPage = !CAN_RECOGNIZE ? null : lazy(() => import("@/pages/SignLabPage"));
 
 // Protótipo do robô repetindo sinais, aberto por #robo-sinais. Não depende do servidor.
 const SignRobotLab = lazy(() => import("@/pages/SignRobotLab"));

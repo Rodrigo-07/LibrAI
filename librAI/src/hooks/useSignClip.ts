@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { HAS_SIGN_SERVER } from "@/services/api";
+import type { browserSession } from "@/domain/temporal/browser";
+import { HAS_SIGN_SERVER, CAN_RECOGNIZE, LOCAL_SIGNS } from "@/services/api";
 
 // Conexão com o servidor de teste dos modelos de sinais (testeMP/temporal/serve.py).
 // A página envia os quadros da webcam; o servidor diz o que viu em cada quadro e,
@@ -52,13 +53,13 @@ export interface LabModel { name: string; classes: number }
 
 const RETRY_MS = 3000;
 
-export function useSignClip(url: string = SIGN_LAB_WS_URL) {
+export function useSignClip(url: string = SIGN_LAB_WS_URL, compare = false) {
+  const local = useRef<ReturnType<typeof browserSession> | null>(null);
   const socket = useRef<WebSocket | null>(null);
   const recording = useRef(false);
   const waitingReply = useRef(false);
   const pending = useRef<{ resolve: (result: ClipResult) => void; reject: (error: Error) => void } | null>(null);
-  // No Pages não há servidor de sinais: nem tenta conectar.
-  const [status, setStatus] = useState<"CONNECTING" | "CONNECTED" | "OFFLINE">(HAS_SIGN_SERVER ? "CONNECTING" : "OFFLINE");
+  const [status, setStatus] = useState<"CONNECTING" | "CONNECTED" | "OFFLINE">(CAN_RECOGNIZE ? "CONNECTING" : "OFFLINE");
   const [models, setModels] = useState<LabModel[]>([]);
   const [labels, setLabels] = useState<Set<string>>(new Set());
   const [cards, setCards] = useState<Record<string, SignCard>>({});
@@ -66,6 +67,42 @@ export function useSignClip(url: string = SIGN_LAB_WS_URL) {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    if (LOCAL_SIGNS) {
+      let disposed = false;
+      function unavailable() {
+        if (disposed) return;
+        local.current?.close();
+        local.current = null;
+        setStatus("OFFLINE");
+        setLive(null);
+        pending.current?.reject(new Error("Não foi possível analisar neste dispositivo."));
+        pending.current = null;
+      }
+      import("@/domain/temporal/browser").then(({browserSession}) => {
+        if (disposed) return;
+        local.current = browserSession(compare, {
+          ready(manifest) {
+            setModels(manifest.models.map(m => ({name: m.name, classes: m.labels.length})));
+            setLabels(new Set(manifest.models[0].labels.filter(label => manifest.models.every(m => m.labels.includes(label)))));
+            setCards(Object.fromEntries(Object.entries(manifest.signs).map(([id, refs]) => [id, refs[0].card])));
+            setStatus("CONNECTED");
+          },
+          live: state => setLive(last => last && last.body === state.body && last.hands[0] === state.hands[0] && last.hands[1] === state.hands[1] ? last : state),
+          result(data) {
+            pending.current?.resolve(data);
+            pending.current = null;
+          },
+          error: unavailable,
+        });
+      }).catch(unavailable);
+      return () => {
+        disposed = true;
+        local.current?.close();
+        local.current = null;
+        pending.current?.reject(new Error("Gravação cancelada."));
+        pending.current = null;
+      };
+    }
     if (!HAS_SIGN_SERVER) return;
     let alive = true;
     let retry: number | undefined;
@@ -108,7 +145,7 @@ export function useSignClip(url: string = SIGN_LAB_WS_URL) {
       pending.current = null;
       ws.close();
     };
-  }, [url, attempt]);
+  }, [url, attempt, compare]);
 
   const send = useCallback((message: string | ArrayBuffer) => {
     const ws = socket.current;
@@ -118,6 +155,7 @@ export function useSignClip(url: string = SIGN_LAB_WS_URL) {
   // Fora da gravação, só envia outro quadro depois da resposta do anterior,
   // para não acumular fila. Durante a gravação, todos os quadros seguem.
   const sendFrame = useCallback((blob: Blob) => {
+    if (LOCAL_SIGNS) return local.current?.frame(blob);
     if (socket.current?.readyState !== WebSocket.OPEN) return;
     if (!recording.current && waitingReply.current) return;
     waitingReply.current = true;
@@ -125,6 +163,7 @@ export function useSignClip(url: string = SIGN_LAB_WS_URL) {
   }, [send]);
 
   const start = useCallback(() => {
+    if (LOCAL_SIGNS) return local.current?.start();
     recording.current = true;
     send(JSON.stringify({action: "start"}));
   }, [send]);
@@ -133,12 +172,18 @@ export function useSignClip(url: string = SIGN_LAB_WS_URL) {
   // sign é o id do sinal na plataforma: com ele, a resposta traz o veredito e o feedback.
   const finish = useCallback((target: string | undefined, focus: string[], sign?: string) => new Promise<ClipResult>((resolve, reject) => {
     recording.current = false;
+    if (LOCAL_SIGNS) {
+      if (!local.current) return reject(new Error("Os modelos ainda estão carregando."));
+      pending.current = {resolve, reject};
+      void local.current.finish(target, focus, sign);
+      return;
+    }
     if (socket.current?.readyState !== WebSocket.OPEN) return reject(new Error("O servidor de teste desconectou."));
     pending.current = {resolve, reject};
     send(JSON.stringify({action: "end", target, focus, sign}));
   }), [send]);
 
-  const cancel = useCallback(() => { recording.current = false; }, []);
+  const cancel = useCallback(() => { local.current?.cancel(); recording.current = false; }, []);
 
-  return { status, models, labels, cards, live, sendFrame, start, finish, cancel };
+  return { warming: LOCAL_SIGNS && !live, status, models, labels, cards, live, sendFrame, start, finish, cancel };
 }

@@ -3,7 +3,7 @@ import { SignRobot, SignMotion } from "@/components/mascot/SignRobot";
 import { signById } from "@/components/coach/labels";
 import { ArrowLeftIcon, BarButton } from "@/components/flow/ui";
 import { RoundButton } from "@/components/flow/SignMedia";
-import { api, BankPhrase, HAS_SIGN_SERVER as HAS_SERVER, PhraseBankStatus } from "@/services/api";
+import { api, BankPhrase, HAS_SERVER, PhraseBankStatus } from "@/services/api";
 
 // Protótipo: o robô repete o sinal do vídeo de referência. Os pontos das mãos vêm de
 // testeMP/temporal/export_robot_signs.py e ficam em public/robo-sinais. O robô acompanha
