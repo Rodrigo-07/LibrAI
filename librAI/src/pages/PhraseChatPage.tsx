@@ -4,9 +4,9 @@ import { SignCamera } from "@/components/camera/SignCamera";
 import { ArrowLeftIcon, BarButton, RestartIcon } from "@/components/flow/ui";
 import { RoundButton } from "@/components/flow/SignMedia";
 import { useReducedMotion } from "@/components/flow/useReducedMotion";
-import { api, BankPhrase, getToken, HAS_SERVER, CAN_RECOGNIZE, LOCAL_SIGNS, PhraseBankStatus, PhraseReply, PhraseTurn } from "@/services/api";
+import { api, getToken, HAS_SERVER, CAN_RECOGNIZE, LOCAL_SIGNS, PhraseBankStatus, PhraseReply, PhraseTurn } from "@/services/api";
 import { useSignClip } from "@/hooks/useSignClip";
-import { loadVocab, REST, VocabEntry } from "@/domain/conversa/phrase";
+import { loadMotion, loadVocab, REST, VocabEntry } from "@/domain/conversa/phrase";
 
 // Conversa em que o robô responde com frases inteiras de Libras. A pessoa escreve em português
 // ou faz sinais para a câmera, um de cada vez, e cada sinal reconhecido vira uma palavra da fala;
@@ -18,8 +18,8 @@ import { loadVocab, REST, VocabEntry } from "@/domain/conversa/phrase";
 type Entry = { who: "robo"; reply: PhraseReply } | { who: "pessoa"; text: string };
 type Stage = "loading" | "turn" | "answer" | "thinking";
 
-const OPENING = "Oi, tudo bem?";
-const FIRST = ["Oi, tudo bem?", "Qual é o seu nome?", "Eu estou aprendendo Libras.", "Do que você gosta?"];
+const OPENING = "Oi!";
+const FIRST = [OPENING, "Qual é o seu nome?", "Eu estou aprendendo Libras.", "Do que você gosta?"];
 const REPLY_TIMEOUT = 25000;
 const SLOW = 0.6;
 const FPS = 12;                 // mesma taxa dos clipes usados no treino do reconhecedor
@@ -66,12 +66,12 @@ export default function PhraseChatPage({ onBack }: { onBack: () => void }) {
     setMoving(true);
   }, []);
 
-  const say = useCallback(async (next: PhraseReply, id: number) => {
+  const say = useCallback(async (next: PhraseReply, id: number, motion?: SignMotion) => {
     setLog(list => [...list, { who: "robo", reply: next }]);
     if (!next.phrase) { setStage("answer"); return; }
     setStage("turn");
     try {
-      const loaded = await api.phraseMotion(next.phrase.id);
+      const loaded = motion ?? await api.phraseMotion(next.phrase.id);
       if (run.current !== id) return;
       timeline.current = { started: Infinity, rate: 1 };
       setMotion(loaded);
@@ -90,14 +90,13 @@ export default function PhraseChatPage({ onBack }: { onBack: () => void }) {
     setMoving(false);
     setStage("thinking");
     try {
-      // O robô abre com o cumprimento mais curto que o banco tiver.
-      const greetings = await api.phraseSearch(OPENING, 12);
-      const first = [...greetings].sort((a, b) => a.text.length - b.text.length).find(entry => /^(oi|olá)/i.test(entry.text)) ?? greetings[0];
+      // O cumprimento é um sinal isolado. A busca por semelhança pode trazer uma frase maior.
+      const oi = await loadMotion("oi");
       if (run.current !== id) return;
-      if (first) say({ phrase: first, intent: OPENING, close: false, replies: FIRST, source: "regras" }, id);
-      else setStage("answer");
+      const phrase = { id: oi.id, text: OPENING, seconds: oi.frames.length / oi.fps, timing: "manual" as const };
+      say({ phrase, intent: OPENING, close: false, replies: FIRST, source: "regras" }, id, oi);
     } catch {
-      if (run.current === id) { setProblem("Não foi possível falar com o servidor da LibrAI."); setStage("answer"); }
+      if (run.current === id) { setProblem("Não foi possível carregar o sinal de Oi."); setStage("answer"); }
     }
   }, [say]);
 

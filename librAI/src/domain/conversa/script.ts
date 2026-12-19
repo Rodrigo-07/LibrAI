@@ -79,7 +79,7 @@ export function opening(topicId?: string): Turn {
     return { sentences: [{ signs: ["oi"], text: "Oi!" }, { signs: question.signs, text: question.text }], replies: question.replies, source: "regras" };
   }
   return {
-    sentences: [{ signs: ["oi"], text: "Oi!" }, { signs: ["tudo-certo"], text: "Tudo certo?" }],
+    sentences: [{ signs: ["oi"], text: "Oi!" }],
     replies: ["oi", "sim", "feliz", "triste", "cansado"], source: "regras",
   };
 }

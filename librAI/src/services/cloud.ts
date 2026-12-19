@@ -271,7 +271,7 @@ export const cloudApi: ServerApi = {
       intent: guess?.intent ?? null,
       close: false,
       replies: guess?.replies ?? [
-        "Tudo bem?",
+        "Oi!",
         "Eu gosto de Libras.",
         "Até logo!",
       ],

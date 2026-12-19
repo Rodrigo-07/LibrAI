@@ -1,3 +1,5 @@
+import { stabilizeMotion } from "./stabilizeMotion";
+
 // O robô da LibrAI em 3D, desenhado com WebGL puro (sem biblioteca): formas simples
 // montadas num esqueleto e animadas por poses. Na plataforma ele reage, chama a atenção
 // e mostra para onde olhar, tudo sem som; os sinais vêm dos vídeos com pessoas.
@@ -219,16 +221,16 @@ const POSES: Record<Mood, Pose> = {
 function motion(mood: Mood, t: number): Pose {
   const breath: Pose = {bodyY: 0.035 * Math.sin(t * 1.7), headZ: 0.03 * Math.sin(t * 0.8)};
   switch (mood) {
-    case "wave": return {...breath, rBend: 0.42 * Math.sin(t * 8)};
+    case "wave": return {...breath, rBend: 0.31 * Math.sin(t * 5)};
     case "point-left": return {...breath, lUp: 0.07 * Math.sin(t * 6)};
     case "point-right": return {...breath, rUp: 0.07 * Math.sin(t * 6)};
-    case "count3": case "count2": case "count1": return {...breath, lamp: 0.4 * Math.sin(t * 9)};
-    case "think": return {...breath, rBend: 0.12 * Math.sin(t * 5), lamp: 0.5 * Math.sin(t * 10)};
+    case "count3": case "count2": case "count1": return {lamp: 0.4 * Math.sin(t * 9)};
+    case "think": return {...breath, rBend: 0.04 * Math.sin(t * 3), lamp: 0.5 * Math.sin(t * 10)};
     // Palmas em Libras: as duas mãos no alto, girando.
-    case "cheer": return {bodyY: 0.32 * Math.abs(Math.sin(t * 5.5)), rTwist: 0.8 * Math.sin(t * 15), lTwist: 0.8 * Math.sin(t * 15 + 1), headZ: 0.08 * Math.sin(t * 5.5)};
+    case "cheer": return {bodyY: 0.08 * (1 - Math.cos(t * 5)), rTwist: 0.72 * Math.sin(t * 8), lTwist: 0.72 * Math.sin(t * 8), headZ: 0.08 * Math.sin(t * 5.5)};
     // Balança a cabeça devagar, como quem diz "ainda não".
     case "sad": return {bodyY: 0.02 * Math.sin(t * 1.4), headY: 0.22 * Math.sin(t * 3.2)};
-    case "encourage": return {bodyY: 0.08 * Math.abs(Math.sin(t * 4.5)), headX: 0.1 * Math.sin(t * 4.5), rCurl: 0.18 * Math.sin(t * 9), lCurl: 0.18 * Math.sin(t * 9)};
+    case "encourage": return {bodyY: 0.03 * (1 - Math.cos(t * 4.5)), headX: 0.1 * Math.sin(t * 4.5), rCurl: 0.09 * Math.sin(t * 4.5), lCurl: 0.09 * Math.sin(t * 4.5)};
     default: return breath;
   }
 }
@@ -487,11 +489,11 @@ export function createMascot(canvas: HTMLCanvasElement, still = false, manual?: 
   const pose: Pose = {...REST};
   let last = performance.now(), frame = 0, alive = true;
   const start = last;
+  let moodStart = start;
 
   function apply(now: number) {
     const t = (now - start) / 1000;
-    const wobble = still ? {} : motion(mood, t);
-    const p = (key: string) => pose[key] + (wobble[key] ?? 0);
+    const p = (key: string) => pose[key];
     root.pos[1] = p("bodyY");
     root.rot[2] = p("lean");
     head.rot = [p("headX"), p("headY"), p("headZ")];
@@ -575,7 +577,10 @@ export function createMascot(canvas: HTMLCanvasElement, still = false, manual?: 
     const depth = PALM.reduce((sum, k) => sum + raw[k][2], 0) / PALM.length, plane = HAND_Z + (slot === 1 ? 0.12 : -0.12);
     const points = raw.map(p => [p[0] * SIGN_SCALE, anchor - p[1] * SIGN_SCALE, plane - (p[2] - depth) * SIGN_SCALE] as Vec3);
     // A mão inteira vai para a frente se algum ponto entraria no rosto ou no tronco.
-    const push = Math.max(0, ...points.map(p => (p[1] > 2.25 ? 1.05 : 0.78) - p[2]));
+    const push = Math.max(0, ...points.map(p => {
+      const height = Math.max(0, Math.min(1, (p[1] - 1.85) / 0.4));
+      return 0.78 + 0.27 * height * height * (3 - 2 * height) - p[2];
+    }));
     for (const p of points) p[2] += push;
     return points;
   }
@@ -622,9 +627,14 @@ export function createMascot(canvas: HTMLCanvasElement, still = false, manual?: 
     const { motion } = signing;
     const length = motion.frames.length / motion.fps;
     const clocked = signing.clock?.() ?? null;
+    const previous = signing.time;
     if (clocked !== null) signing.time = clocked - motion.start;
     else signing.time = (signing.time + seconds * signSpeed) % (length + 0.7);    // pausa curta antes de repetir
-    const ease = 1 - Math.exp(-Math.min(0.1, seconds) * 32);
+    if (signing.time < previous) {
+      frontSlot = 1;
+      lead = 0;
+    }
+    const ease = 1 - Math.exp(-Math.min(0.1, seconds) * 24);
     const hands = [0, 1].map(slot => handAt(motion, slot as 0 | 1, signing!.time));
     separate(hands, seconds);
     signArms.forEach((arm, slot) => poseSignArm(arm, hands[slot] ?? arm.rest, seconds ? ease : 1));
@@ -642,6 +652,10 @@ export function createMascot(canvas: HTMLCanvasElement, still = false, manual?: 
     const ease = still ? 1 : 1 - Math.exp(-Math.min(0.1, seconds) * 9);
     last = now;
     const target = {...REST, ...POSES[mood]};
+    if (!still && !signing) {
+      const offsets = motion(mood, (now - moodStart) / 1000);
+      for (const key in offsets) target[key] += offsets[key];
+    }
     for (const key in target) pose[key] += (target[key] - pose[key]) * (key === "mouth" || key === "joy" || key === "brow" ? 1 : ease);
     render(now, seconds);
   }
@@ -664,19 +678,22 @@ export function createMascot(canvas: HTMLCanvasElement, still = false, manual?: 
   if (!manual) frame = requestAnimationFrame(tick);
 
   return {
-    setMood(next) { mood = next; },
+    setMood(next) {
+      if (next !== mood) moodStart = performance.now();
+      mood = next;
+    },
     snapshot(next, extra = {}) {
       Object.assign(pose, REST, POSES[next], extra);
       render(start, 0);
       return canvas.toDataURL("image/png");
     },
     setSign(motion, clock) {
-      signing = motion && motion.frames.length ? {motion, clock, time: 0} : null;
+      signing = motion && motion.frames.length ? {motion: stabilizeMotion(motion), clock, time: 0} : null;
       frontSlot = 1;
       lead = 0;
-      // De perto no modo de sinais: da cintura ao alto da cabeça, com espaço para os braços.
-      eye[1] = signing ? 2.45 : 2.5;
-      frameHalf = signing ? [2.2, 2.9] : [2.8, 2.7];
+      // Inclui as pontas dos dedos abaixo da cintura, mesmo em telas largas.
+      eye[1] = signing ? 2.13 : 2.5;
+      frameHalf = signing ? [3.36, 2.85] : [2.8, 2.7];
       for (const arm of signArms) arm.shown = arm.rest.map(p => [...p] as Vec3);
     },
     setSignSpeed(speed) { signSpeed = speed; },

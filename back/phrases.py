@@ -21,7 +21,7 @@ MISSING = -32768
 STOPWORDS = set("""a o as os um uma uns umas de do da dos das em no na nos nas por para pra com sem que e ou mas se
 ao aos à às é foi ser era são está estão eu tu ele ela nós eles elas você vocês me te se lhe nos meu minha seu sua
 isso isto esse essa este esta aquele aquela lá aqui já não sim também muito mais como quando onde porque então""".split())
-SUGGESTIONS = ["Oi, tudo bem?", "Qual é o seu nome?", "Eu gosto de estudar Libras.", "Obrigado!"]
+SUGGESTIONS = ["Oi!", "Qual é o seu nome?", "Eu gosto de estudar Libras.", "Obrigado!"]
 
 
 def words(text):

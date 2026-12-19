@@ -15,20 +15,23 @@ export function SignRobot({ motion, clock, speed = 1, mood = "idle", className =
   const mascot = useRef<Mascot | null>(null);
   const reduced = useReducedMotion();
   const [failed, setFailed] = useState(false);
-  const [ready, setReady] = useState(false);
+  const playbackClock = useRef(clock);
 
   useEffect(() => {
     if (!canvas.current) return;
     const created = createMascot(canvas.current, reduced);
     if (!created) { setFailed(true); return; }
     mascot.current = created;
-    setReady(true);
-    return () => { created.dispose(); mascot.current = null; setReady(false); };
+    return () => { created.dispose(); mascot.current = null; };
   }, [reduced]);
 
-  useEffect(() => { mascot.current?.setSign(motion, clock); }, [motion, clock, ready]);
-  useEffect(() => { mascot.current?.setSignSpeed(speed); }, [speed, ready]);
-  useEffect(() => { mascot.current?.setMood(mood); }, [mood, ready]);
+  // Sincronizar o vídeo não deve reiniciar a pose dos braços.
+  useEffect(() => { playbackClock.current = clock; }, [clock]);
+  useEffect(() => {
+    mascot.current?.setSign(motion, () => playbackClock.current?.() ?? null);
+  }, [motion, reduced]);
+  useEffect(() => { mascot.current?.setSignSpeed(speed); }, [speed, reduced]);
+  useEffect(() => { mascot.current?.setMood(mood); }, [mood, reduced]);
 
   if (failed) {
     return <p className={`m-0 grid place-items-center text-center text-slate-600 p-4 ${className}`}>Este navegador não desenha o robô em 3D.</p>;

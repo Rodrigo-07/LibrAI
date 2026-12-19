@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import type { IssueGroup } from "@/hooks/useSignClip";
 
 // Desenhos de traço para as telas da criança, no lugar de emojis e palavras:
@@ -86,7 +87,7 @@ const finger = (x: number, top: number) => <path d={`M${x} 12V${top}`} {...strok
 const openHand = <>{palm}{finger(8.6, 5)}{finger(11.2, 3.5)}{finger(13.8, 4)}{finger(16.2, 6)}<path d="M7.5 15L4.5 11.5" {...stroke} strokeWidth="2.4" /></>;
 const fist = <><rect x="6.5" y="8" width="11" height="12" rx="4" fill="currentColor" /><path d="M9 11h6M9 14h6" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" /></>;
 
-const ISSUE_DRAWING: Record<string, JSX.Element> = {
+const ISSUE_DRAWING: Record<string, ReactElement> = {
   "location.low": arrow("M12 20V4M6 10l6-6 6 6"),
   "location.high": arrow("M12 4v16M6 14l6 6 6-6"),
   "location.out": <>{arrow("M2.5 12h6M6 9l3 3-3 3")}{arrow("M21.5 12h-6M18 9l-3 3 3 3")}</>,
@@ -103,7 +104,7 @@ const ISSUE_DRAWING: Record<string, JSX.Element> = {
   "orientation.fingers": <>{palm}{finger(12, 4)}{arrow("M3.5 9a9 9 0 0 1 3-4.5M20.5 9a9 9 0 0 0-3-4.5M5 5h2v2")}</>,
   "orientation.palm": <>{openHand}{arrow("M2.5 20a9 9 0 0 0 19 0M18.5 22.5l3-2.5-3.5-1")}</>,
 };
-const GROUP_DRAWING: Record<IssueGroup, JSX.Element> = {
+const GROUP_DRAWING: Record<IssueGroup, ReactElement> = {
   hands: <>{openHand}</>,
   location: <><circle cx="12" cy="10" r="5" {...stroke} strokeWidth="2.6" /><path d="M12 15v6" {...stroke} strokeWidth="2.6" /></>,
   movement: ISSUE_DRAWING["movement.small"],
