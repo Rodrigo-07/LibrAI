@@ -1,3 +1,4 @@
+import { OriginalSigns, SignView } from "@/components/flow/SignView";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SignRobot, SignMotion } from "@/components/mascot/SignRobot";
 import { SignCamera } from "@/components/camera/SignCamera";
@@ -43,6 +44,8 @@ export default function PhraseChatPage({ onBack }: { onBack: () => void }) {
   const [log, setLog] = useState<Entry[]>([]);
   const [stage, setStage] = useState<Stage>("loading");
   const [motion, setMotion] = useState<SignMotion | null>(null);
+  const [robot, setRobot] = useState(true);
+  const [playId, setPlayId] = useState(0);
   const [moving, setMoving] = useState(false);
   const [slow, setSlow] = useState(false);
   const [text, setText] = useState("");
@@ -61,8 +64,22 @@ export default function PhraseChatPage({ onBack }: { onBack: () => void }) {
     return motion ? Math.min(Math.max(0, (performance.now() - started) / 1000 * rate), seconds) : 0;
   }, [motion, seconds]);
 
+  const originals = ["Oi"];
+  const available = motion?.id === "oi";
+  const original = !robot && available;
+  const videoFailed = useCallback(() => {
+    setRobot(true);
+    setProblem("Vídeo indisponível. Veja o sinal com o robô.");
+    timeline.current.started = performance.now();
+  }, []);
+  function finishVideo() {
+    setMoving(false);
+    setStage(current => current === "turn" ? "answer" : current);
+  }
+
   const start = useCallback((rate: number) => {
     timeline.current = { started: performance.now(), rate };
+    setPlayId(id => id + 1);
     setMoving(true);
   }, []);
 
@@ -115,7 +132,7 @@ export default function PhraseChatPage({ onBack }: { onBack: () => void }) {
 
   // No fim da frase, a vez passa para a pessoa.
   useEffect(() => {
-    if (!moving || !motion) return;
+    if (original || !moving || !motion) return;
     const timer = setInterval(() => {
       if (clock() >= seconds) {
         setMoving(false);
@@ -123,7 +140,7 @@ export default function PhraseChatPage({ onBack }: { onBack: () => void }) {
       }
     }, 80);
     return () => clearInterval(timer);
-  }, [moving, motion, clock, seconds]);
+  }, [original, moving, motion, clock, seconds]);
 
   // Só a lista rola até a última fala; a página fica onde está, com o robô à vista.
   useEffect(() => { if (list.current) list.current.scrollTop = list.current.scrollHeight; }, [log]);
@@ -154,6 +171,7 @@ export default function PhraseChatPage({ onBack }: { onBack: () => void }) {
 
   const busy = stage === "thinking" || stage === "loading";
   const status = stage === "loading" ? "Abrindo o banco de frases…"
+    : original && moving ? "Vídeo original · V-LIBRASIL"
     : stage === "thinking" ? "O robô está procurando uma frase…"
     : moving ? "O robô está sinalizando"
     : "Sua vez de escrever";
@@ -187,15 +205,21 @@ export default function PhraseChatPage({ onBack }: { onBack: () => void }) {
           <div className="grid md:grid-cols-[1.15fr_1fr] gap-4 items-start">
             <section className="rounded-3xl bg-white border-2 border-brand p-3 flex flex-col gap-3 min-w-0" aria-labelledby="robot-says">
               <h2 id="robot-says" className="sr-only">O que o robô sinaliza</h2>
+              {available && <SignView robot={robot} select={value => {
+                setRobot(value);
+                setProblem("");
+                if (!reduced || moving) start(slow ? SLOW : 1);
+              }} />}
               <div className="relative w-full aspect-[4/3] rounded-2xl overflow-hidden bg-[#122448]">
-                <SignRobot motion={motion ?? REST} clock={clock} mood={stage === "thinking" ? "think" : "idle"} className="absolute inset-0 w-full h-full"
-                  label={reply?.phrase ? `Robô sinalizando a frase: ${reply.phrase.text}` : "Robô"} />
+                {original ? <OriginalSigns key={playId} signs={originals} moving={moving} slow={slow}
+                onFinish={finishVideo} onFailure={videoFailed}  /> : <SignRobot motion={motion ?? REST} clock={clock} mood={stage === "thinking" ? "think" : "idle"} className="absolute inset-0 w-full h-full"
+                  label={reply?.phrase ? `Robô sinalizando a frase: ${reply.phrase.text}` : "Robô"} />}
                 <span role="status" className={`absolute top-3 left-3 rounded-full px-3 py-1 font-head text-sm ${stage === "answer" && !moving ? "bg-sun text-deep" : "bg-white/95 text-deep"}`}>{status}</span>
               </div>
 
               {reply?.phrase && (
                 <div className="flex flex-col gap-1.5">
-                  <p className="m-0 text-xs text-slate-500">Legenda do trecho que o robô sinaliza</p>
+                  <p className="m-0 text-xs text-slate-500">Legenda do trecho em Libras</p>
                   <p className="m-0 font-head text-xl leading-snug text-deep">“{reply.phrase.text}”</p>
                   {reply.source === "gemini" && reply.intent && (
                     <p className="m-0 text-slate-700">O robô queria dizer: <em>{reply.intent}</em></p>
@@ -210,7 +234,7 @@ export default function PhraseChatPage({ onBack }: { onBack: () => void }) {
               )}
 
               <div className="flex flex-wrap items-center gap-3">
-                <RoundButton label="Ver o robô sinalizar de novo" onClick={() => { if (motion) start(slow ? SLOW : 1); }}>↻</RoundButton>
+                <RoundButton label={original ? "Repetir vídeo original" : "Ver o robô sinalizar de novo"} onClick={() => { if (motion) start(slow ? SLOW : 1); }}>↻</RoundButton>
                 <RoundButton label="Devagar" pressed={slow} onClick={() => { const next = !slow; setSlow(next); if (motion) start(next ? SLOW : 1); }}>🐢</RoundButton>
                 <span className="flex-1" />
                 {reply?.phrase && reply.source === "gemini" && reply.close && (

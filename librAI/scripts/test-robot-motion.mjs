@@ -47,3 +47,21 @@ test("Recupera uma perda isolada sem misturar mãos nem preencher pausas", () =>
   assert.ok(out.frames.every(f => f[1] === null));
   assert.deepEqual(out.frames.slice(3, 5), frames.slice(3, 5));
 });
+
+test("Oi mantém médio, anelar e mindinho firmes e abre o mindinho sem oscilar", () => {
+  const clip = JSON.parse(readFileSync(new URL("../public/robo-sinais/oi.json", import.meta.url), "utf8"));
+  const { frames } = stabilizeMotion(clip);
+  const relative = (i, k) => frames[i][1][k] - frames[i][1][k % 3];
+  for (const [first, last] of [[13, 16], [32, 40]]) {
+    for (let i = first + 1; i <= last; i++) {
+      for (let k = 9 * 3; k < 21 * 3; k++) {
+        assert.ok(Math.abs(relative(i, k) - relative(first, k)) < 1e-6);
+      }
+    }
+  }
+  const tipY = 20 * 3 + 1;
+  for (let i = 17; i <= 32; i++) {
+    assert.ok(relative(i, tipY) <= relative(i - 1, tipY) + 1e-6);
+  }
+  assert.ok(relative(16, tipY) - relative(32, tipY) > 150);
+});

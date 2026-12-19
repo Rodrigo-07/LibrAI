@@ -1,6 +1,12 @@
+import { SignView } from "./SignView";
+import { SignRobot, type SignMotion } from "@/components/mascot/SignRobot";
+import { loadMotion } from "@/domain/conversa/phrase";
+
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Sign } from "@/domain/routine/trails";
 import { useReducedMotion } from "./useReducedMotion";
+
+let preferRobot = false;
 
 // Referência do sinal com repetir, pausar e câmera lenta.
 // Letras usam GIFs; palavras usam vídeos do V-LIBRASIL ou do INES.
@@ -139,6 +145,21 @@ function SignVideo({ sign, size = "lg", slowControl = true, side }: Props) {
   const [loaded, setLoaded] = useState(false);
   const [part, setPart] = useState(0);
   const media = sign.media as Extract<Sign["media"], {type: "video"}>;
+  const [robot, setRobot] = useState(preferRobot);
+  const [motion, setMotion] = useState<SignMotion | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
+  const [restart, setRestart] = useState(0);
+  const available = Boolean(sign.gloss?.vLibrasil);
+  const showRobot = available && robot && motion?.id === sign.id;
+  useEffect(() => {
+    setUnavailable(false);
+    if (!available || !robot) return;
+    let active = true;
+    loadMotion(sign.id).then(data => { if (active) setMotion(data); }).catch(() => {
+      if (active) { setRobot(false); setUnavailable(true); }
+    });
+    return () => { active = false; };
+  }, [sign.id, available, robot]);
   const clips = media.clips;
   const src = clips[part]?.src ?? clips[0].src;
 
@@ -147,11 +168,12 @@ function SignVideo({ sign, size = "lg", slowControl = true, side }: Props) {
     const el = video.current;
     if (!el) return;
     el.playbackRate = slow ? 0.5 : 1;
-    if (playing) el.play().catch(() => setPlaying(false)); else el.pause();
+    if (playing) el.play().catch(() => { if (!el.error && el.paused && el.readyState > 0) setPlaying(false); }); else el.pause();
   }, [playing, slow, src]);
 
   function repeat() {
     setPart(0);
+    if (failed || !loaded) setRestart(n => n + 1);
     if (video.current) video.current.currentTime = 0;
     setPlaying(true);
     video.current?.play().catch(() => {});
@@ -164,20 +186,23 @@ function SignVideo({ sign, size = "lg", slowControl = true, side }: Props) {
   return (
     <Frame side={side} fill={size === "panel"} media={<>
       <div className={`${videoSizes[size]} aspect-video rounded-3xl bg-white shadow-md border-4 border-white overflow-hidden relative`}>
-        {failed ? (
+        {failed ? (showRobot ? null : (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#eaf2fb] text-slate-600 font-head p-4 text-center">
             <span className="text-4xl" aria-hidden="true">📶</span>Vídeo indisponível. Confira a internet.
           </div>
-        ) : (
-          <video ref={video} src={src} muted loop={clips.length === 1} playsInline preload="auto" aria-label={`Vídeo do sinal ${sign.label}`}
+        )) : (
+          <video aria-hidden={showRobot} ref={video} src={src} muted loop={clips.length === 1} playsInline preload="auto" aria-label={`Vídeo do sinal ${sign.label}`}
             onError={() => setFailed(true)} onLoadedData={() => setLoaded(true)} onEnded={ended} className="w-full h-full object-contain bg-white" />
         )}
-        {!loaded && !failed && (
+        {showRobot && <SignRobot key={restart} motion={motion} label={`Robô 3D sinalizando ${sign.label}`}
+          clock={() => loaded && !failed ? video.current?.currentTime ?? null : null}
+          speed={playing ? (slow ? 0.5 : 1) : 0} className="absolute inset-0 w-full h-full bg-[#122448]" />}
+        {!showRobot && !loaded && !failed && (
           <div className="absolute inset-0 grid place-items-center pointer-events-none" aria-hidden="true">
             <span className="w-10 h-10 rounded-full border-4 border-[#dbe6f3] border-t-brand animate-spin" />
           </div>
         )}
-        {!playing && !failed && loaded && (
+        {!playing && (showRobot || (!failed && loaded)) && (
           <button type="button" onClick={() => setPlaying(true)} aria-label="Mostrar o movimento do sinal"
             className="absolute inset-0 grid place-items-center bg-[#eaf2fb]/70 text-6xl">▶</button>
         )}
@@ -192,7 +217,9 @@ function SignVideo({ sign, size = "lg", slowControl = true, side }: Props) {
           ))}
         </ol>
       )}
-      <figcaption className="text-[11px] text-slate-500">{media.credit}</figcaption>
+      {available && <SignView robot={robot} select={value => { preferRobot = value; setRobot(value); }} />}
+      {unavailable && <span role="status">Robô indisponível. Tente novamente.</span>}
+      <figcaption className="text-[11px] text-slate-500">{showRobot ? "Movimentos do V-LIBRASIL (UFPE)" : media.credit}</figcaption>
     </>} controls={<>
       <RoundButton label={playing ? "Pausar o sinal" : "Mostrar o movimento do sinal"} pressed={playing} onClick={() => setPlaying(p => !p)}>{playing ? <PauseIcon /> : <PlayIcon />}</RoundButton>
       <RoundButton label="Repetir o sinal" onClick={repeat}><ReplayIcon /></RoundButton>

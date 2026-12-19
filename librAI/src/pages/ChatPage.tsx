@@ -1,3 +1,4 @@
+import { OriginalSigns, SignView } from "@/components/flow/SignView";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SignRobot } from "@/components/mascot/SignRobot";
 import { SignCamera } from "@/components/camera/SignCamera";
@@ -45,6 +46,8 @@ export default function ChatPage({ onBack, startTopic = "livre" }: { onBack: () 
   const [stage, setStage] = useState<Stage>("loading");
   const [phrase, setPhrase] = useState<Phrase | null>(null);
   const [demo, setDemo] = useState<string | null>(null);     // sinal que o robô está mostrando a pedido
+  const [robot, setRobot] = useState(true);
+  const [playId, setPlayId] = useState(0);
   const [moving, setMoving] = useState(false);
   const [moment, setMoment] = useState(0);
   const [slow, setSlow] = useState(false);
@@ -68,9 +71,23 @@ export default function ChatPage({ onBack, startTopic = "livre" }: { onBack: () 
     return phrase ? Math.min(Math.max(0, (performance.now() - started) / 1000 * rate), phrase.seconds) : 0;
   }, [phrase]);
 
+  const originals = phrase?.marks.map(mark => vocab?.get(mark.id)?.class ?? "") ?? [];
+  const available = originals.length > 0 && originals.every(Boolean);
+  const original = !robot && available;
+  const videoFailed = useCallback(() => {
+    setRobot(true);
+    setProblem("Vídeo indisponível. Veja o sinal com o robô.");
+    timeline.current.started = performance.now();
+  }, []);
+  function finishVideo() {
+    setMoving(false);
+    setStage(current => current === "turn" ? "answer" : current);
+  }
+
   const start = useCallback((rate: number) => {
     timeline.current = { started: performance.now(), rate };
     setMoment(0);
+    setPlayId(id => id + 1);
     setMoving(true);
   }, []);
 
@@ -119,7 +136,7 @@ export default function ChatPage({ onBack, startTopic = "livre" }: { onBack: () 
 
   // Acompanha a frase para destacar o sinal da vez e passar a vez a quem conversa no fim.
   useEffect(() => {
-    if (!moving || !phrase) return;
+    if (original || !moving || !phrase) return;
     const timer = setInterval(() => {
       const now = clock();
       setMoment(now);
@@ -129,7 +146,7 @@ export default function ChatPage({ onBack, startTopic = "livre" }: { onBack: () 
       }
     }, 80);
     return () => clearInterval(timer);
-  }, [moving, phrase, clock]);
+  }, [original, moving, phrase, clock]);
 
   async function answer(sign: string, via: "camera" | "toque") {
     if (!vocab || stage === "thinking") return;
@@ -158,7 +175,7 @@ export default function ChatPage({ onBack, startTopic = "livre" }: { onBack: () 
   function replay(rate = slow ? SLOW : PACE) {
     if (!turn) return;
     const id = run.current;
-    if (demo) present(turn.sentences.map(sentence => sentence.signs), null, id).catch(() => undefined);
+    if (demo && !original) present(turn.sentences.map(sentence => sentence.signs), null, id).catch(() => undefined);
     else if (phrase) start(rate);
   }
 
@@ -168,10 +185,13 @@ export default function ChatPage({ onBack, startTopic = "livre" }: { onBack: () 
     present([[entry.id]], entry.id, run.current).catch(() => setNote("Não foi possível carregar este sinal."));
   }
 
-  const active = moving && phrase ? phrase.marks.findIndex(mark => moment >= mark.from && moment < mark.to) : -1;
+  const active = moving && phrase
+    ? phrase.marks.findIndex(mark => (original || moment >= mark.from) && moment < mark.to)
+    : -1;
   // Posição de cada sinal do turno entre as marcas da frase, para destacar o que está sendo feito.
   const offsets = turn ? turn.sentences.map((_, index) => turn.sentences.slice(0, index).reduce((sum, sentence) => sum + sentence.signs.length, 0)) : [];
   const status = stage === "loading" ? "Carregando os sinais…"
+    : original && moving ? "Vídeo original · V-LIBRASIL"
     : stage === "thinking" ? "O robô está pensando…"
     : demo && moving ? `O robô mostra ${label(demo)}`
     : stage === "turn" ? "O robô está sinalizando"
@@ -210,9 +230,15 @@ export default function ChatPage({ onBack, startTopic = "livre" }: { onBack: () 
         <div className="grid md:grid-cols-[1.15fr_1fr] gap-4 items-start">
           <section className="rounded-3xl bg-white border-2 border-brand p-3 flex flex-col gap-3 min-w-0" aria-labelledby="robot-says">
             <h2 id="robot-says" className="sr-only">O que o robô diz</h2>
+            {available && <SignView robot={robot} select={value => {
+                setRobot(value);
+                setProblem("");
+                if (!reduced || moving) start(slow ? SLOW : PACE);
+              }} />}
             <div className="relative w-full aspect-[4/3] rounded-2xl overflow-hidden bg-[#122448]">
-              <SignRobot motion={phrase?.motion ?? REST} clock={clock} mood={stage === "thinking" ? "think" : "idle"}
-                className="absolute inset-0 w-full h-full" label={turn ? `Robô sinalizando: ${turn.sentences.map(sentence => sentence.text).join(" ")}` : "Robô"} />
+              {original ? <OriginalSigns key={JSON.stringify([playId, originals])} signs={originals} moving={moving} slow={slow}
+                onFinish={finishVideo} onFailure={videoFailed} onIndex={i => setMoment(phrase!.marks[i].from)} /> : <SignRobot motion={phrase?.motion ?? REST} clock={clock} mood={stage === "thinking" ? "think" : "idle"}
+                className="absolute inset-0 w-full h-full" label={turn ? `Robô sinalizando: ${turn.sentences.map(sentence => sentence.text).join(" ")}` : "Robô"} />}
               <span role="status" className={`absolute top-3 left-3 rounded-full px-3 py-1 font-head text-sm ${stage === "answer" && !moving ? "bg-sun text-deep" : "bg-white/95 text-deep"}`}>{status}</span>
             </div>
 
@@ -233,9 +259,9 @@ export default function ChatPage({ onBack, startTopic = "livre" }: { onBack: () 
             )}
 
             <div className="flex flex-wrap items-center gap-3">
-              <RoundButton label="Ver o robô sinalizar de novo" onClick={() => replay()}>↻</RoundButton>
+              <RoundButton label={original ? "Repetir vídeo original" : "Ver o robô sinalizar de novo"} onClick={() => replay()}>↻</RoundButton>
               <RoundButton label="Devagar" pressed={slow} onClick={() => { const next = !slow; setSlow(next); replay(next ? SLOW : PACE); }}>🐢</RoundButton>
-              <span className="flex-1 min-w-[10rem] text-xs text-slate-500">O sinal em destaque é o que o robô está fazendo. O texto ao lado é a tradução para o adulto.</span>
+              <span className="flex-1 min-w-[10rem] text-xs text-slate-500">O destaque acompanha o sinal em exibição. O texto ao lado é a tradução para o adulto.</span>
               {turn && HAS_SERVER && (
                 <span className="rounded-full bg-[#eef3fa] px-3 py-1 text-xs text-slate-600">{turn.source === "gemini" ? "Fala escolhida pela IA" : "Fala do roteiro"}</span>
               )}
