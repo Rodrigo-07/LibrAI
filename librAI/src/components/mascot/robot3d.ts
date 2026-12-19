@@ -6,7 +6,7 @@
 
 export type Mood =
   | "idle" | "wave" | "point-left" | "point-right" | "count3" | "count2" | "count1"
-  | "watch" | "think" | "cheer" | "encourage";
+  | "watch" | "think" | "cheer" | "encourage" | "sad";
 
 type Vec3 = [number, number, number];
 interface Mesh { position: WebGLBuffer; normal: WebGLBuffer; index: WebGLBuffer; count: number }
@@ -188,7 +188,7 @@ void main() {
 // ---------- Poses: cada canal é um ângulo ou medida que o robô persegue com suavidade ----------
 type Pose = Record<string, number>;
 const REST: Pose = {
-  bodyY: 0, lean: 0, headX: 0, headY: 0, headZ: 0, eyeX: 0, eyeY: 0, eyeOpen: 1, mouth: 0, lamp: 0.35,
+  bodyY: 0, lean: 0, headX: 0, headY: 0, headZ: 0, eyeX: 0, eyeY: 0, eyeOpen: 1, mouth: 0, lamp: 0.35, joy: 0, brow: 0,
   rUp: 0.18, rFront: 0, rBend: 0.12, rCurl: 0, rTwist: 0, rF0: 0.25, rF1: 0.25, rF2: 0.25, rF3: 0.25, rThumb: 0.4,
   lUp: 0.18, lFront: 0, lBend: 0.12, lCurl: 0, lTwist: 0, lF0: 0.25, lF1: 0.25, lF2: 0.25, lF3: 0.25, lThumb: 0.4,
 };
@@ -208,9 +208,11 @@ const POSES: Record<Mood, Pose> = {
   // Atento: inclinado para a frente, olhos bem abertos, mãos à frente do corpo.
   watch: {headX: 0.12, rUp: 0.15, lUp: 0.15, rCurl: 1.3, lCurl: 1.3, eyeOpen: 1.25, lamp: 1},
   think: {rUp: 1.2, rBend: 1.6, rFront: 0.3, ...fingers("r", 1), headZ: 0.14, eyeX: 0.05, eyeY: 0.07, mouth: 2, lamp: 0.6},
-  cheer: {rUp: 2.45, lUp: 2.45, rBend: 0.35, lBend: 0.35, rFront: 0.4, lFront: 0.4, ...fingers("r", 4), ...fingers("l", 4), mouth: 1, lamp: 1.5},
+  cheer: {rUp: 2.45, lUp: 2.45, rBend: 0.35, lBend: 0.35, rFront: 0.4, lFront: 0.4, ...fingers("r", 4), ...fingers("l", 4), mouth: 1, lamp: 1.5, joy: 1},
   // "Vamos de novo": punhos fechados à frente do peito, balançando.
   encourage: {rUp: 0.3, lUp: 0.3, rCurl: 2.0, lCurl: 2.0, ...fingers("r", 0), ...fingers("l", 0), mouth: 0, lamp: 0.9},
+  // "Não deu": boca triste, sobrancelhas caídas, cabeça baixa, braços soltos e a lâmpada fraca.
+  sad: {rUp: 0.04, lUp: 0.04, rBend: 0.05, lBend: 0.05, headX: 0.2, headZ: 0.1, eyeOpen: 0.8, eyeY: -0.05, mouth: 3, lamp: 0.2, brow: 1},
 };
 
 // Movimento contínuo de cada estado, somado à pose.
@@ -224,6 +226,8 @@ function motion(mood: Mood, t: number): Pose {
     case "think": return {...breath, rBend: 0.12 * Math.sin(t * 5), lamp: 0.5 * Math.sin(t * 10)};
     // Palmas em Libras: as duas mãos no alto, girando.
     case "cheer": return {bodyY: 0.32 * Math.abs(Math.sin(t * 5.5)), rTwist: 0.8 * Math.sin(t * 15), lTwist: 0.8 * Math.sin(t * 15 + 1), headZ: 0.08 * Math.sin(t * 5.5)};
+    // Balança a cabeça devagar, como quem diz "ainda não".
+    case "sad": return {bodyY: 0.02 * Math.sin(t * 1.4), headY: 0.22 * Math.sin(t * 3.2)};
     case "encourage": return {bodyY: 0.08 * Math.abs(Math.sin(t * 4.5)), headX: 0.1 * Math.sin(t * 4.5), rCurl: 0.18 * Math.sin(t * 9), lCurl: 0.18 * Math.sin(t * 9)};
     default: return breath;
   }
@@ -349,6 +353,11 @@ export function createMascot(canvas: HTMLCanvasElement, still = false, manual?: 
     eye.children.push(part(shineMesh, WHITE, [0.045, 0.08, 0.04], flat));
     return eye;
   });
+  // Olhos fechados de alegria (^ ^) e sobrancelhas caídas da tristeza.
+  const joyMesh = arc(gl, 0.15, 0.05, Math.PI * 0.12, Math.PI * 0.88);
+  const joyEyes = [-0.38, 0.38].map(x => part(joyMesh, INK, [x, 1.02, 0.88], flat));
+  const browMesh = capsule(gl, 0.04, 0.2);
+  const brows = [-0.38, 0.38].map(x => part(browMesh, INK, [x, 1.48, 0.88], {...flat, rot: [0, 0, Math.PI / 2 + (x < 0 ? 0.4 : -0.4)]}));
   const cheekMesh = ellipsoid(gl, 0.17, 0.1, 0.03);
   const cheeks = [-0.66, 0.66].map(x => part(cheekMesh, CHEEK, [x, 0.8, 0.88], flat));
   const mouths = [
@@ -367,7 +376,7 @@ export function createMascot(canvas: HTMLCanvasElement, still = false, manual?: 
     part(roundedBox(gl, 2.5, 1.8, 1.6, 0.65), BODY, [0, 1.0, 0]),
     part(roundedBox(gl, 1.9, 1.25, 0.3, 0.14), SCREEN, [0, 1.0, 0.72], {outline: false}),
     part(ear, LIGHT, [-1.36, 1.0, 0]), part(ear, LIGHT, [1.36, 1.0, 0]),
-    part(capsule(gl, 0.08, 0.25), LIGHT, [0, 2.15, 0]), lamp, ...eyes, ...cheeks, ...mouths, ...rays,
+    part(capsule(gl, 0.08, 0.25), LIGHT, [0, 2.15, 0]), lamp, ...eyes, ...joyEyes, ...brows, ...cheeks, ...mouths, ...rays,
   );
   const neck = part(capsule(gl, 0.2, 0.2), LIGHT, [0, 2.3, 0], {outline: false});
 
@@ -491,7 +500,10 @@ export function createMascot(canvas: HTMLCanvasElement, still = false, manual?: 
       item.pos[0] = (i ? 0.38 : -0.38) + p("eyeX");
       item.pos[1] = 1.1 + p("eyeY");
       item.scale = [1, pose.eyeOpen * blink, 1];
+      item.visible = pose.joy < 0.5;
     });
+    joyEyes.forEach((item, i) => { item.visible = pose.joy >= 0.5; item.pos[0] = (i ? 0.38 : -0.38) + p("eyeX"); });
+    brows.forEach((item, i) => { item.visible = pose.brow >= 0.5; item.pos[0] = (i ? 0.38 : -0.38) + p("eyeX"); });
     mouths.forEach((item, i) => { item.visible = Math.round(pose.mouth) === i; });
     lamp.glow = Math.min(1, Math.max(0, p("lamp")));
     // Lâmpada apagada (robô dormindo): cinza e sem os risquinhos de luz.
@@ -630,7 +642,7 @@ export function createMascot(canvas: HTMLCanvasElement, still = false, manual?: 
     const ease = still ? 1 : 1 - Math.exp(-Math.min(0.1, seconds) * 9);
     last = now;
     const target = {...REST, ...POSES[mood]};
-    for (const key in target) pose[key] += (target[key] - pose[key]) * (key === "mouth" ? 1 : ease);
+    for (const key in target) pose[key] += (target[key] - pose[key]) * (key === "mouth" || key === "joy" || key === "brow" ? 1 : ease);
     render(now, seconds);
   }
 

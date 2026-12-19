@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { HandPoints, IssueGroup, Replay } from "@/hooks/useSignClip";
 import { useReducedMotion } from "@/components/flow/useReducedMotion";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { ChildDrawing, PauseDrawing, PlayDrawing, TurtleDrawing, VideoDrawing } from "@/components/flow/drawings";
 
 // Replay do sinal: as mãos de quem gravou (azul) sobre as mãos do vídeo de
 // referência (verde), já alinhadas no tempo. As medidas vêm em larguras de
@@ -139,7 +140,7 @@ export function SkeletonReplay(props: ReplayProps) {
 function ReplayUnavailable({ className = "" }: { className?: string }) {
   return (
     <div className={`grid place-items-center text-center text-slate-600 ${className}`} role="status">
-      <p className="m-0 px-3"><span className="block text-4xl" aria-hidden="true">🎞️</span>O replay deste sinal não pôde ser desenhado. Vejam o vídeo e gravem de novo.</p>
+      <p className="m-0 px-3"><VideoDrawing className="block mx-auto w-10 h-10 text-brand" />O replay deste sinal não pôde ser desenhado. Vejam o vídeo e gravem de novo.</p>
     </div>
   );
 }
@@ -184,15 +185,16 @@ function ReplayPlayer({ replay, highlight, className = "" }: ReplayProps) {
         aria-label="Replay: as suas mãos em azul e as mãos do vídeo em verde" />
       <div className="flex items-center gap-2">
         <button type="button" onClick={() => setPlaying(on => !on)} aria-label={playing ? "Pausar o replay" : "Tocar o replay"}
-          className="w-10 h-10 shrink-0 rounded-full bg-white border-2 border-[#9cb1cd] text-lg grid place-items-center">{playing ? "⏸" : "▶"}</button>
+          className="w-10 h-10 shrink-0 rounded-full bg-white border-2 border-[#9cb1cd] text-brand grid place-items-center">{playing ? <PauseDrawing className="w-5 h-5" /> : <PlayDrawing className="w-5 h-5" />}</button>
         <button type="button" onClick={() => setSlow(on => !on)} aria-pressed={slow} aria-label="Câmera lenta" title="Câmera lenta"
-          className={`w-10 h-10 shrink-0 rounded-full border-2 text-lg grid place-items-center ${slow ? "bg-sun border-gold" : "bg-white border-[#9cb1cd]"}`}>🐢</button>
+          className={`w-10 h-10 shrink-0 rounded-full border-2 text-lg grid place-items-center ${slow ? "bg-sun border-gold" : "bg-white border-[#9cb1cd]"}`}><TurtleDrawing className="w-7 h-7" /></button>
         <input type="range" min={0} max={steps - 1} step={1} value={Math.min(Math.round(position), steps - 1)} aria-label="Momento do sinal"
           onChange={event => { setPlaying(false); setPosition(Number(event.target.value)); }} className="flex-1 min-w-0 accent-[#1d458d]" />
       </div>
-      <p className="m-0 flex flex-wrap justify-center gap-x-4 text-sm text-slate-600">
-        <span><span className="inline-block w-3 h-3 rounded-full align-[-1px]" style={{background: USER}} aria-hidden="true" /> você</span>
-        <span><span className="inline-block w-3 h-3 rounded-full align-[-1px]" style={{background: REFERENCE}} aria-hidden="true" /> vídeo</span>
+      {/* Legenda por figuras: a criança (azul) e o vídeo (verde). */}
+      <p className="m-0 flex flex-wrap justify-center gap-x-5">
+        <span className="flex items-center gap-1.5"><span className="w-4 h-4 rounded-full" style={{background: USER}} aria-hidden="true" /><ChildDrawing className="w-6 h-6 text-[#1d458d]" /><span className="sr-only">você</span></span>
+        <span className="flex items-center gap-1.5"><span className="w-4 h-4 rounded-full" style={{background: REFERENCE}} aria-hidden="true" /><VideoDrawing className="w-6 h-6 text-[#3c9a5f]" /><span className="sr-only">vídeo</span></span>
       </p>
     </div>
   );

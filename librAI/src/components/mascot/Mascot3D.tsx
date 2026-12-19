@@ -23,6 +23,6 @@ export function Mascot3D({ mood = "idle", className = "", label }: { mood?: Mood
 
   useEffect(() => { mascot.current?.setMood(mood); }, [mood, reduced, failed]);
 
-  if (failed) return <FlatMascot className={className} still={reduced} />;
+  if (failed) return <FlatMascot className={className} still={reduced} face={mood === "cheer" ? "happy" : mood === "sad" ? "sad" : mood === "think" ? "think" : "smile"} />;
   return <canvas ref={canvas} className={`block ${className}`} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true} />;
 }

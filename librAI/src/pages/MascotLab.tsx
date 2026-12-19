@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Mascot3D, Mood } from "@/components/mascot/Mascot3D";
 
-const MOODS: Mood[] = ["idle", "wave", "point-left", "point-right", "count3", "count2", "count1", "watch", "think", "cheer", "encourage"];
+const MOODS: Mood[] = ["idle", "wave", "point-left", "point-right", "count3", "count2", "count1", "watch", "think", "cheer", "encourage", "sad"];
 
 // Tela de desenvolvimento (#mascote): todos os estados do robô 3D.
 export default function MascotLab() {

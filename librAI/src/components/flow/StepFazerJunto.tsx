@@ -66,7 +66,7 @@ export function StepFazerJunto({ sign, onTip, onCelebrate, onDone }: Props) {
         </Panel>
         <Panel>
           {CAN_RECOGNIZE && sign.kind === "word" && cameraOn
-            ? <WordPractice sign={sign} onTip={onTip} onPassed={() => finish("camera")} onMiss={() => setReplays(n => n + 1)} onCoached={setCoached}
+            ? <WordPractice sign={sign} video={false} onTip={onTip} onPassed={() => finish("camera")} onMiss={() => setReplays(n => n + 1)} onCoached={setCoached}
                 fallback={<CameraStage sign={sign} on={cameraOn} onToggle={() => setCameraOn(on => !on)} done={matched}
                   onMatch={match} onTip={onTip} placeholder={placeholder} />} />
             : <CameraStage sign={sign} on={cameraOn} onToggle={() => setCameraOn(on => !on)} done={matched}
@@ -88,14 +88,14 @@ export function StepFazerJunto({ sign, onTip, onCelebrate, onDone }: Props) {
 
 // Palavras das rotinas com o servidor de sinais ligado: prática com o robô.
 // Sem servidor ou sem referência para o sinal, fica o espelho de sempre.
-export function WordPractice({ sign, onTip, onPassed, onMiss, onCoached, fallback }: {
+export function WordPractice({ sign, onTip, onPassed, onMiss, onCoached, onRecognized, fallback, video = true }: {
   sign: Sign; onTip: (text: string) => void; onPassed: () => void; onMiss: () => void;
-  onCoached: (on: boolean) => void; fallback: ReactNode;
+  onCoached: (on: boolean) => void; onRecognized?: () => void; fallback: ReactNode; video?: boolean;
 }) {
   const clip = useSignClip();
   const ready = canCoach(clip, sign);
   useEffect(() => { onCoached(ready); return () => onCoached(false); }, [ready, onCoached]);
   if (!ready) return <>{fallback}</>;
   // Depois do acerto, é o botão Avançar que chama onPassed.
-  return <CoachPractice key={sign.id} sign={sign} clip={clip} audience="family" onNext={onPassed} onMiss={onMiss} onTip={onTip} />;
+  return <CoachPractice key={sign.id} sign={sign} clip={clip} audience="family" onPassed={onRecognized} onNext={onPassed} onMiss={onMiss} onTip={onTip} video={video} />;
 }

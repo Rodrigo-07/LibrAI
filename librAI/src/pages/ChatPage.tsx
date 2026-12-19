@@ -48,7 +48,8 @@ export default function ChatPage({ onBack, startTopic = "livre" }: { onBack: () 
   const [moving, setMoving] = useState(false);
   const [moment, setMoment] = useState(0);
   const [slow, setSlow] = useState(false);
-  const [peek, setPeek] = useState(false);
+  // Sinal que o robô acabou de mostrar a pedido de quem conversa: dá para responder com ele.
+  const [shown, setShown] = useState<string | null>(null);
   const [guess, setGuess] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const timeline = useRef({ started: Infinity, rate: 1 });
@@ -136,6 +137,7 @@ export default function ChatPage({ onBack, startTopic = "livre" }: { onBack: () 
     const next: Entry[] = [...log, { who: "crianca", sign, via }];
     setLog(next);
     setGuess(null);
+    setShown(null);
     setNote("");
     timeline.current = { started: 0, rate: 1 };     // encerra o que o robô estava mostrando: mãos abaixadas
     setMoving(false);
@@ -160,12 +162,10 @@ export default function ChatPage({ onBack, startTopic = "livre" }: { onBack: () 
     else if (phrase) start(rate);
   }
 
+  // Tocar numa cena sempre mostra o sinal no robô; responder com ele é o botão que aparece em seguida.
   function choose(entry: VocabEntry) {
-    if (peek) {
-      present([[entry.id]], entry.id, run.current).catch(() => setNote("Não foi possível carregar este sinal."));
-    } else {
-      answer(entry.id, "toque");
-    }
+    setShown(entry.id);
+    present([[entry.id]], entry.id, run.current).catch(() => setNote("Não foi possível carregar este sinal."));
   }
 
   const active = moving && phrase ? phrase.marks.findIndex(mark => moment >= mark.from && moment < mark.to) : -1;
@@ -260,25 +260,27 @@ export default function ChatPage({ onBack, startTopic = "livre" }: { onBack: () 
             )}
             {note && <p className="m-0 text-slate-700" role="status">{note}</p>}
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="m-0 font-head text-slate-600">{peek ? "Toque em um sinal para o robô mostrar" : "Sem câmera? Toque na resposta"}</p>
-              <button type="button" aria-pressed={peek} onClick={() => setPeek(on => !on)}
-                className={`rounded-full border-2 px-4 h-10 font-head text-sm ${peek ? "bg-sun border-gold text-deep" : "bg-white border-[#9cb1cd] text-brand"}`}>
-                Ver como faz
-              </button>
-            </div>
+            <p className="m-0 font-head text-slate-600">Toque em um sinal para o robô mostrar como faz</p>
             <ul className="grid grid-cols-2 sm:grid-cols-3 gap-2 p-0 m-0 list-none">
               {options.map(entry => (
                 <li key={entry.id}>
                   <button type="button" disabled={!canAnswer} onClick={() => choose(entry)}
-                    aria-label={peek ? `Ver o robô fazer ${pretty(entry.label)}` : `Responder ${pretty(entry.label)}`}
-                    className="w-full h-full rounded-2xl border-2 border-[#9cb1cd] bg-[#f5f8fc] p-2 flex flex-col items-center gap-1.5 text-center transition hover:border-brand disabled:opacity-50 disabled:hover:border-[#9cb1cd]">
+                    aria-label={`Ver o robô fazer ${pretty(entry.label)}`} aria-pressed={shown === entry.id}
+                    className={`w-full h-full rounded-2xl border-2 ${shown === entry.id ? "border-brand bg-[#e7effa]" : "border-[#9cb1cd] bg-[#f5f8fc]"} p-2 flex flex-col items-center gap-1.5 text-center transition hover:border-brand disabled:opacity-50 disabled:hover:border-[#9cb1cd]`}>
                     <Picture entry={entry} className="w-16 h-16 text-4xl border-2 border-[#c6d7ea]" />
                     <span className="font-head text-sm text-deep leading-tight">{pretty(entry.label)}</span>
                   </button>
                 </li>
               ))}
             </ul>
+            {shown && vocab?.get(shown) && !guess && (
+              <div className="rounded-2xl border-2 border-[#9cb1cd] bg-[#f5f8fc] p-3 flex flex-wrap items-center gap-3">
+                <Picture entry={vocab.get(shown)!} className="w-12 h-12 text-2xl border-2 border-[#c6d7ea]" />
+                <p className="m-0 flex-1 min-w-[9rem] font-head text-deep">O robô mostrou <strong>{label(shown)}</strong>.</p>
+                <button type="button" disabled={!canAnswer} onClick={() => answer(shown, "toque")}
+                  className="rounded-full bg-brand text-white font-head px-5 h-11 disabled:opacity-50">Responder com este sinal</button>
+              </div>
+            )}
           </section>
         </div>
 
