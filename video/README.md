@@ -6,7 +6,7 @@ Projeto Remotion (React + TypeScript) do vídeo oficial de apresentação da Lib
 
 | Arquivo | O que é |
 |---|---|
-| `out/librAI-promo.mp4` | Vídeo final, com locução, trilha, efeitos e legendas queimadas |
+| `out/librAI-promo.mp4` | Vídeo com trilha, efeitos, legendas e locução opcional |
 | `out/librAI-promo-sem-narracao.mp4` | Mesma edição sem locução e sem legendas (música em volume cheio) |
 | `out/librAI-promo.srt` | Legendas em português (também em `public/captions-pt-BR.srt`) |
 | `STORYBOARD.md` | Storyboard cena a cena, com tempos |
@@ -14,6 +14,8 @@ Projeto Remotion (React + TypeScript) do vídeo oficial de apresentação da Lib
 | `RELATORIO.md` | O que é real, o que é ilustrativo, decisões e pendências |
 
 ## Como rodar
+
+A locução fica fora do Git. A composição principal mantém as legendas e usa a trilha em volume cheio quando não encontra `public/audio/narration.wav`. Para incluir uma voz autorizada, prepare esse arquivo localmente antes de iniciar o Studio ou renderizar.
 
 ```bash
 cd video

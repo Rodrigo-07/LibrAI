@@ -53,3 +53,8 @@ __pycache__/
 /testeMP/**/*.pt
 /testeMP/**/*.onnx
 /testeMP/**/*.npz
+
+# Locução local do vídeo
+/ElevenLabs_*.mp3
+/video/public/audio/elevenlabs-vo-original.mp3
+/video/public/audio/narration.wav

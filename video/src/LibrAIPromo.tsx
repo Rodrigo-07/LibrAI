@@ -61,7 +61,7 @@ export const LibrAIPromo: React.FC<PromoProps> = ({narration, captions}) => {
           <IrisRing cx={'cx' in s ? s.cx : 960} cy={'cy' in s ? s.cy : 540} start={0} duration={OVERLAP} easing={easeInOut} />
         </Sequence>
       ))}
-      {captions && narration && <Captions />}
+      {captions && <Captions />}
 
       <Audio src={staticFile(narration ? 'audio/music.wav' : 'audio/music-full.wav')} volume={1} />
       {narration && <Audio src={staticFile('audio/narration.wav')} volume={1} />}
