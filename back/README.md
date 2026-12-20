@@ -1,11 +1,21 @@
 # API da LibrAI
 
+[Início](../README.md) · [Configurar o frontend](../docs/DESENVOLVIMENTO.md) · [Segurança](../SECURITY.md)
+
 API FastAPI do protótipo. Além do reconhecimento de letras por WebSocket (`/ws/predict`), ela guarda as contas, o progresso das crianças e as tentativas com a câmera, e oferece o tutor que escreve dicas e lê o progresso.
 
 ```sh
 cd back
-uv run --locked uvicorn main:app --host 127.0.0.1 --port 8000
+uv run --locked --python 3.12 uvicorn main:app --host 127.0.0.1 --port 8000
 ```
+
+Os próximos comandos partem de `back/`. Acesse [a documentação interativa](http://127.0.0.1:8000/docs). O Pages usa Supabase e reconhecimento no navegador, por isso a demonstração publicada funciona sem este processo.
+
+## Câmera e disponibilidade
+
+- `GET /health` retorna `ok`, `model` e `seq_len`. O modelo padrão é `alphabet_rf.joblib`.
+- `WS /ws/predict` aceita um quadro JPEG binário ou JSON com a chave `image_b64`. Uma imagem válida sem mão retorna `{"letter":"","hand":false}` após o período de retenção da última letra. A conexão deve ser encerrada ao sair da atividade.
+- A análise de palavras em Python fica no [servidor temporal](../testeMP/temporal/README.md#5-testar-com-a-webcam-na-plataforma). Use somente endereços locais para estes serviços de desenvolvimento.
 
 ## Contas e resultados
 
@@ -46,13 +56,14 @@ As rotas de `/api/frases` leem o banco de `back/frases/` (ou da pasta em `LIBRAI
 ## Dados de demonstração
 
 ```sh
-uv run --locked python seed_demo.py
+uv run --locked python seed_demo.py --db demo.db
+LIBRAI_DB=demo.db uv run --locked uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
-Cria uma escola, três famílias e duas semanas de prática inventada, para apresentar o painel da escola. As contas e a senha aparecem no terminal.
+Pare a API anterior antes de reutilizar a porta 8000. O primeiro comando cria uma escola, três famílias e duas semanas de prática inventada, para apresentar o painel da escola. As contas e a senha aparecem no terminal. O segundo comando usa esse banco separado. Repetir a carga recria as contas fictícias.
 
 ## Testes
 
 ```sh
-uv run --locked --with httpx --with pytest pytest -q test_api.py
+uv run --locked --with httpx --with pytest pytest -q
 ```

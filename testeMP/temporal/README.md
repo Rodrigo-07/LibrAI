@@ -1,10 +1,16 @@
 # Reconhecimento temporal com V-Librasil
 
-Este experimento treina um encoder para reconhecer uma palavra ou expressão por vídeo. A coluna `class` já é o alvo: “Abrir a porta” é uma classe inteira. O cache é compartilhado pelo Transformer inspirado em P0 e pela TCN. Ambos recebem as mesmas sequências das duas mãos. O MLP que atende o site é independente.
+[Início](../../README.md) · [Guia de datasets](../README.md) · [Arquitetura atual](../../librAI/ARCHITECTURE.md) · [Resultados experimentais](RESULTADOS.md)
+
+Este experimento treina um encoder para reconhecer uma palavra ou expressão por vídeo. A coluna `class` já é o alvo: “Abrir a porta” é uma classe inteira. O cache é compartilhado pelo Transformer inspirado em P0 e pela TCN. Ambos recebem as mesmas sequências das duas mãos. O MLP de letras é independente. Para executar a versão publicada sem refazer o treino, consulte o [guia do Pages](../../PAGES.md).
 
 Os comandos abaixo partem da **raiz do clone da LibrAI**. A pasta irmã esperada é `../Vlibras/v-librasil/`, com `annotations.csv` e `videos/`. Ajuste esse caminho se necessário.
 
+**Caminho rápido para o laboratório.** Use as etapas 1 e 2 até o ensaio de uma época. Depois siga para a etapa 5 com o modelo do ensaio. A etapa 3 compara arquiteturas experimentais. A etapa 4 explica a transferência de aprendizado.
+
 ## 1. Preparar o ambiente
+
+Instale o [uv](https://docs.astral.sh/uv/getting-started/installation/) e use Bash ou Zsh.
 
 ```sh
 cd testeMP/temporal
@@ -17,7 +23,11 @@ Execute as próximas etapas desse mesmo diretório. As dependências são exclus
 
 ## 2. Extrair os pontos uma vez
 
+Baixe o [V-LIBRASIL no Hugging Face](https://huggingface.co/datasets/ibmectech/v-librasil-raw). Se já tiver os arquivos, pule os dois primeiros comandos. Confira se `annotations.csv` e `videos/` estão lado a lado. O extrator procura cada MP4 pelo campo `video_name` e usa `video_id`, `class` e `user_id` para identificar o clipe, o sinal e a pessoa.
+
 ```sh
+uv tool install huggingface_hub
+hf download ibmectech/v-librasil-raw --repo-type dataset --local-dir ../../../Vlibras/v-librasil
 .venv/bin/python extract.py ../../../Vlibras/v-librasil artifacts/cache
 ```
 
@@ -25,7 +35,25 @@ O extrator lê o FPS do MP4, amostra até 12 instantes por segundo e grava uma s
 
 `artifacts/cache/manifest.json` associa as sequências aos vídeos, classes e sinalizantes e registra vídeos ausentes, ilegíveis ou sem detecção válida. Confira as exclusões antes de interpretar os resultados. A extração pode ser interrompida e repetida: cada NPZ é gravado atomicamente; arquivos válidos da mesma versão, tamanho e data são reaproveitados. Se o contrato de extração mudar, incremente `SCHEMA` em `data.py` antes de reutilizar um cache.
 
+### Treinar o modelo de sinais do zero
+
+Faça um ensaio curto para conferir o ambiente. Use uma pasta de saída nova a cada execução. O script recusa diretórios existentes para proteger resultados anteriores.
+
+```sh
+.venv/bin/python transfer.py artifacts/cache artifacts/ensaio --test-signer Articulador3 --trim-rest --focus sinais_do_app.txt --epochs 1 --device cpu
+```
+
+Confira `artifacts/ensaio/`. A configuração fica em `config.json`, as perdas em `history.jsonl` e as métricas em `test.json`. O arquivo `model.pt` guarda a rede completa e `encoder.pt` guarda os pesos que podem iniciar outro treinamento. Uma época serve para testar o fluxo.
+
+Para treinar o **vl-scratch** com a configuração de 120 épocas, execute o comando abaixo. Na extração do projeto, 4.077 clipes ficaram disponíveis. Os articuladores 1 e 2 forneceram 2.718 clipes de treino e o terceiro ficou reservado para teste. O parâmetro `--focus` acrescenta métricas para 30 sinais sem restringir o vocabulário de treino.
+
+```sh
+.venv/bin/python transfer.py artifacts/cache artifacts/vl-scratch --test-signer Articulador3 --trim-rest --focus sinais_do_app.txt --epochs 120 --batch-size 64 --device cpu
+```
+
 ### Cache de pré-treino com o GISLR
+
+Esta etapa é opcional. Para continuar com o modelo treinado do zero, vá à seção 5.
 
 O pacote `asl-signs` do Kaggle (Google Isolated Sign Language Recognition) traz cerca de 94 mil clipes de 250 sinais da língua de sinais americana, já em landmarks do MediaPipe Holistic. Aceite as regras na [página da competição](https://www.kaggle.com/competitions/asl-signs/data) e configure o token da API antes de baixar.
 
@@ -64,8 +92,8 @@ Para comparar arquiteturas, mantenha a mesma semente, o mesmo cache e as mesmas 
 `transfer.py` usa outro encoder e outras características. De cada mão ele lê a posição do pulso, a forma relativa ao pulso dividida pelo tamanho da mão e a presença; instantes sem mão são descartados e cada clipe é reamostrado para 32 instantes. O encoder repete duas vezes três blocos de convolução separável e um de atenção, com largura 192, no arranjo da solução vencedora do GISLR. O treino aplica espelho, rotação, escala, deslocamento, ruído e corte das pontas.
 
 ```sh
-.venv/bin/python transfer.py artifacts/cache-gislr-full artifacts/gislr-pre10 --val-signer 26734 --test-signer 28656 --epochs 10 --batch-size 128 --device mps
-.venv/bin/python transfer.py artifacts/cache artifacts/vl-pre10 --init artifacts/gislr-pre10/encoder.pt --test-signer Articulador3 --trim-rest --focus sinais_do_app.txt --device mps
+.venv/bin/python transfer.py artifacts/cache-gislr-full artifacts/gislr-pre40 --val-signer 26734 --test-signer 28656 --epochs 40 --batch-size 128 --device cpu
+.venv/bin/python transfer.py artifacts/cache artifacts/vl-pre40 --init artifacts/gislr-pre40/encoder.pt --test-signer Articulador3 --trim-rest --focus sinais_do_app.txt --epochs 120 --batch-size 64 --device cpu
 ```
 
 O primeiro comando grava `encoder.pt`; o segundo o reaproveita com `--init` e cria um classificador para as classes do V-Librasil. Sem `--val-signer`, todos os outros sinalizantes entram no treino e vale a última época. `--trim-rest` corta a posição neutra do início e do fim dos vídeos do V-Librasil. `--epochs 0` só avalia o encoder de `--init` por vizinho mais próximo, com os clipes de treino como referência. `--focus` recebe um rótulo por linha e acrescenta a `test.json` o acerto restrito a esses rótulos; `sinais_do_app.txt` lista os 30 sinais das rotinas da plataforma que têm vídeo no V-Librasil.
@@ -85,31 +113,37 @@ No GISLR, o pré-treino de 10 épocas chegou a 79,3% de top-1 no participante de
 
 Repetindo o ajuste com o pré-treino de 40 épocas e a semente 42 para cada articulador de teste, o top-1 em todas as classes foi 26,7% (Articulador1), 26,4% (Articulador2) e 23,3% (Articulador3). Entre os 30 sinais do app, a soma dos três testes foi 67 de 90 no primeiro palpite e 75 de 90 entre os três primeiros.
 
+### O que muda no app-test-extras?
+
+O **vl-pre40** ajusta em Libras o encoder pré-treinado por 40 épocas em ASL. O **app-test-extras** parte do mesmo pré-treino e usa os 4.077 clipes do V-LIBRASIL no ajuste. O teste separa 41 clipes externos identificados como `Extras`. Esse cache adicional está fora do Git e o download do V-LIBRASIL sozinho é insuficiente para reproduzir a avaliação. Para comparar os três modelos já treinados, use os [pesos ONNX no navegador](../../README.md#rodar-a-plataforma-no-computador).
+
 ## 5. Testar com a webcam na plataforma
 
 `serve.py` carrega uma ou mais execuções de `transfer.py` e atende a tela de teste da plataforma por WebSocket. Para cada quadro da webcam ele usa o mesmo rastreador e a mesma normalização do extrator; ao fim de uma gravação, monta o clipe e devolve os palpites de cada modelo.
 
 ```sh
-.venv/bin/python serve.py artifacts/vl-pre10
+.venv/bin/python serve.py artifacts/ensaio
 ```
 
-Passe mais de uma pasta para comparar modelos na mesma gravação.
+Para comparar os dois treinos completos, use `.venv/bin/python serve.py artifacts/vl-pre40 artifacts/vl-scratch`. A primeira pasta define o modelo que dá o veredito. O servidor lê os arquivos PyTorch de cada execução.
 
 Em outro terminal, a partir da raiz do repositório, inicie a plataforma com `npm --prefix librAI run dev` e abra `/#teste-sinais` na URL impressa pelo Vite (há um atalho no fim do mapa de trilhas). A tela mostra os sinais das rotinas, o vídeo de referência e a webcam. Escolha um sinal, toque em Gravar sinal e faça o sinal depois da contagem, começando e terminando com as mãos abaixadas. Os dois ombros precisam aparecer: o indicador sobre a câmera mostra o que o rastreador vê.
 
 Para cada modelo, o resultado traz os cinco palpites entre os sinais da plataforma, os cinco entre todas as classes e a posição do sinal pedido. A faixa de instantes mostra quando as mãos foram vistas, e o placar da sessão soma, por modelo, os acertos no primeiro palpite e entre os três primeiros. Sinais das rotinas sem classe no modelo aparecem em cinza.
 
-O servidor escuta em `ws://127.0.0.1:8001` e só aceita páginas abertas no mesmo computador. Use `--port` para trocar a porta e `VITE_SIGN_LAB_WS_URL` para apontar a tela para outro endereço. A CPU basta: em um Mac Apple Silicon, o rastreamento levou cerca de 30 milissegundos por quadro e a classificação de um clipe por três modelos, 150 milissegundos. A tela fica fora da versão publicada no Pages.
+O servidor escuta em `ws://127.0.0.1:8001` e só aceita páginas abertas no mesmo computador. Use `--port` para trocar a porta e `VITE_SIGN_LAB_WS_URL` para apontar a tela para outro endereço. A CPU basta: em um Mac Apple Silicon, o rastreamento levou cerca de 30 milissegundos por quadro e a classificação de um clipe por três modelos, 150 milissegundos. Na versão publicada, o laboratório usa ONNX diretamente no navegador.
 
 ## 6. Dizer o que ajustar no sinal
 
 `feedback.py` compara o clipe gravado com os vídeos de referência do sinal pedido e devolve o que ajustar, separado pelos parâmetros da Libras: mãos usadas, lugar do sinal, movimento, forma da mão e direção da mão. Ele corta o repouso, alinha os dois clipes no tempo, também testa o clipe espelhado (para quem sinaliza com a mão esquerda) e só aponta um desvio quando ele passa da variação medida entre os três articuladores de referência. A resposta traz no máximo três ajustes, uma nota de 0 a 100 por parâmetro e os dois esqueletos alinhados, que a plataforma desenha como replay.
 
-Prepare as referências uma vez. O primeiro caminho é a pasta de vídeos do V-Librasil; o segundo, opcional, é a pasta com os vídeos do INES usados nos seis sinais sem classe no V-Librasil.
+Para gerar `artifacts/references.npz`, o script exige duas pastas de vídeos. Além do V-LIBRASIL, obtenha no [Dicionário do INES](https://dicionario.ines.gov.br/) os trechos indicados pelo campo `ines` de [app_signs.json](app_signs.json). Salve os arquivos em `../../../Vlibras/ines-app/videos/` com o padrão `<nome>Sm_Prog001.mp4`, por exemplo `bom1Sm_Prog001.mp4`. Confira os nomes necessários antes de executar o extrator. Para testar só a classificação, basta a etapa 5.
+
+Encerre o servidor anterior com `Ctrl+C` e use a pasta do modelo que você treinou.
 
 ```sh
 .venv/bin/python build_references.py ../../../Vlibras/v-librasil/videos ../../../Vlibras/ines-app/videos
-.venv/bin/python serve.py artifacts/app-test-extras
+.venv/bin/python serve.py artifacts/vl-scratch
 ```
 
 Com `artifacts/references.npz` presente, `serve.py` aceita o campo `sign` (o id do sinal na plataforma) na mensagem `end` e acrescenta à resposta o `verdict` (`ok`, `quase` ou `tentar`) e o `feedback`. O veredito usa o classificador e um veto da comparação: a mão longe do lugar do sinal impede o acerto, porque o classificador quase não reage ao lugar. As mãos usadas ficam fora do veredito: quem faz com uma mão um sinal de duas ainda acerta. `send_video.py` envia um vídeo ao servidor como se fosse a webcam, para testar sem câmera.
@@ -126,6 +160,8 @@ Com `artifacts/references.npz` presente, `serve.py` aceita o campo `sign` (o id 
 ```
 
 Com `--signs`, só os sinais informados são refeitos e a lista da página mantém os demais. O robô da plataforma desenha a mão diretamente sobre esses pontos (um tubo por osso, uma esfera por articulação e a palma), em vez de girar os ossos de um esqueleto, e posiciona os braços do ombro até o pulso. A página `#robo-sinais` toca o robô no tempo do vídeo. Na conversa (`#conversa`), os sinais de uma frase são emendados: o arquivo de cada sinal traz quanto repouso há antes e depois (`lead` e `tail`), e a plataforma corta esse repouso e liga um sinal ao outro. A expressão do rosto fica de fora e a profundidade entre as duas mãos é estimada.
+
+Após reexportar o sinal de Oi, confira os quadros-chave e siga as [instruções de estabilização](../../librAI/README.md#cuidados-com-a-experiência-visual).
 
 ## 8. Testar frases contínuas do SignVerse-2M
 

@@ -2,7 +2,7 @@ import cv2
 import mediapipe as mp
 from pathlib import Path
 
-VIDEO = Path("/home/rosales/Repos/testeMP/videos/videoLibras.mp4")
+VIDEO = Path(__file__).resolve().parent / "videos/videoLibras.mp4"
 WINDOW = "Holistic"              # ← nome fixo e simples
 
 mp_drawing  = mp.solutions.drawing_utils

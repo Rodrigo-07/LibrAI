@@ -163,4 +163,4 @@ weighted avg       0.96      0.96      0.96       319
 2  LinearSVC  0.836991  0.841863
 
 [OK] Melhor: MLP | F1-macro: 0.9717
-[OK] Artefatos: /home/rosales/Repos/IC-Cris/testeMP/testeComDataset/runs/20250909_100231
+[OK] Artefatos: testeMP/testeComDataset/runs/20250909_100231

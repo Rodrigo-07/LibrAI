@@ -58,6 +58,8 @@ async def ws_predict(ws: WebSocket):
         try:
             while True:
                 msg = await ws.receive()
+                if msg["type"] == "websocket.disconnect":
+                    return
 
                 # -------- 1) Obter bytes JPEG --------
                 frame_bytes = None

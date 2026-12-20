@@ -1,12 +1,34 @@
-# React + Vite
+# Plataforma React da LibrAI
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+[Início](../README.md) · [Guia local](../docs/DESENVOLVIMENTO.md) · [Arquitetura](ARCHITECTURE.md) · [Mapa das trilhas](TRAIL_MAP.md)
 
-Currently, two official plugins are available:
+A interface usa React, TypeScript e Vite. O ponto de entrada é [main.jsx](src/main.jsx). [App.tsx](src/App.tsx) escolhe a tela e abre os laboratórios sob demanda.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Comandos
 
-## Expanding the ESLint configuration
+Execute dentro de `librAI/` após `npm ci`.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+| Comando | Resultado |
+| --- | --- |
+| `npm run dev` | Vite com atualização automática. O protótipo usa as APIs locais. |
+| `npm run build` | Gera `dist/` para o modo padrão. |
+| `node scripts/fetch-models.mjs` | Baixa e verifica modelos e referências em `.temporal/`. |
+| `npm run build:pages` | Substitui o conteúdo gerado em `../pages/plataforma/`. Baixe os modelos antes. |
+| `npm run art:landing` | Atualiza os desenhos da landing a partir dos componentes. Revise as imagens geradas antes do commit. |
+
+## Onde editar
+
+| Alteração | Arquivos |
+| --- | --- |
+| Sinais, vídeos e rotinas | [trails.ts](src/domain/routine/trails.ts), [SignMedia.tsx](src/components/flow/SignMedia.tsx) e [SignView.tsx](src/components/flow/SignView.tsx) |
+| Mapa e sessão | [TrailMap](src/pages/TrailMap.tsx), [TrailSession](src/pages/TrailSession.tsx) e [etapas](src/components/flow/) |
+| Prática e dicas | [CoachPractice](src/components/coach/CoachPractice.tsx) e [useSignClip](src/hooks/useSignClip.ts) |
+| Robô e movimentos | [Renderizador WebGL](src/components/mascot/robot3d.ts), [estabilização](src/components/mascot/stabilizeMotion.ts) e [repertório](public/robo-sinais/index.json) |
+| Conversa por sinais e busca de frases | [ChatPage](src/pages/ChatPage.tsx), [PhraseChatPage](src/pages/PhraseChatPage.tsx) e [roteiro](src/domain/conversa/script.ts) |
+| Família e contas | [FamilyPage](src/pages/FamilyPage.tsx), [AccountPage](src/pages/AccountPage.tsx) e [serviços](src/services/) |
+
+## Cuidados com a experiência visual
+
+Mantenha as mãos, o rosto e os controles visíveis em tela pequena. Teste o sinal sem áudio e com movimento reduzido. Mostre a opção de alternar apenas quando as duas fontes estiverem disponíveis. Na conversa por sinais, o vídeo reproduz os clipes em sequência. Na conversa por frases, muitos trechos só têm trajetórias.
+
+Ao reexportar o clipe de “Oi”, verifique as poses originais antes de aplicar [o ajuste específico](scripts/fix-oi-motion.mjs). O script modifica `public/robo-sinais/oi.json`. Rode [os testes dos movimentos](scripts/test-robot-motion.mjs) e revise também a animação com uma pessoa fluente em Libras.

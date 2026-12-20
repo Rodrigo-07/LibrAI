@@ -1,5 +1,7 @@
 # Reconhecimento de palavras e expressões em Libras · V-Librasil
 
+> O primeiro quadro descreve o experimento inicial com Transformer. Para a rede CNN + Transformer da aplicação e a comparação geométrica, consulte a [arquitetura atual](../../librAI/ARCHITECTURE.md).
+
 O Transformer acertou **12 de 1.359 clipes (0,88%)** ao reconhecer sinais de uma pessoa que ficou fora do treino e da validação. Esta execução (`p0-fold3`, dezembro de 2026) avalia uma palavra ou expressão por clipe, com o início e o fim já definidos pelo vídeo.
 
 ## Resultados

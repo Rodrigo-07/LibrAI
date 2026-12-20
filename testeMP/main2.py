@@ -17,9 +17,7 @@ import signal
 # 1. Caminho da imagem (argumento CLI ou fallback para arquivo local)
 #    Ex.:  python holistic_image.py /caminho/para/foto.jpg
 # ─────────────────────────────────────────────────────────────────────────────
-IMG = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(
-    "/home/rosales/Repos/testeMP/images/image.png"
-)
+IMG = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent / "images/image.png"
 
 mp_holistic = mp.solutions.holistic
 mp_drawing  = mp.solutions.drawing_utils

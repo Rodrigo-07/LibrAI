@@ -23,3 +23,33 @@ back/frases/
 
 # Pesos e referências exportados localmente
 /librAI/.temporal/
+
+# Configurações privadas e bancos locais, inclusive diários do SQLite
+.env.*
+!.env.example
+!/librAI/.env.pages
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+.venv/
+__pycache__/
+*.py[cod]
+*.pem
+*.key
+
+# Apresentações, prévias e exportações locais
+/output/
+*.[pP][pP][tT]
+*.[pP][pP][tT][xX]
+*.[oO][dD][pP]
+/*.[pP][dD][fF]
+
+# Dados e pesos dos experimentos locais
+/testeMP/**/dataset_mediapipe.csv
+/testeMP/**/*.joblib
+/testeMP/**/*.pt
+/testeMP/**/*.onnx
+/testeMP/**/*.npz

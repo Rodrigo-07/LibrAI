@@ -1,12 +1,12 @@
 # Relatório: tutor com IA, robô 3D, contas e painel da escola
 
-Branch local `claude/new-feats` (sem push), criada a partir da `master`. Este relatório conta o que foi construído durante a noite de 12 para 13 de dezembro de 2026, o que foi medido, o que ficou sem verificar e as ideias que surgiram.
+> Registro histórico de uma etapa de pesquisa. As medições e limitações deste documento descrevem o protótipo avaliado na época. Consulte a [arquitetura atual](librAI/ARCHITECTURE.md) e o [guia de execução](docs/DESENVOLVIMENTO.md) para reproduzir a versão publicada.
 
 ## Resumo
 
 A criança pratica uma palavra das rotinas e um robô em 3D conduz a vez dela: acena, conta 3, 2, 1 nos dedos, olha o sinal e responde com uma figura e um replay das mãos dela sobre as mãos do vídeo de referência. O adulto lê em texto o que ajustar. O responsável tem um espaço próprio para consultar sinais, treinar com nota por parâmetro e conversar com um tutor. A família cria conta, cadastra as crianças e pode compartilhar os resultados com a escola, que tem um painel com as crianças vinculadas.
 
-Tudo roda no protótipo com servidor (React + API + servidor de sinais). A versão do Pages continua como estava.
+Esta avaliação usou o protótipo com servidor (React, API e servidor de sinais). A versão publicada passou depois a executar os modelos no navegador.
 
 ## O que dá para testar
 
@@ -20,7 +20,7 @@ Tudo roda no protótipo com servidor (React + API + servidor de sinais). A vers�
 | Visão da escola | Painel com famílias vinculadas por código, crianças, sinais que pedem prática e ajustes mais frequentes | Entrar com uma conta de escola |
 | Salvar os resultados e gerar insights | Cada tentativa com a câmera é guardada; a página Para a família e o painel da escola mostram números e uma leitura escrita pelo tutor | Para a família → Como a criança está aprendendo |
 
-Para apresentar com o painel já preenchido, `back/seed_demo.py` cria uma escola, três famílias e duas semanas de prática inventada. Os comandos para ligar os três processos estão no [README](README.md#experimentar-o-robô-que-mostra-o-que-ajustar-as-contas-e-o-painel-da-escola).
+Para apresentar com o painel já preenchido, `back/seed_demo.py` cria uma escola, três famílias e duas semanas de prática inventada. Os comandos para ligar os três processos estão no [guia de desenvolvimento](docs/DESENVOLVIMENTO.md#protótipo-com-fastapi).
 
 ## Como o feedback do sinal funciona
 
@@ -77,15 +77,7 @@ Não verificado:
 - O projeto não tem verificação de tipos do TypeScript configurada; o build do Vite não confere tipos.
 - Tolerâncias e veredito foram calibrados com três adultos em estúdio. Mãos pequenas, enquadramento de celular e luz de casa podem pedir novos limites.
 
-## O que precisa da sua decisão
-
-1. **Juntar com a branch `codex/new-feats`.** O Codex trabalhou na pasta principal do repositório durante a mesma noite e também fez conta de família e escola, um caderno do responsável e um ensaio com o robô. Para não misturar o trabalho, esta branch ficou num worktree separado (`.claude/worktrees/new-feats`). As duas partem da `master` e tocam arquivos em comum (`progress.ts`, `useSignClip.ts`, `serve.py`, `StepFazerJunto.tsx`, `FamilyPage.tsx`, `TrailMap.tsx`), então a união pede uma escolha por área. O que só existe aqui: feedback por parâmetro com tolerâncias medidas, replay dos esqueletos, robô 3D, tutor em conversa, painel da escola com leitura por criança e a avaliação com erros injetados.
-2. **Biblioteca 3D.** O AGENTS.md pede confirmação antes de uma dependência de produção, então o robô foi escrito em WebGL puro, sem `three`. Se você aprovar a dependência, dá para trocar por um modelo pronto, como o RobotExpressive (licença CC0), com animações mais ricas.
-3. **Banco e chaves.** O banco fica em `back/librai.db`, fora do Git. O tutor lê a `GEMINI_KEY` do `.env` da raiz só em tempo de execução; as outras duas chaves não foram usadas.
-
-Dois detalhes do ambiente: o arquivo `artifacts/references.npz` foi criado na pasta `testeMP/temporal/artifacts` do repositório principal, porque o worktree aponta para ela por link e a pasta está fora do Git; e o arquivo `.claude/launch.json` do worktree tem uma configuração local de teste que ficou sem commit.
-
-## Ideias para as próximas etapas
+## Propostas registradas na época
 
 - **Gravar um pequeno conjunto com crianças e famílias** (com consentimento) para recalibrar as tolerâncias e medir os avisos indevidos fora do estúdio.
 - **Levar o feedback para o navegador.** A comparação é geometria e DTW sobre pontos das mãos; com o MediaPipe do navegador e as referências exportadas em JSON, a prática com o robô funcionaria no Pages, sem enviar quadros.

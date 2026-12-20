@@ -1,263 +1,66 @@
-# LibrAI - Arquitetura Escalável 🚀
+# Arquitetura da LibrAI
 
-## 📐 Visão Geral da Arquitetura
+[Início](../README.md) · [Trilhas](TRAIL_MAP.md) · [Treinamento](../testeMP/temporal/README.md) · [Operação](../PAGES.md)
 
-- **A metodologia pedagógica** (trilhas, fases, Bloom, competências) fica em **dados estruturados**
-- **O React é um "motor de atividades"** que lê esses dados e monta as telas dinamicamente
+## Da câmera à orientação
 
----
+No GitHub Pages, a interface React carrega os modelos no dispositivo. O fluxo abaixo mostra a prática de uma palavra das rotinas com referência disponível.
 
-## 🗂️ Estrutura de Diretórios
-
-```
-src/
-├── domain/                    # Lógica de negócio e dados pedagógicos
-│   ├── trails/
-│   │   ├── types.ts          # Tipos TypeScript (TrailConfig, ActivityConfig, etc.)
-│   │   └── alphabetTrails.ts # 5 trilhas do alfabeto (Fazenda, Feira, Cidade, Floresta, Escola)
-│   └── pedagogy/
-│       └── competencies.ts   # Mapeamento Bloom → Competências
-│
-├── components/               # Componentes React reutilizáveis
-│   ├── activities/
-│   │   ├── ActivityPlayer.tsx      # Router de atividades (switch por tipo)
-│   │   ├── StagePlayer.tsx         # Gerencia sequência de atividades
-│   │   └── ActivitySignLetter.tsx  # Atividade "Aplicar" com IA
-│   ├── camera/
-│   │   └── SignCamera.tsx          # Captura de webcam isolada
-│   └── feedback/
-│       ├── Confetti.tsx            # Animação de confete
-│       ├── FeedbackOverlay.tsx     # Alvo vs Detectado
-│       ├── VictoryMessage.tsx      # Mensagem de vitória
-│       └── ConnectionStatus.tsx    # Latência e status WS
-│
-├── hooks/
-│   └── useWebSocketSign.ts   # Hook para WebSocket de reconhecimento
-│
-└── App.jsx                   # Ponto de entrada (carrega trilha + stage)
+```mermaid
+flowchart TD
+  A[Câmera] --> B[MediaPipe Holistic]
+  B --> C[Pontos das mãos e do corpo]
+  C --> D[Sequência normalizada]
+  D --> E[Encoder temporal CNN + Transformer]
+  E --> F[Classificação do sinal]
+  C --> G[Alinhamento temporal por DTW]
+  H[Movimento de referência] --> G
+  G --> I[Comparação de forma, posição, orientação e movimento]
+  F --> J[Decisão da prática]
+  I --> J
+  J --> K[Resposta visual e orientação para o adulto]
 ```
 
----
+O [worker de inferência](src/domain/temporal/inference.worker.ts) executa o modelo com ONNX Runtime Web. A [preparação dos pontos](src/domain/temporal/features.ts) e a [comparação geométrica](src/domain/temporal/feedback.ts) têm funções diferentes.
 
-## 🎓 Metodologia Pedagógica em Dados
+- **Reconhecimento.** O encoder transforma a sequência de posições em características do movimento. A rede classifica um sinal isolado. O vocabulário considerado pode ser restrito às opções da atividade.
+- **Comparação.** O DTW (*Dynamic Time Warping*) alinha os instantes da tentativa e da referência, preservando a ordem. Assim, um movimento mais lento pode ser comparado à mesma fase do sinal original. Desvios geométricos ajudam a escolher uma dica.
+- **Retorno.** A prática combina as informações disponíveis para orientar uma nova tentativa. O adulto pode consultar o detalhe e o replay. Uma nota de semelhança com o vídeo não é uma probabilidade de acerto nem uma avaliação linguística.
 
-### Níveis de Bloom Implementados
+### Treino e inferência
 
-| Nível | Atividade | Tipo | Componente |
-|-------|-----------|------|------------|
-| **Lembrar** | Quiz "Qual sinal é esse?" | `QUIZ_RECOGNIZE_SIGN` | 🚧 Em desenvolvimento |
-| **Compreender** | Associar imagem → letra → sinal | `MATCH_IMAGE_LETTER` | 🚧 Em desenvolvimento |
-| **Aplicar** | Fazer o sinal com IA | `SIGN_LETTER` | ✅ **Implementado** |
-| **Analisar** | Identificar erro em sinais | `SPOT_ERROR` | 🚧 Em desenvolvimento |
-| **Avaliar** | Auto-avaliação com gravação | `SELF_REVIEW` | 🚧 Em desenvolvimento |
-| **Criar** | Soletrar palavra completa | `SPELL_WORD` | 🚧 Em desenvolvimento |
+O [treinamento temporal](../testeMP/temporal/transfer.py) permite iniciar o encoder do zero ou aproveitar pesos aprendidos com exemplos da língua de sinais americana (ASL). Ao ajustar o modelo em Libras, a rede aprende com o novo vocabulário. Na aplicação, cada modelo executa um único encoder com os pesos finais fixos.
 
-### 5 Trilhas do Alfabeto
+| Modelo | Inicialização | Uso |
+| --- | --- | --- |
+| `app-test-extras` | Pré-treino em ASL e ajuste em Libras | Prática e primeiro modelo do laboratório |
+| `vl-pre40` | Pré-treino em ASL | Comparação com transferência de aprendizado |
+| `vl-scratch` | Pesos iniciais aleatórios | Comparação sem pré-treino |
 
-1. **Fase 1 - Fazenda** (A-E) - Mascote: Bidu 🐄
-2. **Fase 2 - Feira** (F-J) - Mascote: Frutinha 🍎
-3. **Fase 3 - Cidade** (K-O) - Mascote: Urbano 🚗
-4. **Fase 4 - Floresta** (P-T) - Mascote: Verde 🌳
-5. **Fase 5 - Escola** (U-Z) - Mascote: Sapiente 🦉
+No laboratório, os três modelos avaliam a mesma gravação. A [exportação](../testeMP/temporal/export_browser.py) prepara os modelos e as referências para o navegador. Ao comparar resultados, informe o modelo, o conjunto de teste, os articuladores e o número de sinais candidatos. Os [resultados do experimento inicial](../testeMP/temporal/RESULTADOS.md) incluem outro protocolo.
 
-Cada trilha tem 2 fases:
-- **Explorar**: Vídeo introdutório (Lembrar)
-- **Treinar**: Sequência de atividades práticas (Lembrar → Compreender → Aplicar)
+### Letras
 
----
+O classificador de letras usa os 21 pontos de uma mão e três coordenadas por ponto. A [implementação no navegador](../pages/predict.mjs) centraliza as coordenadas no pulso e normaliza a escala. O MLP usa duas camadas ocultas de 256 e 128 unidades e distingue 21 letras estáticas. A [API Python](../back/main.py) usa um Random Forest para o mesmo tipo de tarefa.
 
-## 🔧 Como Funciona
+O [experimento de setembro de 2025](../testeMP/testeComDataset/runs/20250909_100231/best_model.json) registrou 97,18% de acurácia para o MLP de letras. Esse resultado se aplica àquela avaliação, sem extrapolação para palavras ou crianças em casa.
 
-### 1. Definir uma Trilha (Dados)
+## Como o robô sinaliza
 
-```typescript
-// src/domain/trails/alphabetTrails.ts
-export const fazendaTrail: TrailConfig = {
-  id: "fazenda-a-e",
-  name: "Fase 1 - Fazenda",
-  theme: "FARM",
-  type: "ALPHABET",
-  letters: ["A", "B", "C", "D", "E"],
-  stages: [
-    {
-      id: "train",
-      name: "Treinar",
-      mode: "TRAIN",
-      activities: [
-        {
-          id: "faca-o-sinal",
-          title: "Mostre o sinal!",
-          bloomLevel: "APPLY",
-          type: "SIGN_LETTER",
-          payload: {
-            cards: [
-              { word: "Banana", img: "..." },
-              { word: "Cavalo", img: "..." }
-            ]
-          }
-        }
-      ]
-    }
-  ]
-};
-```
+1. O [exportador](../testeMP/temporal/export_robot_signs.py) extrai das gravações os pontos das mãos e as referências corporais. O [repertório](public/robo-sinais/index.json) associa cada sinal ao seu arquivo de movimento.
+2. A [montagem da frase](src/domain/conversa/phrase.ts) ajusta a taxa de quadros, faz transições e marca o tempo de cada sinal. A [estabilização](src/components/mascot/stabilizeMotion.ts) suaviza o pulso e as posições relativas dos dedos.
+3. O [renderizador WebGL](src/components/mascot/robot3d.ts) posiciona braços, mãos e dedos. A profundidade estimada e os limites das expressões faciais tornam importante consultar também o vídeo humano.
 
-### 2. Tocar a Trilha (React)
+Na conversa guiada, o roteiro ou o Gemini escolhe sinais disponíveis. A conversa por frases consulta legendas e reproduz trajetórias recuperadas do acervo SignVerse-2M. O sistema pode devolver um trecho próximo ao texto pedido. Não há tradução livre de qualquer frase nem reconhecimento contínuo de Libras pela câmera.
 
-```jsx
-// src/App.jsx
-import { fazendaTrail } from "./domain/trails/alphabetTrails";
-import { StagePlayer } from "./components/activities/StagePlayer";
+## Dados e serviços
 
-function App() {
-  const stage = fazendaTrail.stages.find(s => s.id === "train");
-  return <StagePlayer stage={stage} />;
-}
-```
+| Componente | Site publicado | Protótipo com servidores locais |
+| --- | --- | --- |
+| Letras | MediaPipe Hands e MLP no dispositivo | WebSocket de FastAPI, porta 8000 |
+| Palavras | Holistic, ONNX e DTW no dispositivo | Servidor temporal, porta 8001 |
+| Conta e resultados | Supabase Auth e PostgreSQL | FastAPI e SQLite |
+| Tutor opcional | Edge Function no Supabase | [Gemini ou regras locais](../back/llm.py) |
+| Busca de frases | Índice no PostgreSQL e movimentos no Storage | [Banco local](../back/phrases.py) em `back/frases/` |
 
-O `StagePlayer` automaticamente:
-- Toca cada atividade em sequência
-- Usa o `ActivityPlayer` para decidir qual componente renderizar
-- Mostra progresso (Atividade X de Y)
-
----
-
-## 🎯 Benefícios da Arquitetura
-
-### ✅ Escalabilidade
-- **Adicionar nova fase**: criar objeto em `alphabetTrails.ts`
-- **Adicionar nova atividade**: criar componente + registrar no `ActivityPlayer`
-- **Mudar sequência pedagógica**: editar array `activities[]`
-
-### ✅ Separação de Responsabilidades
-- **`domain/`**: O QUE ensinar (metodologia)
-- **`components/`**: COMO ensinar (UX/UI)
-- **`hooks/`**: Abstrações técnicas (WebSocket, storage)
-
-### ✅ Análise Pedagógica Automática
-Como tudo é dados, você pode:
-- Gerar dashboards de progresso
-- Mapear competências desenvolvidas por trilha
-- Criar relatórios automáticos para professores
-
-Exemplo:
-```typescript
-// Quais competências a Fase Fazenda desenvolve?
-fazendaTrail.stages
-  .flatMap(s => s.activities)
-  .flatMap(a => competenciesByBloom[a.bloomLevel])
-  .filter((v, i, arr) => arr.indexOf(v) === i);
-// → ["Percepção visual", "Motricidade fina", ...]
-```
-
----
-
-## 🚀 Próximos Passos
-
-### 1. Implementar Atividades Restantes
-- [ ] `ActivityQuizRecognizeSign` (Lembrar)
-- [ ] `ActivityMatchImageLetter` (Compreender)
-- [ ] `ActivitySpotError` (Analisar)
-- [ ] `ActivitySelfReview` (Avaliar)
-- [ ] `ActivitySpellWord` (Criar)
-
-### 2. Sistema de Rotas
-```
-/home              → Mapa de trilhas
-/trail/:id         → Página da trilha (escolher Explorar/Treinar)
-/trail/:id/:stage  → StagePlayer (joga as atividades)
-```
-
-### 3. Persistência de Progresso
-- Hook `useProgress()` para salvar no `localStorage`
-- Backend opcional para sync multi-dispositivo
-
-### 4. Trilhas de Palavras (Fase 6+)
-```typescript
-export const saudacoesTrail: TrailConfig = {
-  theme: "GREETINGS",
-  type: "WORDS",
-  vocabulary: ["OLÁ", "TCHAU", "BOM DIA", ...]
-};
-```
-
----
-
-## 🎨 Design System
-
-### Cores da Marca (BRAND)
-```typescript
-{
-  blue: "#173a7a",      // Azul principal
-  blueLight: "#2d68c4", // Azul claro
-  cream: "#fffaf2",     // Creme (fundo)
-  yellow: "#f5be3a"     // Amarelo (destaque)
-}
-```
-
-### Componentes de Feedback
-- `<Confetti />` - Animação de vitória
-- `<FeedbackOverlay />` - Alvo vs Detectado
-- `<VictoryMessage />` - "Parabéns!"
-- `<ConnectionStatus />` - Latência + Status WS
-
----
-
-## 🧪 Como Testar
-
-```bash
-# Frontend (porta 5173)
-cd librAI
-npm run dev
-
-# Backend (porta 8000)
-cd back
-uv run fastapi dev main.py
-```
-
-Acesse: http://localhost:5173
-
-A aplicação carrega automaticamente a **Fase Treinar da Trilha Fazenda** com 3 atividades:
-1. Quiz (placeholder)
-2. Associar (placeholder)
-3. **Fazer o sinal** (funcional com IA!)
-
----
-
-## 📊 Exemplo de Infográfico Automático
-
-Com essa arquitetura, você pode gerar visualizações assim:
-
-```typescript
-// Quantas atividades de cada nível por trilha?
-alphabetTrails.map(trail => ({
-  nome: trail.name,
-  bloom: {
-    REMEMBER: trail.stages.flatMap(s => s.activities).filter(a => a.bloomLevel === "REMEMBER").length,
-    APPLY: trail.stages.flatMap(s => s.activities).filter(a => a.bloomLevel === "APPLY").length,
-    // ...
-  }
-}));
-```
-
-Resultado:
-```
-Fazenda: 1x Lembrar, 1x Compreender, 1x Aplicar
-Feira:   0x Lembrar, 0x Compreender, 1x Aplicar
-...
-```
-
----
-
-## 💡 Filosofia
-
-> **"Metodologia em dados, React como motor"**
-
-Ao separar O QUE ensinar (dados) de COMO ensinar (componentes), a plataforma se torna:
-- **Escalável**: adicionar conteúdo = adicionar objetos
-- **Testável**: dados podem ser validados independentemente
-- **Analítica**: progresso e competências rastreáveis automaticamente
-
----
-
-Feito com 💛 por LibrAI Team
+O [cliente da API](src/services/api.ts) diferencia os modos. O [cliente Supabase](src/services/cloud.ts) só é criado com a configuração pública, reconhecimento no navegador e sem uma URL de API sobrescrevendo o serviço. Veja também [dados enviados em cada modo](../SECURITY.md).

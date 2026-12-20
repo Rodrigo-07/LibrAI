@@ -1,33 +1,50 @@
-# Landing page e trilha demonstrativa
+# Publicar a LibrAI no GitHub Pages
 
-A pasta `pages/` contém a landing (`index.html` e `landing.css`), a primeira demo da trilha Fazenda (`fazenda.html`) e, depois do build, a plataforma em `pages/plataforma/`. Gere a plataforma com `npm --prefix librAI run build:pages`: o build usa caminhos relativos e `VITE_RECOGNIZER=browser` (`librAI/.env.pages`), que troca a API por WebSocket pelo MediaPipe Hands e pelo MLP de `pages/assets/`. Para testar a partir da raiz do repositório, execute `python3 -m http.server 8080 --bind 127.0.0.1 --directory pages` e abra `http://127.0.0.1:8080/`. O fluxo funciona sem webcam, com a opção de pular a câmera. A etapa Fazer junto de reconhecimento usa a câmera apenas quando a pessoa a ativa.
+[Início](README.md) · [Desenvolvimento](docs/DESENVOLVIMENTO.md) · [Segurança](SECURITY.md)
 
-## Teste local dos três modelos de sinais
+O [workflow de publicação](.github/workflows/pages.yml) gera a aplicação em `pages/plataforma/` e publica a pasta `pages/`. A pasta gerada fica fora do Git. A landing em `pages/index.html` e a primeira demo em `pages/fazenda.html` são páginas estáticas separadas.
 
-O laboratório compara `app-test-extras`, `vl-pre40` e `vl-scratch`. As práticas carregam apenas `app-test-extras` e as referências de movimento. O MediaPipe Holistic extrai os pontos da câmera no navegador. Um Web Worker executa o ONNX e compara a tentativa com a referência. O navegador pode guardar os pesos e as referências no Cache Storage. Contas, tutor e banco completo de frases continuam dependendo do servidor.
+## Reproduzir a versão publicada
 
-Use o ambiente de treinamento de `testeMP/temporal` com os checkpoints, as referências e `onnx==1.17.0` para a exportação. Na raiz do repositório, execute os comandos abaixo.
+Na raiz do repositório, com Node.js 22.13+ da série 22 ou Node.js 24 e Python 3, execute os comandos abaixo.
 
 ```sh
-testeMP/temporal/.venv/bin/python testeMP/temporal/export_browser.py
 npm --prefix librAI ci
+node librAI/scripts/fetch-models.mjs
 npm --prefix librAI run build:pages
 python3 -m http.server 5194 --bind 127.0.0.1 --directory pages
 ```
 
+Abra [a landing](http://127.0.0.1:5194/) e clique em **Experimentar**. Teste também [a primeira demo](http://127.0.0.1:5194/fazenda.html). Se o manifesto faltar no momento do build, o Vite pode concluir sem incluir a inferência temporal. Confira os três modelos e o arquivo de referências na saída de `fetch-models.mjs`.
+
+O modo `pages` usa [a configuração pública](librAI/.env.pages). A inferência de letras e palavras roda no navegador. Contas, serviços de IA e o acervo de frases dependem de serviços externos. Para validar um fork com dados isolados, configure outro projeto Supabase e confira se nenhuma variável local sobrescreve a configuração do build.
+
+## Testar os três modelos
+
+O laboratório compara `app-test-extras`, `vl-pre40` e `vl-scratch`. A prática usa o primeiro modelo e as referências. O MediaPipe Holistic localiza as mãos e o corpo. Um Web Worker executa a inferência e a comparação temporal.
+
 Abra [o laboratório](http://127.0.0.1:5194/plataforma/#testar-processamento) no computador que executa o servidor. O padrão é WebAssembly. [Testar WebGPU](http://127.0.0.1:5194/plataforma/?webgpu=1#testar-processamento) solicita a GPU e permite voltar ao WebAssembly se necessário.
 
-Para comparar com o Python, instale as dependências de `video/` para usar o Puppeteer e mantenha o servidor aberto. A variável `CHROME` permite indicar o executável fora do caminho padrão do macOS.
+### Equivalência com Python
+
+Este teste de pesquisa exige os três checkpoints PyTorch, `artifacts/references.npz`, o [ambiente temporal](testeMP/temporal/README.md) e Chrome. Os modelos baixados para o Pages bastam para usar a aplicação, mas não incluem os checkpoints de pesquisa.
+
+Mantenha o servidor estático em execução. Em outro terminal na raiz, rode os comandos abaixo. O script usa o caminho padrão do Chrome no macOS. Em outros sistemas defina `CHROME` com o caminho do executável.
 
 ```sh
+npm --prefix video ci
+uv pip install --python testeMP/temporal/.venv/bin/python onnx==1.17.0
 testeMP/temporal/.venv/bin/python testeMP/temporal/browser_cases.py /tmp/librai-cases.jsonl
 node librAI/scripts/test-browser-inference.mjs /tmp/librai-cases.jsonl
-LIBRAI_URL='http://127.0.0.1:5194/plataforma/?webgpu=1' node librAI/scripts/test-browser-inference.mjs /tmp/librai-cases.jsonl
 ```
 
 Os casos incluem as referências originais, espelhadas, com mudança de altura e com outro sinal como alvo. Medem a equivalência entre implementações. A avaliação de precisão com crianças exige amostras independentes.
 
-Para reproduzir a versão publicada sem treinar, execute `node librAI/scripts/fetch-models.mjs` antes do build. O workflow faz isso automaticamente. A URL pública do Storage e o SHA-256 do manifesto estão em `librAI/scripts/models.json`. O script confere o manifesto e cada arquivo antes de usá-los. A pasta `librAI/.temporal/` é ignorada pelo Git. O navegador baixa os modelos do próprio Pages.
+### Atualizar os modelos
+
+Para exportar pesos próprios, use `testeMP/temporal/.venv/bin/python testeMP/temporal/export_browser.py` com os artefatos de pesquisa e a versão de ONNX acima. Faça o build logo após exportar. Executar o script de download outra vez restaura a versão publicada.
+
+A URL pública do Storage e o SHA-256 do manifesto estão em `librAI/scripts/models.json`. O script confere o manifesto e cada arquivo antes de usá-los. A pasta `librAI/.temporal/` é ignorada pelo Git. O navegador baixa os modelos do próprio Pages.
 
 Para trocar a versão, publique os quatro arquivos de dados e o manifesto em uma nova pasta do bucket público `librai-modelos`, com o SHA-256 do manifesto como nome. Atualize a URL e o hash em `models.json`. Preserve a pasta anterior para permitir reversão. Nunca coloque credenciais, dados de contas ou gravações de usuários nesse bucket.
 
@@ -36,7 +53,9 @@ Para trocar a versão, publique os quatro arquivos de dados e o manifesto em uma
 Em **Settings → Pages → Build and deployment**, selecione **GitHub Actions**. Envie a pasta `pages/` e o workflow `.github/workflows/pages.yml` para a branch `master`. O workflow gera a plataforma a partir de `librAI/` e publica a pasta quando `pages/` ou `librAI/` mudam e também pode ser iniciado em **Actions → Publicar landing page da LibrAI → Run workflow**. O endereço esperado para este repositório é `https://rodrigo-07.github.io/LibrAI/`.
 
 
-### Conta da família e tutor no site publicado
+Confira a conclusão das etapas `package` e `deploy`. Abra o [site publicado](https://rodrigo-07.github.io/LibrAI/) em janela privada, teste a trilha Hora de comer e confira as requisições em `/LibrAI/plataforma/temporal/`. Uma resposta HTTP 200 na landing, sozinha, não confirma a atualização da plataforma.
+
+## Conta da família e tutor no site publicado
 
 O React do Pages usa o Supabase Auth e a API de dados com a chave publicável de `librAI/.env.pages`. A câmera e o reconhecimento continuam no navegador. [Conta](https://rodrigo-07.github.io/LibrAI/plataforma/#conta) permite adicionar crianças, escolher quem pratica e vincular uma escola pelo código. A escola recebe os apelidos e os resumos do grupo vinculado. O treino do adulto fica separado. Desvincular interrompe novas consultas da escola.
 
@@ -46,7 +65,7 @@ A [conversa com frases](https://rodrigo-07.github.io/LibrAI/plataforma/#conversa
 
 A função `librai` consulta o Gemini para orientar o adulto e escolher perguntas da conversa. Na conversa com sinais, envia apenas os identificadores do roteiro. O tutor e a conversa com frases enviam o texto que o adulto digitou. Evite dados pessoais. A função valida o token pelo PostgREST, que executa a reserva de cota com a identidade do usuário antes de qualquer chamada externa. Cada perfil tem até oito chamadas por minuto e 80 por dia. Sem resposta, o aplicativo usa orientações e sugestões locais.
 
-#### Operação
+### Administração do Supabase
 
 Os scripts de administração usam Node 22 ou superior e o `.env` da raiz, ignorado pelo Git. Mantenha fora do frontend `SUPABASE_DB_URL` (ou a URI PostgreSQL em `SUPABASE_URL`), `SUPABASE_SECRET_KEY`, `SUPABASE_ACCESS_TOKEN` e `GEMINI_KEY`. A URL HTTPS e a chave publicável do projeto são `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`.
 
@@ -56,9 +75,11 @@ Os scripts de administração usam Node 22 ou superior e o `.env` da raiz, ignor
 - Para publicar a função e seu segredo, execute `node scripts/deploy-supabase.mjs --functions`. A função usa a chave do Gemini somente no servidor.
 - Para testar, instale as dependências de `video/`, inicie o servidor na porta 5194 e execute `node librAI/scripts/test-cloud.mjs` na raiz. O teste usa duas contas temporárias reais, apaga as duas ao fim e consome cota do Gemini. Para testar o site publicado, defina `LIBRAI_URL=https://rodrigo-07.github.io/LibrAI/plataforma/`.
 
+## Landing e materiais visuais
+
 A identidade visual vem de `video/public/brand/`. As animações são as referências do acervo da UFES usadas na trilha Fazenda. As imagens WebP das letras são detalhes de quadros dos GIFs, usados como prévias e quando as animações estão desligadas. Os arquivos `*.lento.gif` são cópias dos GIFs com o triplo da duração de cada quadro, para a câmera lenta. Com movimento reduzido, os sinais começam parados e tocam quando a pessoa pede. As fontes Fredoka e Poppins acompanham suas licenças na pasta de assets.
 
-A landing fala com a família ouvinte de uma criança surda e com quem apoia o projeto. Os botões **Experimentar** abrem `plataforma/`. Os desenhos de `pages/assets/arte/` são SVGs gerados a partir dos componentes da plataforma (cenas, capas das trilhas e mascote); ao mudar um desenho na plataforma, gere-os de novo com `npm --prefix librAI run art:landing`. O rodapé mantém o link para `fazenda.html`, com o mapa de trilhas e a trilha Fazenda (A a E) em sessões de até três sinais: Ver, Reconhecer e Fazer junto. No fim da trilha vêm a ponte com o português e a missão da família. O progresso, o álbum e a missão ficam no `localStorage` do navegador. A landing apresenta a trilha Fazenda disponível e a proposta das rotinas em família, organizada em quatro níveis de Bloom.
+A landing fala com a família ouvinte de uma criança surda e com quem apoia o projeto. Os botões **Experimentar** abrem `plataforma/`. Os desenhos de `pages/assets/arte/` são SVGs gerados a partir dos componentes da plataforma (cenas, capas das trilhas e mascote); ao mudar um desenho na plataforma, gere-os de novo com `npm --prefix librAI run art:landing`. O rodapé mantém o link para `fazenda.html`, com o mapa de trilhas e a trilha Fazenda (A a E) em sessões de até três sinais: Ver, Reconhecer e Fazer junto. No fim da trilha vêm a ponte com o português e a missão da família. O progresso, o álbum e a missão ficam no `localStorage` do navegador. O [histórico do painel da família](pages/PAINEL-FAMILIA.md) documenta o protótipo estático.
 
 ## Reconhecimento na demo
 

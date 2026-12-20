@@ -1,6 +1,8 @@
 # Painel da família: contexto e evolução
 
-## Estado atual
+> Este histórico acompanha a [demonstração estática](painel-familia.html) com dados de exemplo. Para a versão da plataforma, consulte a [área da família](../librAI/src/pages/FamilyPage.tsx).
+
+## Estado do protótipo
 
 - **06/12/2026 | Revisão em família.** A prática rápida de DORMIR aparece em “Relembrar juntos” após o registro, inclusive ao recarregar se o navegador permitir salvar. A revisão não registra de novo nem duplica DORMIR se o sinal for marcado na missão completa. O registro rápido não muda os indicadores da criança nem conclui a missão.
 
